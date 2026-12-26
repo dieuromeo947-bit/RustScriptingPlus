@@ -14,7 +14,6 @@
 
 const EditPlan = require("@Completion/EditPlan")
 const ImportPlan = require("@Completion/ImportPlan")
-const CompletionItems = require("@Completion/Items")
 const CompletionSession = require("@Completion/Session")
 
 const ProjectCandidates = require("@Project/Candidates")
@@ -26,9 +25,9 @@ const function Provide(Session: CompletionSession.Session)
 		and Cache.Structure:HasVisibleImportKind("Reference", Context.Position.Line)
 
 	const function Visit(Candidate: ProjectCandidates.Candidate): boolean
-		if not Session:CanAdd(CompletionItems.GetCandidateLabel(Candidate), Candidate.ImportName)
-			or ImportPlan.HasVisibleCandidate(Cache, Context, Candidate, HasVisibleReferences)
-		then
+		const Label = Session:GetCandidateLabel(Candidate)
+
+		if not Label or ImportPlan.HasVisibleCandidate(Cache, Context, Candidate, HasVisibleReferences) then
 			return false
 		end
 
@@ -40,12 +39,10 @@ const function Provide(Session: CompletionSession.Session)
 				Candidate = Candidate,
 			})
 
-			return Session:Append(CompletionItems.FromCandidate(Candidate, Context, Edit, nil))
+			return Session:AppendCandidate(Candidate, Label, Edit, nil)
 		end
 
-		return Session:Append(
-			CompletionItems.FromCandidate(Candidate, Context, EditPlan.BuildReplaceEdit(Context, Candidate.ImportName), Candidate)
-		)
+		return Session:AppendCandidate(Candidate, Label, EditPlan.BuildReplaceEdit(Context, Candidate.ImportName), Candidate)
 	end
 
 	Session.Project:ForEachMatchingReferences(Context.SearchKey, Context.IsExplicit, Visit)

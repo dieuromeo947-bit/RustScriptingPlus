@@ -14,7 +14,6 @@
 
 const EditPlan = require("@Completion/EditPlan")
 const ImportPlan = require("@Completion/ImportPlan")
-const CompletionItems = require("@Completion/Items")
 const CompletionSession = require("@Completion/Session")
 
 const ProjectCandidates = require("@Project/Candidates")
@@ -26,15 +25,13 @@ const function Provide(Session: CompletionSession.Session)
 		and Cache.Structure:HasVisibleImportKind("Module", Context.Position.Line)
 
 	const function Visit(Candidate: ProjectCandidates.Candidate): boolean
-		if not Session:CanAdd(CompletionItems.GetCandidateLabel(Candidate), Candidate.ImportName)
-			or ImportPlan.HasVisibleCandidate(Cache, Context, Candidate, HasVisibleModules)
-		then
+		const Label = Session:GetCandidateLabel(Candidate)
+
+		if not Label or ImportPlan.HasVisibleCandidate(Cache, Context, Candidate, HasVisibleModules) then
 			return false
 		end
 
-		return Session:Append(
-			CompletionItems.FromCandidate(Candidate, Context, EditPlan.BuildReplaceEdit(Context, Candidate.ImportName), Candidate)
-		)
+		return Session:AppendCandidate(Candidate, Label, EditPlan.BuildReplaceEdit(Context, Candidate.ImportName), Candidate)
 	end
 
 	if Context.IsTypeContext then

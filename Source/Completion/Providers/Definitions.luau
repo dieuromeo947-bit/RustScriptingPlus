@@ -13,7 +13,6 @@
 ]]
 
 const EditPlan = require("@Completion/EditPlan")
-const CompletionItems = require("@Completion/Items")
 const CompletionSession = require("@Completion/Session")
 
 const DocumentRegistry = require("@Documents/Registry")
@@ -103,8 +102,11 @@ const function Provide(Session: CompletionSession.Session)
 			return false
 		end
 
-		return Session:Append(
-			CompletionItems.FromCandidate(Candidate, Context, EditPlan.BuildReplaceEdit(Context, Candidate.ImportName), Candidate)
+		return Session:AppendCandidate(
+			Candidate,
+			Candidate.ImportName,
+			EditPlan.BuildReplaceEdit(Context, Candidate.ImportName),
+			Candidate
 		)
 	end
 

@@ -39,8 +39,13 @@ export type Options = {
 	DefinitionCatalog: SettingsDefinitions.Catalog,
 }
 
--- Candidates with the same import name order by identity, and siblings sharing one by serial.
+-- Candidates with the same import name order by depth, so a module comes before copies nested in other modules, then
+-- by identity, and siblings sharing one by serial.
 const function IsSameNameBefore(Left: ProjectCandidates.Candidate, Right: ProjectCandidates.Candidate): boolean
+	if #Left.Path ~= #Right.Path then
+		return #Left.Path < #Right.Path
+	end
+
 	return if Left.Identity == Right.Identity then Left.Serial < Right.Serial else Left.Identity < Right.Identity
 end
 

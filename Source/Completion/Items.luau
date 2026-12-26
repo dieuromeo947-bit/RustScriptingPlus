@@ -32,7 +32,7 @@ export type Item = CompletionContext.ResponseItem & {
 	Pending: Pending?,
 }
 
-const function GetCandidateLabel(Candidate: ProjectCandidates.Candidate): string
+const function GetCandidateName(Candidate: ProjectCandidates.Candidate): string
 	return if Candidate.Object then Candidate.Object.Name else Candidate.ImportName
 end
 
@@ -59,12 +59,13 @@ end
 -- Pending is the import finished after acceptance; inline edits already include it.
 const function FromCandidate(
 	Candidate: ProjectCandidates.Candidate,
+	Label: string,
 	Context: CompletionContext.Result,
 	Edit: TextEdit,
 	Pending: Pending?
 ): Item
 	return {
-		["label"] = GetCandidateLabel(Candidate),
+		["label"] = Label,
 		["detail"] = if Candidate.Object then Candidate.Object.Name else Candidate.Name,
 		["kind"] = if Context.IsExplicit then Enum.CompletionItemKind.Text else Enum.CompletionItemKind.Snippet,
 		["textEdit"] = Edit,
@@ -98,5 +99,5 @@ return {
 	FromCandidate = FromCandidate,
 	FromService = FromService,
 	FromText = FromText,
-	GetCandidateLabel = GetCandidateLabel,
+	GetCandidateName = GetCandidateName,
 }
