@@ -195,7 +195,8 @@ const function ArgumentsNeedMultiline(Context: Context, Arguments: List<Expressi
 		return false
 	end
 
-	local Line = Space.Add(Shape, 1)
+	const Padding = Style.CallPadding(Context)
+	local Line = Space.Add(Shape, 1 + Padding)
 	local State: ArgumentState = "None"
 	-- Each argument is tried where it would sit with one argument per line: a table in it breaks in the trial only
 	-- when it would break there too, so the choice is the same when the output is formatted again.
@@ -296,7 +297,7 @@ const function ArgumentsNeedMultiline(Context: Context, Arguments: List<Expressi
 		end
 	end
 
-	return Space.OverBudget(Space.Add(Line, 1))
+	return Space.OverBudget(Space.Add(Line, 1 + Padding))
 end
 
 -- One argument on its own line: on one line if it fits, hung at its operators otherwise.
@@ -319,13 +320,14 @@ end
 
 -- A string or table argument put inside parentheses, its trailing comments moved after the `)`.
 const function Parenthesize(Context: Context, Argument: Expression, Shape: Shape): Tree.ArgumentList
-	const Formatted, Comments = Trivia.TakeTrailingComments(Rules.Expression(Context, Argument, Space.Add(Shape, 1)))
+	const Padding = Style.CallPadding(Context)
+	const Formatted, Comments = Trivia.TakeTrailingComments(Rules.Expression(Context, Argument, Space.Add(Shape, 1 + Padding)))
 
 	return {
 		Kind = "ArgumentList",
-		Open = Tokens.Symbol("("),
+		Open = Tokens.Symbol("(", {}, {Style.Spaces(Padding)}),
 		Arguments = {Kind = "List", Items = {Formatted}, Separators = {}},
-		Close = Tokens.Symbol(")", {}, Comments),
+		Close = Tokens.Symbol(")", {Style.Spaces(Padding)}, Comments),
 	}
 end
 
@@ -387,12 +389,21 @@ const function FormatArguments(Context: Context, Arguments: Tree.Arguments, Shap
 	end
 
 	local Open = Tokens.Format(Context, Arguments.Open, Shape)
+	const Padding = if #Source.Items > 0 then Style.CallPadding(Context) else 0
+
+	-- The padding goes right after `(`, before any comment there; a comment written after a space keeps that space.
+	if Padding > 0 and not (Open.Trailing[1] and Trivia.IsWhitespace(Open.Trailing[1])) then
+		const Trailing = table.clone(Open.Trailing)
+
+		table.insert(Trailing, 1, Style.Spaces(Padding))
+		Open = Trivia.WithTrailing(Open, Trailing)
+	end
 
 	if Trivia.HasTrailingComments(Open, "All") and #Source.Items > 0 then
 		Open = Trivia.AppendTrailing(Open, {Style.Spaces(1)})
 	end
 
-	const List = Lists.Format(Context, Source, Space.Add(Shape, if HugTable then 2 else 1), Rules.Expression)
+	const List = Lists.Format(Context, Source, Space.Add(Shape, (if HugTable then 2 else 1) + Padding), Rules.Expression)
 
 	-- StyLua drops the whitespace before each argument's leading comments, so blank lines are not kept.
 	for Position, Argument in List.Items do
@@ -406,7 +417,12 @@ const function FormatArguments(Context: Context, Arguments: Tree.Arguments, Shap
 		List.Items[Position] = Trivia.WithLeading(Argument, table.move(Leading, Start, #Leading, 1, {}))
 	end
 
-	return {Kind = "ArgumentList", Open = Open, Arguments = List, Close = Tokens.Format(Context, Arguments.Close, Shape)}
+	return {
+		Kind = "ArgumentList",
+		Open = Open,
+		Arguments = List,
+		Close = Trivia.AppendLeading(Tokens.Format(Context, Arguments.Close, Shape), {Style.Spaces(Padding)}),
+	}
 end
 
 -- Calls

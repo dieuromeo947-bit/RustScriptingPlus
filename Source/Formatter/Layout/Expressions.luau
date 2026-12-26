@@ -412,9 +412,11 @@ const function FormatBracketIndex(Context: Context, Node: Tree.BracketIndex, Sha
 	end
 
 	local Key: Expression
+	const Padding = Style.IndexPadding(Context)
 
-	-- `[[[x]]]` would not parse, so a long string key gets spaces around it: `[ [[x]] ]`.
-	if Rules.IsBracketsString(Node.Key) then
+	-- `[[[x]]]` would not parse, so a long string key gets spaces around it: `[ [[x]] ]`; so does any key with
+	-- SpaceInsideIndexBrackets.
+	if Rules.IsBracketsString(Node.Key) or Padding > 0 then
 		Key = Trivia.AppendTrailing(
 			Trivia.AppendLeading(Rules.Expression(Context, Node.Key, Space.Add(Shape, 2)), {Style.Spaces(1)}),
 			{Style.Spaces(1)}

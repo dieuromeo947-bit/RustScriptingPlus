@@ -32,6 +32,10 @@ export type Options = {
 	CallParentheses: "Always" | "NoSingleString" | "NoSingleTable" | "None" | "Input",
 	CollapseSimpleStatement: "Never" | "FunctionOnly" | "ConditionalOnly" | "Always" | "Input",
 	SpaceAfterFunctionNames: "Never" | "Definitions" | "Calls" | "Always",
+	-- `f( a )` and `t[ k ]`: a space inside a call's parentheses or an index's brackets that share a line with
+	-- their contents.
+	SpaceInsideCallParens: boolean,
+	SpaceInsideIndexBrackets: boolean,
 	PreserveBlockNewlineGaps: boolean,
 	SortRequires: boolean,
 }
@@ -200,6 +204,16 @@ const function CallSpace(Context: Context): Trivia
 	return Spaces(if Mode == "Always" or Mode == "Calls" then 1 else 0)
 end
 
+-- The spaces inside each of a call's parentheses when its arguments share their line.
+const function CallPadding(Context: Context): number
+	return if Context.Options.SpaceInsideCallParens then 1 else 0
+end
+
+-- The spaces inside each of an index's brackets when its key shares their line.
+const function IndexPadding(Context: Context): number
+	return if Context.Options.SpaceInsideIndexBrackets then 1 else 0
+end
+
 -- The root shape for Context's style.
 const function RootShape(Context: Context): Shape
 	return Space.New(Context.Options.IndentWidth, Context.Options.ColumnWidth)
@@ -223,5 +237,7 @@ return {
 	Indent = Indent,
 	DefinitionSpace = DefinitionSpace,
 	CallSpace = CallSpace,
+	CallPadding = CallPadding,
+	IndexPadding = IndexPadding,
 	RootShape = RootShape,
 }

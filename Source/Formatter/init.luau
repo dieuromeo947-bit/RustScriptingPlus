@@ -41,6 +41,9 @@ const function Read(Settings: SettingsStore.Store): Options
 			CallParentheses = Settings:Get("FormatterCallParentheses") :: index<Layout.Options, "CallParentheses">,
 			CollapseSimpleStatement = Settings:Get("FormatterCollapseSimpleStatement") :: index<Layout.Options, "CollapseSimpleStatement">,
 			SpaceAfterFunctionNames = Settings:Get("FormatterSpaceAfterFunctionNames") :: index<Layout.Options, "SpaceAfterFunctionNames">,
+			-- Shared with generated imports, so formatted code and new imports match.
+			SpaceInsideCallParens = Settings:Get("SpaceInsideCallParens") == true,
+			SpaceInsideIndexBrackets = Settings:Get("SpaceInsideIndexBrackets") == true,
 			PreserveBlockNewlineGaps = Settings:Get("FormatterBlockNewlineGaps") == "Preserve",
 			SortRequires = Settings:Get("FormatterSortRequires") == true,
 		},

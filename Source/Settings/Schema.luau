@@ -419,7 +419,7 @@ const Entries = {
 	{
 		Key = "SpaceInsideCallParens",
 		Label = "Space Inside Call Parens",
-		Description = "<b>Adds spaces inside generated function call parentheses.</b>\n\nThis affects generated calls such as game:GetService(...) and require(...).\nIt only changes code written by Scripting+.\n\n<i>Enabled:</i> game:GetService( \"Players\" ).\n<i>Disabled:</i> game:GetService(\"Players\").",
+		Description = "<b>Adds spaces inside function call parentheses.</b>\n\nThis affects generated calls such as game:GetService(...) and require(...), and every call in a script when it is formatted.\nEmpty calls stay as (), and calls whose arguments span lines keep the parentheses on their own lines.\n\n<i>Enabled:</i> game:GetService( \"Players\" ).\n<i>Disabled:</i> game:GetService(\"Players\").",
 		Kind = "Boolean",
 		Default = false,
 		Invalidates = {"ImportRendering"},
@@ -427,7 +427,7 @@ const Entries = {
 	{
 		Key = "SpaceInsideIndexBrackets",
 		Label = "Space Inside Index Brackets",
-		Description = "<b>Adds spaces inside generated bracket indexing.</b>\n\nThis affects direct indexing for names that cannot use dot syntax.\nIt only changes bracket-based generated access.\n\n<i>Enabled:</i> workspace[ \"My Part\" ].\n<i>Disabled:</i> workspace[\"My Part\"].",
+		Description = "<b>Adds spaces inside bracket indexing.</b>\n\nThis affects generated access for names that cannot use dot syntax, and every bracket index in a script when it is formatted.\n\n<i>Enabled:</i> workspace[ \"My Part\" ].\n<i>Disabled:</i> workspace[\"My Part\"].",
 		Kind = "Boolean",
 		Default = false,
 		Invalidates = {"ImportRendering"},
