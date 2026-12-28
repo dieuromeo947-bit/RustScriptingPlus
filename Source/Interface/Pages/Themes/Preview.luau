@@ -18,13 +18,13 @@
         style sheet owns every label's TextColor3.
 ]]
 
-const TextService = game:GetService("TextService")
+local TextService = game:GetService("TextService")
 
-const Builder = require("@Interface/Builder")
-const Motion = require("@Interface/Motion")
-const Palettes = require("./Palettes")
-const Style = require("@Interface/Style")
-const Text = require("@Interface/Text")
+local Builder = require("@Interface/Builder")
+local Motion = require("@Interface/Motion")
+local Palettes = require("./Palettes")
+local Style = require("@Interface/Style")
+local Text = require("@Interface/Text")
 
 export type Preview = {
 	Instance: Frame,
@@ -35,15 +35,15 @@ export type Preview = {
 -- {token, text, decoration?}; the "Caret" token marks the cursor on the current line.
 type Piece = {string}
 
-const LineHeight = 17
-const FontSize = 12
-const TextLeft = 10
-const CurrentLine = 9
-const BlinkSeconds = 0.5
-const Indent = "    "
+local LineHeight = 17
+local FontSize = 12
+local TextLeft = 10
+local CurrentLine = 9
+local BlinkSeconds = 0.5
+local Indent = "    "
 
 -- Preview token -> Studio palette key.
-const Keys = {
+local Keys = {
 	Text = "Text Color",
 	Selection = "Selection Color",
 	SelectionBackground = "Selection Background Color",
@@ -73,7 +73,7 @@ const Keys = {
 	Background = "Background Color",
 }
 
-const Source = {
+local Source = {
 	{{"Comment", "--!strict"}},
 	{{"Comment", "-- "}, {"Todo", "TODO"}, {"Comment", ": cache one label per player"}},
 	{
@@ -159,7 +159,7 @@ const Source = {
 	{{"Keyword", "end"}},
 } :: {{Piece}}
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".CodeView",
 		Properties = {Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 0},
@@ -202,23 +202,23 @@ const Rules = {
 	},
 } :: {Style.Rule}
 
-const function Hex(Palette: Palettes.Palette, Token: string): string
-	const Color = Palette[Keys[Token]] or Palette["Text Color"]
+local function Hex(Palette: Palettes.Palette, Token: string): string
+	local Color = Palette[Keys[Token]] or Palette["Text Color"]
 
 	return `#{Color3.fromHex(Color):ToHex()}`
 end
 
-const function Paint(Palette: Palettes.Palette, Line: {Piece}): string
-	const Parts: {string} = {}
+local function Paint(Palette: Palettes.Palette, Line: {Piece}): string
+	local Parts: {string} = {}
 
 	for _, Piece in Line do
-		const Token, Content, Decoration = Piece[1], Piece[2], Piece[3]
+		local Token, Content, Decoration = Piece[1], Piece[2], Piece[3]
 
 		if Token == "Caret" then
 			continue
 		end
 
-		const Escaped = Text.Escape((string.gsub(Content, "\t", Indent)))
+		local Escaped = Text.Escape((string.gsub(Content, "\t", Indent)))
 		local Painted = `<font color="{Hex(Palette, Token)}">{Escaped}</font>`
 
 		if Decoration == "Selection" then
@@ -236,8 +236,8 @@ const function Paint(Palette: Palettes.Palette, Line: {Piece}): string
 end
 
 -- Plain text before the caret on the current line, to place the caret after it.
-const function CaretPrefix(): string
-	const Parts: {string} = {}
+local function CaretPrefix(): string
+	local Parts: {string} = {}
 
 	for _, Piece in Source[CurrentLine] do
 		if Piece[1] == "Caret" then
@@ -250,35 +250,35 @@ const function CaretPrefix(): string
 	return table.concat(Parts)
 end
 
-const function Create(): Preview
-	const Numbers: {TextLabel} = {}
-	const Lines: {TextLabel} = {}
-	const Rows: {Instance} = {}
-	const Caret = Builder.Create(Instance.new("Frame"), "CodeCaret")
+local function Create(): Preview
+	local Numbers: {TextLabel} = {}
+	local Lines: {TextLabel} = {}
+	local Rows: {Instance} = {}
+	local Caret = Builder.Create(Instance.new("Frame"), "CodeCaret")
 	local Alive = true
 
 	for Index in Source do
-		const Number = Builder.Create(Instance.new("TextLabel"), "CodeNumber")
-		const Line = Builder.Create(Instance.new("TextLabel"), if Index == CurrentLine then "CodeText CodeCurrent" else "CodeText")
+		local Number = Builder.Create(Instance.new("TextLabel"), "CodeNumber")
+		local Line = Builder.Create(Instance.new("TextLabel"), if Index == CurrentLine then "CodeText CodeCurrent" else "CodeText")
 
 		Numbers[Index] = Number
 		Lines[Index] = Line
 		table.insert(Rows, Builder.Create(Instance.new("Frame"), "CodeRow", {Number, Line}))
 	end
 
-	const View = Builder.Create(Instance.new("Frame"), "CodeView", Rows)
-	const Current = Lines[CurrentLine]
-	const Fade = Motion.Channel(View, Motion.Smooth)
-	const LineFade = Motion.Channel(Current, Motion.Smooth)
+	local View = Builder.Create(Instance.new("Frame"), "CodeView", Rows)
+	local Current = Lines[CurrentLine]
+	local Fade = Motion.Channel(View, Motion.Smooth)
+	local LineFade = Motion.Channel(Current, Motion.Smooth)
 	-- The line's padding also offsets its children, so only the text width is added.
-	const CaretLeft = TextService:GetTextSize(CaretPrefix(), FontSize, Enum.Font.RobotoMono, Vector2.new(10000, LineHeight)).X
+	local CaretLeft = TextService:GetTextSize(CaretPrefix(), FontSize, Enum.Font.RobotoMono, Vector2.new(10000, LineHeight)).X
 	local Painted = false
 
-	const function PaintPalette(Palette: Palettes.Palette)
-		const Background = Color3.fromHex(Palette["Background Color"])
-		const Highlight = Color3.fromHex(Palette[Keys.Line] or Palette["Background Color"])
-		const TextColor = Color3.fromHex(Palette["Text Color"])
-		const NumberColor = TextColor:ToHex()
+	local function PaintPalette(Palette: Palettes.Palette)
+		local Background = Color3.fromHex(Palette["Background Color"])
+		local Highlight = Color3.fromHex(Palette[Keys.Line] or Palette["Background Color"])
+		local TextColor = Color3.fromHex(Palette["Text Color"])
+		local NumberColor = TextColor:ToHex()
 
 		for Index, Line in Lines do
 			Line.Text = Paint(Palette, Source[Index])
@@ -297,14 +297,14 @@ const function Create(): Preview
 		end
 	end
 
-	const function Blink()
+	local function Blink()
 		if Alive then
 			Caret.Visible = not Caret.Visible
 			task.delay(BlinkSeconds, Blink)
 		end
 	end
 
-	const function Destroy()
+	local function Destroy()
 		Alive = false
 		Fade:Destroy()
 		LineFade:Destroy()

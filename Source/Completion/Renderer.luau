@@ -13,13 +13,13 @@
         is declared before an import that uses it.
 ]]
 
-const CompletionComments = require("./Comments")
-const ImportModel = require("./ImportModel")
-const DocumentStructure = require("@Documents/Structure")
-const SettingsStore = require("@Settings/Store")
-const SettingsSnapshot = require("@Settings/Snapshot")
+local CompletionComments = require("./Comments")
+local ImportModel = require("./ImportModel")
+local DocumentStructure = require("@Documents/Structure")
+local SettingsStore = require("@Settings/Store")
+local SettingsSnapshot = require("@Settings/Snapshot")
 
-const Presets = {
+local Presets = {
 	["Definitions Early"] = {"Service", "Definition", "Reference", "Module"},
 	["References Early"] = {"Service", "Reference", "Definition", "Module"},
 	["Modules Early"] = {"Service", "Module", "Reference", "Definition"},
@@ -27,19 +27,19 @@ const Presets = {
 }
 
 -- References under these services come first, in this order.
-const RootRanks = {
+local RootRanks = {
 	["replicatedstorage"] = 1,
 	["serverstorage"] = 2,
 }
 
-const UnrankedRoot = 1000
-const RootDepth = 2
+local UnrankedRoot = 1000
+local RootDepth = 2
 
 type Entry = ImportModel.Entry
 type Model = ImportModel.Model
 type Kind = ImportModel.Kind
 
-const function ReadSort(Settings: SettingsStore.Store, Kind: Kind): string
+local function ReadSort(Settings: SettingsStore.Store, Kind: Kind): string
 	if Kind == "Service" then
 		return SettingsSnapshot.GetString(Settings, "ServiceSort", "Descending")
 	elseif Kind == "Reference" then
@@ -51,18 +51,18 @@ const function ReadSort(Settings: SettingsStore.Store, Kind: Kind): string
 	return "Ascending"
 end
 
-const function GetReferenceRootRank(Group: string): number
+local function GetReferenceRootRank(Group: string): number
 	return RootRanks[string.lower((string.gsub(Group, "_", "")))] or UnrankedRoot
 end
 
 -- A reference under a root service sits at the root depth; any other sits one below the entry named by its group.
-const function FindReferenceDepth(
+local function FindReferenceDepth(
 	Entry: Entry,
 	EntriesByName: {[string]: Entry},
 	Depths: {[Entry]: number},
 	Visiting: {[Entry]: boolean}
 ): number
-	if const ExistingDepth = Depths[Entry] then
+	if local ExistingDepth = Depths[Entry] then
 		return ExistingDepth
 	elseif Visiting[Entry] then
 		return Entry.Order
@@ -70,12 +70,12 @@ const function FindReferenceDepth(
 
 	Visiting[Entry] = true
 
-	const Group = Entry.Group or ""
+	local Group = Entry.Group or ""
 	local Depth = Entry.Order
 
 	if GetReferenceRootRank(Group) ~= UnrankedRoot then
 		Depth = RootDepth
-	elseif const Parent = EntriesByName[Group] then
+	elseif local Parent = EntriesByName[Group] then
 		Depth = FindReferenceDepth(Parent, EntriesByName, Depths, Visiting) + 1
 	end
 
@@ -86,11 +86,11 @@ const function FindReferenceDepth(
 end
 
 -- Ranks references within their depth: root services first, then by the rank of the parent each hangs under.
-const function BuildReferenceRanks(Sort: string, Entries: {Entry}): ({[Entry]: number}, {[Entry]: number})
-	const Ranks: {[Entry]: number} = {}
-	const Depths: {[Entry]: number} = {}
-	const EntriesByName: {[string]: Entry} = {}
-	const EntriesByDepth: {[number]: {Entry}} = {}
+local function BuildReferenceRanks(Sort: string, Entries: {Entry}): ({[Entry]: number}, {[Entry]: number})
+	local Ranks: {[Entry]: number} = {}
+	local Depths: {[Entry]: number} = {}
+	local EntriesByName: {[string]: Entry} = {}
+	local EntriesByDepth: {[number]: {Entry}} = {}
 	local MaxDepth = 0
 
 	for _, Entry in Entries do
@@ -98,8 +98,8 @@ const function BuildReferenceRanks(Sort: string, Entries: {Entry}): ({[Entry]: n
 	end
 
 	for _, Entry in Entries do
-		const Depth = FindReferenceDepth(Entry, EntriesByName, Depths, {})
-		const DepthEntries = EntriesByDepth[Depth] or {}
+		local Depth = FindReferenceDepth(Entry, EntriesByName, Depths, {})
+		local DepthEntries = EntriesByDepth[Depth] or {}
 
 		DepthEntries[#DepthEntries + 1] = Entry
 		EntriesByDepth[Depth] = DepthEntries
@@ -109,7 +109,7 @@ const function BuildReferenceRanks(Sort: string, Entries: {Entry}): ({[Entry]: n
 	local ParentRanks: {[string]: number} = {}
 
 	for Depth = 1, MaxDepth do
-		const DepthEntries = EntriesByDepth[Depth]
+		local DepthEntries = EntriesByDepth[Depth]
 
 		if not DepthEntries then
 			table.clear(ParentRanks)
@@ -117,15 +117,15 @@ const function BuildReferenceRanks(Sort: string, Entries: {Entry}): ({[Entry]: n
 			continue
 		end
 
-		const function ReadRank(Group: string): number
+		local function ReadRank(Group: string): number
 			return if Depth <= RootDepth then GetReferenceRootRank(Group) else ParentRanks[Group] or UnrankedRoot
 		end
 
 		table.sort(DepthEntries, function(Left: Entry, Right: Entry): boolean
-			const LeftGroup = Left.Group or ""
-			const RightGroup = Right.Group or ""
-			const LeftRank = ReadRank(LeftGroup)
-			const RightRank = ReadRank(RightGroup)
+			local LeftGroup = Left.Group or ""
+			local RightGroup = Right.Group or ""
+			local LeftRank = ReadRank(LeftGroup)
+			local RightRank = ReadRank(RightGroup)
 
 			if LeftRank ~= RightRank then
 				return LeftRank < RightRank
@@ -136,7 +136,7 @@ const function BuildReferenceRanks(Sort: string, Entries: {Entry}): ({[Entry]: n
 			return ImportModel.IsNameBefore(Sort, Left, Right)
 		end)
 
-		const NextParentRanks: {[string]: number} = {}
+		local NextParentRanks: {[string]: number} = {}
 
 		for Index, Entry in DepthEntries do
 			Ranks[Entry] = Index
@@ -149,19 +149,19 @@ const function BuildReferenceRanks(Sort: string, Entries: {Entry}): ({[Entry]: n
 	return Ranks, Depths
 end
 
-const function SortReferences(Sort: string, Section: {Entry})
-	const Ranks, Depths = BuildReferenceRanks(Sort, Section)
+local function SortReferences(Sort: string, Section: {Entry})
+	local Ranks, Depths = BuildReferenceRanks(Sort, Section)
 
 	table.sort(Section, function(Left: Entry, Right: Entry): boolean
-		const LeftDepth = Depths[Left] or Left.Order
-		const RightDepth = Depths[Right] or Right.Order
+		local LeftDepth = Depths[Left] or Left.Order
+		local RightDepth = Depths[Right] or Right.Order
 
 		if LeftDepth ~= RightDepth then
 			return LeftDepth < RightDepth
 		end
 
-		const LeftRank = Ranks[Left] or UnrankedRoot
-		const RightRank = Ranks[Right] or UnrankedRoot
+		local LeftRank = Ranks[Left] or UnrankedRoot
+		local RightRank = Ranks[Right] or UnrankedRoot
 
 		if LeftRank ~= RightRank then
 			return LeftRank < RightRank
@@ -171,8 +171,8 @@ const function SortReferences(Sort: string, Section: {Entry})
 	end)
 end
 
-const function SortSection(Settings: SettingsStore.Store, Kind: Kind, Section: {Entry})
-	const Sort = ReadSort(Settings, Kind)
+local function SortSection(Settings: SettingsStore.Store, Kind: Kind, Section: {Entry})
+	local Sort = ReadSort(Settings, Kind)
 
 	if Kind == "Reference" then
 		SortReferences(Sort, Section)
@@ -192,7 +192,7 @@ const function SortSection(Settings: SettingsStore.Store, Kind: Kind, Section: {
 	end
 end
 
-const function ShouldPadBetween(
+local function ShouldPadBetween(
 	Kind: Kind,
 	ModulePadding: boolean,
 	ReferencePadding: boolean,
@@ -211,8 +211,8 @@ const function ShouldPadBetween(
 end
 
 -- Names an entry reads: identifiers in its value outside strings, excluding member names.
-const function ReadUsedNames(Entry: Entry): {[string]: boolean}
-	const Used = DocumentStructure.ReadValueNames(Entry.Line)
+local function ReadUsedNames(Entry: Entry): {[string]: boolean}
+	local Used = DocumentStructure.ReadValueNames(Entry.Line)
 
 	Used[Entry.Name] = nil
 
@@ -221,15 +221,15 @@ end
 
 -- Keeps the preset order but places a section after every other section it reads from.
 -- Sections that read from each other keep their preset order; HoistDependencies resolves them.
-const function OrderKinds(Preset: {Kind}, Model: Model, EntriesByName: {[string]: Entry}): {Kind}
-	const DependsOn: {[Kind]: {[Kind]: boolean}} = {}
+local function OrderKinds(Preset: {Kind}, Model: Model, EntriesByName: {[string]: Entry}): {Kind}
+	local DependsOn: {[Kind]: {[Kind]: boolean}} = {}
 
 	for _, Kind in Preset do
-		const Dependencies: {[Kind]: boolean} = {}
+		local Dependencies: {[Kind]: boolean} = {}
 
 		for _, Entry in ImportModel.GetSection(Model, Kind) do
 			for Name in ReadUsedNames(Entry) do
-				const Dependency = EntriesByName[Name]
+				local Dependency = EntriesByName[Name]
 
 				if Dependency and Dependency.Kind ~= Kind then
 					Dependencies[Dependency.Kind] = true
@@ -240,8 +240,8 @@ const function OrderKinds(Preset: {Kind}, Model: Model, EntriesByName: {[string]
 		DependsOn[Kind] = Dependencies
 	end
 
-	const Ordered: {Kind} = {}
-	const Placed: {[Kind]: boolean} = {}
+	local Ordered: {Kind} = {}
+	local Placed: {[Kind]: boolean} = {}
 
 	while #Ordered < #Preset do
 		local Next: Kind? = nil
@@ -268,7 +268,7 @@ const function OrderKinds(Preset: {Kind}, Model: Model, EntriesByName: {[string]
 			end
 		end
 
-		const Chosen = Next or Preset[1]
+		local Chosen = Next or Preset[1]
 
 		Ordered[#Ordered + 1] = Chosen
 		Placed[Chosen] = true
@@ -280,25 +280,25 @@ end
 -- Moves any entry that is read before its declaration to just before its first reader.
 -- Entries that read each other cannot all be ordered; within such a cycle the model order is kept
 -- (document entries in document order, then pending entries).
-const function HoistDependencies(
+local function HoistDependencies(
 	Entries: {Entry},
 	EntriesByName: {[string]: Entry},
 	Positions: {[Entry]: number}
 ): {Entry}
-	const Output: {Entry} = {}
-	const Emitted: {[Entry]: boolean} = {}
-	const Visiting: {[Entry]: boolean} = {}
-	const Dependencies: {[Entry]: {Entry}} = {}
+	local Output: {Entry} = {}
+	local Emitted: {[Entry]: boolean} = {}
+	local Visiting: {[Entry]: boolean} = {}
+	local Dependencies: {[Entry]: {Entry}} = {}
 
-	const function GetDependencies(Entry: Entry): {Entry}
-		if const Cached = Dependencies[Entry] then
+	local function GetDependencies(Entry: Entry): {Entry}
+		if local Cached = Dependencies[Entry] then
 			return Cached
 		end
 
-		const List: {Entry} = {}
+		local List: {Entry} = {}
 
 		for Name in ReadUsedNames(Entry) do
-			if const Dependency = EntriesByName[Name] then
+			if local Dependency = EntriesByName[Name] then
 				List[#List + 1] = Dependency
 			end
 		end
@@ -312,11 +312,11 @@ const function HoistDependencies(
 		return List
 	end
 
-	const function Reaches(From: Entry, Target: Entry): boolean
-		const Seen: {[Entry]: boolean} = {}
-		const Stack = {From}
+	local function Reaches(From: Entry, Target: Entry): boolean
+		local Seen: {[Entry]: boolean} = {}
+		local Stack = {From}
 
-		while const Current = table.remove(Stack) do
+		while local Current = table.remove(Stack) do
 			if Current == Target then
 				return true
 			elseif not Seen[Current] then
@@ -331,7 +331,7 @@ const function HoistDependencies(
 		return false
 	end
 
-	const function Emit(Entry: Entry)
+	local function Emit(Entry: Entry)
 		if Emitted[Entry] or Visiting[Entry] then
 			return
 		end
@@ -356,16 +356,16 @@ const function HoistDependencies(
 	return Output
 end
 
-const function Render(Settings: SettingsStore.Store, Model: Model): string
-	const Output: {string} = {}
-	const Preset = Presets[SettingsSnapshot.GetString(Settings, "SectionOrderPreset", "Default")] or Presets.Default
-	const SectionPadding = SettingsSnapshot.GetBoolean(Settings, "SectionPadding", true)
-	const ModulePadding = SettingsSnapshot.GetBoolean(Settings, "ModulePadding", true)
-	const ReferencePadding = SettingsSnapshot.GetBoolean(Settings, "InstancePadding", true)
-	const EntriesByName: {[string]: Entry} = {}
-	const Positions: {[Entry]: number} = {}
-	const Entries: {Entry} = {}
-	const ModelOrder: {Entry} = {}
+local function Render(Settings: SettingsStore.Store, Model: Model): string
+	local Output: {string} = {}
+	local Preset = Presets[SettingsSnapshot.GetString(Settings, "SectionOrderPreset", "Default")] or Presets.Default
+	local SectionPadding = SettingsSnapshot.GetBoolean(Settings, "SectionPadding", true)
+	local ModulePadding = SettingsSnapshot.GetBoolean(Settings, "ModulePadding", true)
+	local ReferencePadding = SettingsSnapshot.GetBoolean(Settings, "InstancePadding", true)
+	local EntriesByName: {[string]: Entry} = {}
+	local Positions: {[Entry]: number} = {}
+	local Entries: {Entry} = {}
+	local ModelOrder: {Entry} = {}
 
 	for _, Kind in Preset do
 		for _, Entry in ImportModel.GetSection(Model, Kind) do
@@ -377,8 +377,8 @@ const function Render(Settings: SettingsStore.Store, Model: Model): string
 
 	-- Document entries in document order, then pending entries in model order.
 	table.sort(ModelOrder, function(Left: Entry, Right: Entry): boolean
-		const LeftLine = Left.DocumentLine or math.huge
-		const RightLine = Right.DocumentLine or math.huge
+		local LeftLine = Left.DocumentLine or math.huge
+		local RightLine = Right.DocumentLine or math.huge
 
 		return if LeftLine ~= RightLine then LeftLine < RightLine else Positions[Left] < Positions[Right]
 	end)
@@ -388,7 +388,7 @@ const function Render(Settings: SettingsStore.Store, Model: Model): string
 	end
 
 	for _, Kind in OrderKinds(Preset, Model, EntriesByName) do
-		const Section = table.clone(ImportModel.GetSection(Model, Kind))
+		local Section = table.clone(ImportModel.GetSection(Model, Kind))
 
 		SortSection(Settings, Kind, Section)
 		table.move(Section, 1, #Section, #Entries + 1, Entries)
@@ -402,7 +402,7 @@ const function Render(Settings: SettingsStore.Store, Model: Model): string
 				Output[#Output + 1] = ""
 			end
 
-			if const Comment = CompletionComments.GetLines(Settings, Entry.Kind) then
+			if local Comment = CompletionComments.GetLines(Settings, Entry.Kind) then
 				table.move(Comment, 1, #Comment, #Output + 1, Output)
 
 				if SectionPadding then
@@ -418,7 +418,7 @@ const function Render(Settings: SettingsStore.Store, Model: Model): string
 	end
 
 	if #Output > 0 then
-		if const Comment = CompletionComments.GetMain(Settings) then
+		if local Comment = CompletionComments.GetMain(Settings) then
 			if SectionPadding then
 				Output[#Output + 1] = ""
 			end

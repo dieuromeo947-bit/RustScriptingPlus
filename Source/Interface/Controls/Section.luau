@@ -22,9 +22,9 @@
         placed once rather than carried along with each wrapper.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Collapse = require("./Collapse")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Collapse = require("./Collapse")
+local Style = require("@Interface/Style")
 
 export type Options = {
 	Header: {Instance},
@@ -42,7 +42,7 @@ export type Section = {
 	SetOpen: (Open: boolean) -> (),
 }
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".SectionCard",
 		Properties = {Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 0, BackgroundColor3 = "$Border"},
@@ -101,9 +101,9 @@ const Rules = {
 } :: {Style.Rule}
 
 -- The row a direct child of the rows list shows: the child, or the content of a Collapse wrapping it.
-const function ShownRow(Child: GuiObject): GuiObject
+local function ShownRow(Child: GuiObject): GuiObject
 	if Child:HasTag("Collapse") then
-		if const Content = Child:FindFirstChildWhichIsA("GuiObject") then
+		if local Content = Child:FindFirstChildWhichIsA("GuiObject") then
 			return Content
 		end
 	end
@@ -111,19 +111,19 @@ const function ShownRow(Child: GuiObject): GuiObject
 	return Child
 end
 
-const function Create(Options: Options): Section
-	const Header = Builder.Create(Instance.new("TextButton"), "SectionHeader", {Builder.TurningIcon("Chevron", "Chevron"), table.unpack(Options.Header)})
-	const Rows = Builder.Create(Instance.new("Frame"), "SectionRows")
-	const Body = Collapse.Create(Rows, Options.Open)
-	const Card = Builder.Create(Instance.new("Frame"), "SectionCard", {Header, Body.Instance})
+local function Create(Options: Options): Section
+	local Header = Builder.Create(Instance.new("TextButton"), "SectionHeader", {Builder.TurningIcon("Chevron", "Chevron"), table.unpack(Options.Header)})
+	local Rows = Builder.Create(Instance.new("Frame"), "SectionRows")
+	local Body = Collapse.Create(Rows, Options.Open)
+	local Card = Builder.Create(Instance.new("Frame"), "SectionCard", {Header, Body.Instance})
 
-	const function SetOpen(Open: boolean)
+	local function SetOpen(Open: boolean)
 		Builder.SetTag(Card, "Open", Open)
 		Builder.SetTag(Header, "RoundBottom", not Open)
 		Body.SetOpen(Open)
 	end
 
-	const function MarkLast()
+	local function MarkLast()
 		local Last: GuiObject? = nil
 
 		for _, Child in Rows:GetChildren() do

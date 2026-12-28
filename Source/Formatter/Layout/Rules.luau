@@ -21,9 +21,9 @@
         new nodes; none changes its input.
 ]]
 
-const Style = require("./Style")
-const Space = require("./Space")
-const Tree = require("@Formatter/Syntax/Tree")
+local Style = require("./Style")
+local Space = require("./Space")
+local Tree = require("@Formatter/Syntax/Tree")
 
 type Context = Style.Context
 type Shape = Space.Shape

@@ -12,7 +12,7 @@
         case-insensitive matching.
 ]]
 
-const Entities = {
+local Entities = {
 	["&"] = "&amp;",
 	["<"] = "&lt;",
 	[">"] = "&gt;",
@@ -21,34 +21,34 @@ const Entities = {
 }
 
 -- Search matches are marked with the accent at 30%, readable on both Studio themes.
-const MarkOpen = `<mark color="#4781FF" transparency="0.7">`
-const MarkClose = "</mark>"
+local MarkOpen = `<mark color="#4781FF" transparency="0.7">`
+local MarkClose = "</mark>"
 
-const function Trim(Text: string): string
+local function Trim(Text: string): string
 	return string.match(Text, "^%s*(.-)%s*$") or ""
 end
 
-const function Escape(Text: string): string
+local function Escape(Text: string): string
 	return (string.gsub(Text, "[&<>\"']", Entities))
 end
 
-const function Matches(Haystack: string, Query: string): boolean
+local function Matches(Haystack: string, Query: string): boolean
 	return Query == "" or string.find(string.lower(Haystack), string.lower(Query), 1, true) ~= nil
 end
 
 -- Text as RichText with every case-insensitive occurrence of Query marked.
-const function Highlight(Text: string, Query: string): string
+local function Highlight(Text: string, Query: string): string
 	if Query == "" then
 		return Escape(Text)
 	end
 
-	const LowerText = string.lower(Text)
-	const LowerQuery = string.lower(Query)
-	const Parts: {string} = {}
+	local LowerText = string.lower(Text)
+	local LowerQuery = string.lower(Query)
+	local Parts: {string} = {}
 	local Position = 1
 
-	while const Start = string.find(LowerText, LowerQuery, Position, true) do
-		const Finish = Start + #Query - 1
+	while local Start = string.find(LowerText, LowerQuery, Position, true) do
+		local Finish = Start + #Query - 1
 
 		table.insert(Parts, Escape(string.sub(Text, Position, Start - 1)))
 		table.insert(Parts, `{MarkOpen}{Escape(string.sub(Text, Start, Finish))}{MarkClose}`)

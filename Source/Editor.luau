@@ -24,17 +24,17 @@
         Project refreshes are deferred outside the autocomplete callback so hierarchy changes cannot stall typing.
 ]]
 
-const ScriptEditorService = game:GetService("ScriptEditorService")
-const StudioService = game:GetService("StudioService")
-const RunService = game:GetService("RunService")
+local ScriptEditorService = game:GetService("ScriptEditorService")
+local StudioService = game:GetService("StudioService")
+local RunService = game:GetService("RunService")
 
-const CompletionConstants = require("@Completion/Constants")
-const Completion = require("@Completion")
-const EditPlan = require("@Completion/EditPlan")
-const DocumentRegistry = require("@Documents/Registry")
-const ProjectIndex = require("@Project/Index")
-const SettingsInvalidation = require("@Settings/Invalidation")
-const SettingsStore = require("@Settings/Store")
+local CompletionConstants = require("@Completion/Constants")
+local Completion = require("@Completion")
+local EditPlan = require("@Completion/EditPlan")
+local DocumentRegistry = require("@Documents/Registry")
+local ProjectIndex = require("@Project/Index")
+local SettingsInvalidation = require("@Settings/Invalidation")
+local SettingsStore = require("@Settings/Store")
 
 type AutocompleteRequest = {
 	position: {
@@ -72,7 +72,7 @@ type EditorData = Editor & {
 	QueuePending: (DocumentRegistry.Cache, Completion.PendingContext, Completion.PendingGroups) -> (),
 }
 
-const function DisconnectAll(Connections: {RBXScriptConnection})
+local function DisconnectAll(Connections: {RBXScriptConnection})
 	for _, Connection in Connections do
 		Connection:Disconnect()
 	end
@@ -80,49 +80,49 @@ const function DisconnectAll(Connections: {RBXScriptConnection})
 	table.clear(Connections)
 end
 
-const function DeregisterAutocomplete()
+local function DeregisterAutocomplete()
 	pcall(ScriptEditorService.DeregisterAutocompleteCallback, ScriptEditorService, CompletionConstants.CallbackName)
 end
 
-const function IsUsableScript(Script: LuaSourceContainer): boolean
+local function IsUsableScript(Script: LuaSourceContainer): boolean
 	return Script.Parent ~= nil and Script.Parent ~= game
 end
 
-const function ReadActiveScript(): LuaSourceContainer?
-	const Script = StudioService.ActiveScript
+local function ReadActiveScript(): LuaSourceContainer?
+	local Script = StudioService.ActiveScript
 
 	return if Script and Script:IsA("LuaSourceContainer") and IsUsableScript(Script) then Script else nil
 end
 
-const function ReadText(Document: ScriptDocument): (boolean, string)
+local function ReadText(Document: ScriptDocument): (boolean, string)
 	return pcall(function(): string
 		return Document:GetText()
 	end)
 end
 
-const function ClearCaches(Data: EditorData)
+local function ClearCaches(Data: EditorData)
 	table.clear(Data.PendingByDocument)
 	table.clear(Data.MissingCacheScripts)
 end
 
-const function CloseDocument(Data: EditorData, Document: ScriptDocument)
+local function CloseDocument(Data: EditorData, Document: ScriptDocument)
 	Data.PendingByDocument[Document] = nil
 	Data.Documents:Close(Document)
 end
 
-const function DestroyCommandBarProject(Data: EditorData)
-	if const Project = Data.CommandBarProject then
+local function DestroyCommandBarProject(Data: EditorData)
+	if local Project = Data.CommandBarProject then
 		Project:Destroy()
 		Data.CommandBarProject = nil
 	end
 end
 
-const function GetCommandBarProject(Data: EditorData): ProjectIndex.Index
-	if const Existing = Data.CommandBarProject then
+local function GetCommandBarProject(Data: EditorData): ProjectIndex.Index
+	if local Existing = Data.CommandBarProject then
 		return Existing
 	end
 
-	const Project = ProjectIndex(Data.Settings)
+	local Project = ProjectIndex(Data.Settings)
 
 	Data.CommandBarProject = Project
 	Project:RefreshDirty()
@@ -130,7 +130,7 @@ const function GetCommandBarProject(Data: EditorData): ProjectIndex.Index
 	return Project
 end
 
-const function IsTrackableDocument(Data: EditorData, Script: LuaSourceContainer?, IsCommandBar: boolean): boolean
+local function IsTrackableDocument(Data: EditorData, Script: LuaSourceContainer?, IsCommandBar: boolean): boolean
 	if IsCommandBar then
 		return Data.CommandBarEnabled
 	end
@@ -138,14 +138,14 @@ const function IsTrackableDocument(Data: EditorData, Script: LuaSourceContainer?
 	return Script ~= nil and IsUsableScript(Script)
 end
 
-const function OpenDocument(Data: EditorData, Document: ScriptDocument): DocumentRegistry.Cache?
+local function OpenDocument(Data: EditorData, Document: ScriptDocument): DocumentRegistry.Cache?
 	if not RunService:IsEdit() then
 		return nil
 	end
 
-	const CommandBarSuccess, IsCommandBar = pcall(Document.IsCommandBar, Document)
-	const ScriptSuccess, Script = pcall(Document.GetScript, Document)
-	const TextSuccess, Text = ReadText(Document)
+	local CommandBarSuccess, IsCommandBar = pcall(Document.IsCommandBar, Document)
+	local ScriptSuccess, Script = pcall(Document.GetScript, Document)
+	local TextSuccess, Text = ReadText(Document)
 
 	if not CommandBarSuccess or not ScriptSuccess or not TextSuccess then
 		CloseDocument(Data, Document)
@@ -157,7 +157,7 @@ const function OpenDocument(Data: EditorData, Document: ScriptDocument): Documen
 		return nil
 	end
 
-	const Cache = Data.Documents:Open(Document, Script, IsCommandBar, Text)
+	local Cache = Data.Documents:Open(Document, Script, IsCommandBar, Text)
 
 	Data.PendingByDocument[Document] = nil
 
@@ -173,26 +173,26 @@ const function OpenDocument(Data: EditorData, Document: ScriptDocument): Documen
 end
 
 -- Moves a position at or after the end of Change from the text before Change to the text after it.
-const function MovePastChange(Change: DocumentRegistry.Change, Line: number, Character: number): (number, number)
-	const End = Change.range["end"]
-	const Start = Change.range.start
-	const Text = Change.text
+local function MovePastChange(Change: DocumentRegistry.Change, Line: number, Character: number): (number, number)
+	local End = Change.range["end"]
+	local Start = Change.range.start
+	local Text = Change.text
 	local NewlineCount = 0
 	local LastLineStart = 1
 
-	while const Newline = string.find(Text, "\n", LastLineStart, true) do
+	while local Newline = string.find(Text, "\n", LastLineStart, true) do
 		NewlineCount += 1
 		LastLineStart = Newline + 1
 	end
 
-	const NewEndLine = Start.line + NewlineCount
+	local NewEndLine = Start.line + NewlineCount
 
 	if Line ~= End.line then
 		return Line + NewEndLine - End.line, Character
 	end
 
-	const LastLineLength = #Text - LastLineStart + 1
-	const NewEndCharacter = if NewlineCount == 0 then Start.character + LastLineLength else LastLineLength + 1
+	local LastLineLength = #Text - LastLineStart + 1
+	local NewEndCharacter = if NewlineCount == 0 then Start.character + LastLineLength else LastLineLength + 1
 
 	return NewEndLine, NewEndCharacter + Character - End.character
 end
@@ -201,25 +201,25 @@ end
 -- Studio lists one edit's changes last position first, each range in the text before the edit, so the changes
 -- listed after the accepted one lie before it and move the accepted text in the updated cache. Changes in any
 -- other order give no position to map, so the import is dropped.
-const function ApplyPendingChange(
+local function ApplyPendingChange(
 	Data: EditorData,
 	Document: ScriptDocument,
 	Cache: DocumentRegistry.Cache,
 	Changes: DocumentRegistry.Changes
 )
-	const Generation = Data.PendingByDocument[Document]
+	local Generation = Data.PendingByDocument[Document]
 
 	if not Generation then
 		return
 	end
 
-	const Context = Generation.Context
-	const StartLine = Context.Position.Line
-	const StartCharacter = Context.Position.Character - Context.ReplaceLength
+	local Context = Generation.Context
+	local StartLine = Context.Position.Line
+	local StartCharacter = Context.Position.Character - Context.ReplaceLength
 
 	for Index, Change in Changes do
-		const Pending = Generation.Groups[Change.text]
-		const Start = Change.range.start
+		local Pending = Generation.Groups[Change.text]
+		local Start = Change.range.start
 
 		if not Pending or Start.line ~= StartLine or Start.character ~= StartCharacter then
 			continue
@@ -231,8 +231,8 @@ const function ApplyPendingChange(
 		Data.PendingByDocument[Document] = nil
 
 		for Other = 2, #Changes do
-			const End = Changes[Other].range["end"]
-			const Later = Changes[Other - 1].range.start
+			local End = Changes[Other].range["end"]
+			local Later = Changes[Other - 1].range.start
 
 			if End.line > Later.line or (End.line == Later.line and End.character > Later.character) then
 				return
@@ -241,15 +241,15 @@ const function ApplyPendingChange(
 			end
 		end
 
-		const MovedContext = table.clone(Context)
+		local MovedContext = table.clone(Context)
 
 		MovedContext.Position = {
 			Line = Line,
 			Character = Character + Context.ReplaceLength,
 		}
 
-		if const Edit = Data.Completion:ApplyPending(Cache, MovedContext, Change.text, Pending) then
-			const Success, Message = pcall(Document.MultiEditTextAsync, Document, {EditPlan.ToMultiEdit(Edit)})
+		if local Edit = Data.Completion:ApplyPending(Cache, MovedContext, Change.text, Pending) then
+			local Success, Message = pcall(Document.MultiEditTextAsync, Document, {EditPlan.ToMultiEdit(Edit)})
 
 			if not Success then
 				warn(`Scripting+ could not apply the selected import: {Message}`)
@@ -260,12 +260,12 @@ const function ApplyPendingChange(
 	end
 end
 
-const function UpdateDocument(Data: EditorData, Document: ScriptDocument, Changes: DocumentRegistry.Changes)
+local function UpdateDocument(Data: EditorData, Document: ScriptDocument, Changes: DocumentRegistry.Changes)
 	if not RunService:IsEdit() then
 		return
 	end
 
-	const Existing = Data.Documents:Get(Document)
+	local Existing = Data.Documents:Get(Document)
 
 	if not Existing then
 		OpenDocument(Data, Document)
@@ -277,7 +277,7 @@ const function UpdateDocument(Data: EditorData, Document: ScriptDocument, Change
 		return
 	end
 
-	const Success, Text = ReadText(Document)
+	local Success, Text = ReadText(Document)
 
 	if not Success then
 		CloseDocument(Data, Document)
@@ -285,24 +285,24 @@ const function UpdateDocument(Data: EditorData, Document: ScriptDocument, Change
 		return
 	end
 
-	if const Cache = Data.Documents:ApplyChanges(Document, Changes, Text) then
+	if local Cache = Data.Documents:ApplyChanges(Document, Changes, Text) then
 		ApplyPendingChange(Data, Document, Cache, Changes)
 	else
 		Data.Documents:Open(Document, Existing.Script, Existing.IsCommandBar, Text)
 	end
 end
 
-const function EnsureScriptCache(Data: EditorData, Script: LuaSourceContainer): DocumentRegistry.Cache?
+local function EnsureScriptCache(Data: EditorData, Script: LuaSourceContainer): DocumentRegistry.Cache?
 	if not IsUsableScript(Script) or Data.MissingCacheScripts[Script] then
 		return nil
-	elseif const Existing = Data.Documents:GetByScript(Script) then
+	elseif local Existing = Data.Documents:GetByScript(Script) then
 		return Existing
 	end
 
-	const Success, Document = pcall(ScriptEditorService.FindScriptDocument, ScriptEditorService, Script)
+	local Success, Document = pcall(ScriptEditorService.FindScriptDocument, ScriptEditorService, Script)
 
 	if Success and Document then
-		const Cache = OpenDocument(Data, Document)
+		local Cache = OpenDocument(Data, Document)
 
 		if Cache and not Cache.IsCommandBar then
 			return Cache
@@ -314,33 +314,33 @@ const function EnsureScriptCache(Data: EditorData, Script: LuaSourceContainer): 
 	return nil
 end
 
-const function OpenActiveDocument(Data: EditorData)
-	const Script = StudioService.ActiveScript
+local function OpenActiveDocument(Data: EditorData)
+	local Script = StudioService.ActiveScript
 
 	if Script and Script:IsA("LuaSourceContainer") then
 		EnsureScriptCache(Data, Script)
 	end
 end
 
-const function Complete(
+local function Complete(
 	Data: EditorData,
 	Request: AutocompleteRequest,
 	Response: Completion.AutocompleteResponse
 ): Completion.AutocompleteResponse
-	const TextDocument = Request.textDocument
+	local TextDocument = Request.textDocument
 
 	if not RunService:IsEdit() or not TextDocument then
 		return Response
 	end
 
-	const Document = TextDocument.document
+	local Document = TextDocument.document
 	local Cache = if Document then Data.Documents:Get(Document) else nil
 	local Script = if Cache then Cache.Script else TextDocument.script
 	local IsCommandBar = if Cache then Cache.IsCommandBar else false
 
 	if Document and not Cache then
-		const CommandBarSuccess, CommandBarValue = pcall(Document.IsCommandBar, Document)
-		const ScriptSuccess, ScriptValue = pcall(Document.GetScript, Document)
+		local CommandBarSuccess, CommandBarValue = pcall(Document.IsCommandBar, Document)
+		local ScriptSuccess, ScriptValue = pcall(Document.GetScript, Document)
 
 		if not CommandBarSuccess or not ScriptSuccess then
 			return Response
@@ -375,7 +375,7 @@ const function Complete(
 	local LineText = Cache.Text.Lines[Request.position.line] or ""
 
 	if Document then
-		const Success, LiveLineText = pcall(Document.GetLine, Document, Request.position.line)
+		local Success, LiveLineText = pcall(Document.GetLine, Document, Request.position.line)
 
 		if not Success then
 			CloseDocument(Data, Document)
@@ -386,7 +386,7 @@ const function Complete(
 		LineText = LiveLineText
 	end
 
-	const ContextRequest = {
+	local ContextRequest = {
 		Position = {
 			Line = Request.position.line,
 			Character = Request.position.character,
@@ -400,7 +400,7 @@ const function Complete(
 	return Data.Completion:Complete(Cache, ContextRequest, Response, CommandBarProject, Data.QueuePending)
 end
 
-const function RegisterAutocomplete(Data: EditorData)
+local function RegisterAutocomplete(Data: EditorData)
 	if not RunService:IsEdit() then
 		return
 	end
@@ -423,11 +423,11 @@ const function RegisterAutocomplete(Data: EditorData)
 	Data.AutocompleteRegistered = true
 end
 
-const function ConnectActiveScript(Data: EditorData)
+local function ConnectActiveScript(Data: EditorData)
 	DisconnectAll(Data.ActiveScriptConnections)
 	ClearCaches(Data)
 
-	const Script = Data.Project:GetActiveScript()
+	local Script = Data.Project:GetActiveScript()
 
 	if not Script then
 		return
@@ -447,10 +447,10 @@ const function ConnectActiveScript(Data: EditorData)
 	end)
 end
 
-const function ApplySettings(self: Editor, Invalidation: SettingsInvalidation.Result)
-	const Data = self :: EditorData
-	const CommandBarEnabled = Data.Settings:Get("CommandBarAutocomplete") == true
-	const RegistrationChanged = CommandBarEnabled ~= Data.CommandBarEnabled
+local function ApplySettings(self: Editor, Invalidation: SettingsInvalidation.Result)
+	local Data = self :: EditorData
+	local CommandBarEnabled = Data.Settings:Get("CommandBarAutocomplete") == true
+	local RegistrationChanged = CommandBarEnabled ~= Data.CommandBarEnabled
 
 	Data.CommandBarEnabled = CommandBarEnabled
 
@@ -476,8 +476,8 @@ const function ApplySettings(self: Editor, Invalidation: SettingsInvalidation.Re
 	end
 end
 
-const function Destroy(self: Editor)
-	const Data = self :: EditorData
+local function Destroy(self: Editor)
+	local Data = self :: EditorData
 
 	DisconnectAll(Data.Connections)
 	DisconnectAll(Data.ActiveScriptConnections)
@@ -493,16 +493,16 @@ const function Destroy(self: Editor)
 	ClearCaches(Data)
 end
 
-const function Build(Settings: SettingsStore.Store): Editor
-	const Documents = DocumentRegistry(Settings)
-	const Project = ProjectIndex(Settings)
+local function Build(Settings: SettingsStore.Store): Editor
+	local Documents = DocumentRegistry(Settings)
+	local Project = ProjectIndex(Settings)
 
 	Project:SetActiveScript(ReadActiveScript())
 	Project:RefreshDirty()
 
 	local Data: EditorData
 
-	const function QueuePending(
+	local function QueuePending(
 		Cache: DocumentRegistry.Cache,
 		Context: Completion.PendingContext,
 		Groups: Completion.PendingGroups
@@ -541,7 +541,7 @@ const function Build(Settings: SettingsStore.Store): Editor
 	)
 
 	Data.Connections[#Data.Connections + 1] = ScriptEditorService.TextDocumentDidClose:Connect(function(Document: ScriptDocument)
-		const Cache = Data.Documents:Get(Document)
+		local Cache = Data.Documents:Get(Document)
 
 		CloseDocument(Data, Document)
 

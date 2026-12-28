@@ -20,15 +20,15 @@
         Build receives the dialog (a vertical list with 10px gaps) and the close function, and fills it.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Hover = require("@Interface/Hover")
-const Motion = require("@Interface/Motion")
-const Overlay = require("./Overlay")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Hover = require("@Interface/Hover")
+local Motion = require("@Interface/Motion")
+local Overlay = require("./Overlay")
+local Style = require("@Interface/Style")
 
-const ShownBackdrop = 0.5
+local ShownBackdrop = 0.5
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Modal",
 		Properties = {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BackgroundColor3 = Color3.new(0, 0, 0), ZIndex = 30},
@@ -78,20 +78,20 @@ const Rules = {
 	},
 } :: {Style.Rule}
 
-const ShownScale = 1
-const HiddenScale = 0.96
+local ShownScale = 1
+local HiddenScale = 0.96
 
 -- Opens a dialog filled by Build; returns the function that closes it.
-const function Open(Build: (Dialog: Frame, Close: () -> ()) -> (), Wide: boolean?): () -> ()
-	const Scale = Instance.new("UIScale")
-	const Dialog = Builder.Create(Instance.new("Frame"), if Wide then "Dialog Wide" else "Dialog", {Scale})
-	const Dismiss = Builder.Create(Instance.new("TextButton"), "Dismiss")
-	const Root = Builder.Create(Instance.new("Frame"), "Modal", {Dismiss, Dialog})
-	const Grow = Motion.Channel(Scale, Motion.Fast, {Shown = {Scale = ShownScale}, Hidden = {Scale = HiddenScale}})
-	const Unblock = Hover.Block()
+local function Open(Build: (Dialog: Frame, Close: () -> ()) -> (), Wide: boolean?): () -> ()
+	local Scale = Instance.new("UIScale")
+	local Dialog = Builder.Create(Instance.new("Frame"), if Wide then "Dialog Wide" else "Dialog", {Scale})
+	local Dismiss = Builder.Create(Instance.new("TextButton"), "Dismiss")
+	local Root = Builder.Create(Instance.new("Frame"), "Modal", {Dismiss, Dialog})
+	local Grow = Motion.Channel(Scale, Motion.Fast, {Shown = {Scale = ShownScale}, Hidden = {Scale = HiddenScale}})
+	local Unblock = Hover.Block()
 	local Closed = false
 
-	const function Close()
+	local function Close()
 		if Closed then
 			return
 		end

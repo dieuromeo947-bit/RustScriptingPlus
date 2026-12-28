@@ -12,10 +12,10 @@
         "Small" for the 18px chip remove button.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Style = require("@Interface/Style")
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".IconButton",
 		Properties = {Size = UDim2.fromOffset(24, 24), BackgroundTransparency = 1, BackgroundColor3 = "$Hover", Text = ""},
@@ -43,8 +43,8 @@ const Rules = {
 	{Selector = ".IconButton:NonInteractable", Priority = 4, Rules = {{Selector = ">.Icon", Properties = {ImageTransparency = 0.7}}}},
 } :: {Style.Rule}
 
-const function Create(Icon: string, OnClick: () -> (), Tags: string?): TextButton
-	const Button = Builder.Create(Instance.new("TextButton"), `IconButton {Tags or ""}`, {Builder.Icon(Icon)})
+local function Create(Icon: string, OnClick: () -> (), Tags: string?): TextButton
+	local Button = Builder.Create(Instance.new("TextButton"), `IconButton {Tags or ""}`, {Builder.Icon(Icon)})
 
 	Button.Activated:Connect(function()
 		OnClick()

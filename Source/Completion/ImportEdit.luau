@@ -18,18 +18,18 @@
         - An edit that ImportSafety rejects is replaced by plain completion of the typed name.
 ]]
 
-const CompletionContext = require("./Context")
-const CompletionComments = require("./Comments")
-const EditPlan = require("./EditPlan")
-const ImportModel = require("./ImportModel")
-const IsSafe = require("./ImportSafety")
-const Renderer = require("./Renderer")
+local CompletionContext = require("./Context")
+local CompletionComments = require("./Comments")
+local EditPlan = require("./EditPlan")
+local ImportModel = require("./ImportModel")
+local IsSafe = require("./ImportSafety")
+local Renderer = require("./Renderer")
 
-const ProjectCandidates = require("@Project/Candidates")
-const DocumentRegistry = require("@Documents/Registry")
-const DocumentStructure = require("@Documents/Structure")
-const SettingsStore = require("@Settings/Store")
-const SettingsSnapshot = require("@Settings/Snapshot")
+local ProjectCandidates = require("@Project/Candidates")
+local DocumentRegistry = require("@Documents/Registry")
+local DocumentStructure = require("@Documents/Structure")
+local SettingsStore = require("@Settings/Store")
+local SettingsSnapshot = require("@Settings/Snapshot")
 
 type TextEdit = EditPlan.TextEdit
 type Kind = ProjectCandidates.Kind
@@ -67,36 +67,36 @@ type Group = {
 	OpensSection: boolean,
 }
 
-const function IsBlank(Text: string?): boolean
+local function IsBlank(Text: string?): boolean
 	return Text == nil or not string.find(Text, "%S")
 end
 
-const function IsManagedComment(Comments: {[string]: boolean}, Text: string?): boolean
-	const Comment = if Text then CompletionComments.Normalize(Text) else nil
+local function IsManagedComment(Comments: {[string]: boolean}, Text: string?): boolean
+	local Comment = if Text then CompletionComments.Normalize(Text) else nil
 
 	return Comment ~= nil and Comments[Comment] == true
 end
 
 -- Whether Line starts in code with a comment the user wrote: no directive and no managed section comment.
-const function IsUserComment(Placement: Placement, Line: number): boolean
-	const Text = Placement.Lines[Line]
+local function IsUserComment(Placement: Placement, Line: number): boolean
+	local Text = Placement.Lines[Line]
 
 	if Text == nil or IsManagedComment(Placement.ManagedComments, Text) or not Placement.Structure:IsCodeLine(Line) then
 		return false
 	end
 
-	const Trimmed = CompletionComments.Trim(Text)
+	local Trimmed = CompletionComments.Trim(Text)
 
 	return string.sub(Trimmed, 1, 2) == "--" and string.sub(Trimmed, 1, 3) ~= "--!"
 end
 
 -- Whether every comment line of Text already appears in the document, in any spacing.
-const function HasComments(Lines: {string}, Text: string): boolean
-	const Missing: {[string]: boolean} = {}
+local function HasComments(Lines: {string}, Text: string): boolean
+	local Missing: {[string]: boolean} = {}
 	local MissingCount = 0
 
 	for Wanted in string.gmatch(Text, "[^\n]+") do
-		const Comment = CompletionComments.Normalize(Wanted) :: string
+		local Comment = CompletionComments.Normalize(Wanted) :: string
 
 		if not Missing[Comment] then
 			Missing[Comment] = true
@@ -110,7 +110,7 @@ const function HasComments(Lines: {string}, Text: string): boolean
 		end
 
 		-- Only a line starting with `--` normalizes to a comment; the cheap test skips the rest.
-		const Comment = if string.find(Line, "^%s*%-%-") then CompletionComments.Normalize(Line) else nil
+		local Comment = if string.find(Line, "^%s*%-%-") then CompletionComments.Normalize(Line) else nil
 
 		if Comment and Missing[Comment] then
 			Missing[Comment] = nil
@@ -121,7 +121,7 @@ const function HasComments(Lines: {string}, Text: string): boolean
 	return MissingCount == 0
 end
 
-const function ReplaceToCursor(Context: CompletionContext.Result, StartLine: number, NewText: string): TextEdit
+local function ReplaceToCursor(Context: CompletionContext.Result, StartLine: number, NewText: string): TextEdit
 	return {
 		["newText"] = NewText,
 		["replace"] = {
@@ -138,11 +138,11 @@ const function ReplaceToCursor(Context: CompletionContext.Result, StartLine: num
 end
 
 -- Source lines from StartLine up to the cursor, with the typed word replaced by InsertText.
-const function BuildSourceText(Placement: Placement, StartLine: number): string
-	const Context = Placement.Context
-	const CurrentPrefix = string.sub(Context.LineText, 1, Context.Position.Character - 1)
-	const KeepLength = math.max(0, #CurrentPrefix - Context.ReplaceLength)
-	const UsageText = `{string.sub(CurrentPrefix, 1, KeepLength)}{Placement.SourceInsertText}`
+local function BuildSourceText(Placement: Placement, StartLine: number): string
+	local Context = Placement.Context
+	local CurrentPrefix = string.sub(Context.LineText, 1, Context.Position.Character - 1)
+	local KeepLength = math.max(0, #CurrentPrefix - Context.ReplaceLength)
+	local UsageText = `{string.sub(CurrentPrefix, 1, KeepLength)}{Placement.SourceInsertText}`
 
 	if StartLine >= Context.Position.Line then
 		return UsageText
@@ -152,14 +152,14 @@ const function BuildSourceText(Placement: Placement, StartLine: number): string
 end
 
 -- Whether the usage line keeps text after the cursor, which must stay on a line of its own.
-const function HasTextAfterCursor(Placement: Placement): boolean
-	const Context = Placement.Context
+local function HasTextAfterCursor(Placement: Placement): boolean
+	local Context = Placement.Context
 
 	return not IsBlank(string.sub(Context.LineText, Context.Position.Character))
 end
 
 -- First line kept as source text: blank lines before EndLine are dropped when trimming.
-const function SkipBlankLines(Placement: Placement, Line: number, EndLine: number): number
+local function SkipBlankLines(Placement: Placement, Line: number, EndLine: number): number
 	local SourceStartLine = Line
 
 	if Placement.TrimTrailingBlanks then
@@ -172,12 +172,12 @@ const function SkipBlankLines(Placement: Placement, Line: number, EndLine: numbe
 end
 
 -- Managed section comments directly above the block belong to it.
-const function FindManagedBlockStart(Placement: Placement): number
+local function FindManagedBlockStart(Placement: Placement): number
 	local StartLine = Placement.ImportStartLine
 	local SawComment = false
 
 	for Line = Placement.ImportStartLine - 1, 1, -1 do
-		const Text = Placement.Lines[Line]
+		local Text = Placement.Lines[Line]
 
 		if IsBlank(Text) then
 			StartLine = Line
@@ -194,8 +194,8 @@ end
 
 -- Where a rendered block starts and the text before it: one blank line below the header comments and directives.
 -- Without trimming, an existing gap is kept; blank lines above a file without a header are dropped when trimming.
-const function ReadHeaderGap(Placement: Placement, StartLine: number): (number, string)
-	const Lines = Placement.Lines
+local function ReadHeaderGap(Placement: Placement, StartLine: number): (number, string)
+	local Lines = Placement.Lines
 	local GapStart = StartLine
 
 	while GapStart > 1 and IsBlank(Lines[GapStart - 1]) do
@@ -213,16 +213,16 @@ end
 
 -- A block can be re-rendered when it holds only one-line imports that each declare one name, blank lines and
 -- managed comments; anything else could not be written back as the user wrote it.
-const function CanRenderBlock(Placement: Placement): boolean
+local function CanRenderBlock(Placement: Placement): boolean
 	if Placement.ImportEndLine < Placement.ImportStartLine or #Placement.BlockImports == 0 then
 		return false
 	end
 
-	const Lines = Placement.Lines
-	const ImportLines: {[number]: boolean} = {}
+	local Lines = Placement.Lines
+	local ImportLines: {[number]: boolean} = {}
 
 	for _, Record in Placement.BlockImports do
-		const Line = Record.Position.x
+		local Line = Record.Position.x
 
 		if ImportLines[Line] or Placement.Structure:GetStatementEndLine(Lines, Line) ~= Line then
 			return false
@@ -232,7 +232,7 @@ const function CanRenderBlock(Placement: Placement): boolean
 	end
 
 	for Line = Placement.ImportStartLine, Placement.ImportEndLine do
-		const Text = Lines[Line]
+		local Text = Lines[Line]
 
 		if not IsBlank(Text) and not ImportLines[Line] and not IsManagedComment(Placement.ManagedComments, Text) then
 			return false
@@ -243,8 +243,8 @@ const function CanRenderBlock(Placement: Placement): boolean
 end
 
 -- Returns the latest line declaring a binding that the generated lines read, or 0.
-const function FindDependencyLine(Structure: DocumentStructure.Index, ImportLine: string, CursorLine: number): number
-	const Generated: {[string]: boolean} = {}
+local function FindDependencyLine(Structure: DocumentStructure.Index, ImportLine: string, CursorLine: number): number
+	local Generated: {[string]: boolean} = {}
 	local DependencyLine = 0
 
 	for Line in string.gmatch(ImportLine, "[^\n]+") do
@@ -254,7 +254,7 @@ const function FindDependencyLine(Structure: DocumentStructure.Index, ImportLine
 			end
 		end
 
-		if const Name = DocumentStructure.ReadDeclaration(Line) then
+		if local Name = DocumentStructure.ReadDeclaration(Line) then
 			Generated[Name] = true
 		end
 	end
@@ -263,19 +263,19 @@ const function FindDependencyLine(Structure: DocumentStructure.Index, ImportLine
 end
 
 -- The last line of the statement declaring DependencyLine's binding, kept above the usage; 0 without a dependency.
-const function ReadDependencyEndLine(Placement: Placement, DependencyLine: number): number
+local function ReadDependencyEndLine(Placement: Placement, DependencyLine: number): number
 	if DependencyLine == 0 then
 		return 0
 	end
 
-	const EndLine = Placement.Structure:GetStatementEndLine(Placement.Lines, DependencyLine)
+	local EndLine = Placement.Structure:GetStatementEndLine(Placement.Lines, DependencyLine)
 
 	return math.min(EndLine, Placement.Context.Position.Line - 1)
 end
 
 -- The model of the block with the generated lines added as pending entries.
-const function BuildModel(Placement: Placement): ImportModel.Model
-	const Model = ImportModel.Build(Placement.Lines, Placement.BlockImports, Placement.Structure.DefinitionCatalog)
+local function BuildModel(Placement: Placement): ImportModel.Model
+	local Model = ImportModel.Build(Placement.Lines, Placement.BlockImports, Placement.Structure.DefinitionCatalog)
 
 	ImportModel.AddPending(Model, Placement.ImportLine, Placement.Kind, Placement.Settings.Definitions)
 
@@ -283,12 +283,12 @@ const function BuildModel(Placement: Placement): ImportModel.Model
 end
 
 -- Replaces the block (and its managed comments) through the cursor with the rendered model.
-const function BuildRenderEdit(Placement: Placement): TextEdit
-	const ManagedStartLine = FindManagedBlockStart(Placement)
-	const StartLine, Leading = ReadHeaderGap(Placement, ManagedStartLine)
-	const Rendered = Renderer(Placement.Settings, BuildModel(Placement))
-	const SuffixStartLine = if Placement.ImportEndLine > 0 then Placement.ImportEndLine + 1 else Placement.ImportStartLine
-	const Suffix = BuildSourceText(Placement, SkipBlankLines(Placement, SuffixStartLine, Placement.Context.Position.Line))
+local function BuildRenderEdit(Placement: Placement): TextEdit
+	local ManagedStartLine = FindManagedBlockStart(Placement)
+	local StartLine, Leading = ReadHeaderGap(Placement, ManagedStartLine)
+	local Rendered = Renderer(Placement.Settings, BuildModel(Placement))
+	local SuffixStartLine = if Placement.ImportEndLine > 0 then Placement.ImportEndLine + 1 else Placement.ImportStartLine
+	local Suffix = BuildSourceText(Placement, SkipBlankLines(Placement, SuffixStartLine, Placement.Context.Position.Line))
 	local TrailingBlankLines = 0
 
 	for Line = Placement.ImportEndLine, ManagedStartLine, -1 do
@@ -299,7 +299,7 @@ const function BuildRenderEdit(Placement: Placement): TextEdit
 		TrailingBlankLines += 1
 	end
 
-	const Separator = if Placement.TrimTrailingBlanks or TrailingBlankLines == 0
+	local Separator = if Placement.TrimTrailingBlanks or TrailingBlankLines == 0
 		then "\n\n"
 		else string.rep("\n", TrailingBlankLines + 1)
 
@@ -312,7 +312,7 @@ end
 
 -- The line after the first group of Kind's block imports when a user comment splits them into groups, else nil.
 -- Imports below a user's own comment (`-- Constants`) belong to that comment, so new ones stay in the first group.
-const function FindFirstGroupEnd(Placement: Placement, Kind: Kind): number?
+local function FindFirstGroupEnd(Placement: Placement, Kind: Kind): number?
 	local GroupEnd: number? = nil
 
 	for _, Record in Placement.BlockImports do
@@ -320,7 +320,7 @@ const function FindFirstGroupEnd(Placement: Placement, Kind: Kind): number?
 			continue
 		end
 
-		const Line = Record.Position.x
+		local Line = Record.Position.x
 
 		if GroupEnd then
 			for Between = GroupEnd, Line - 1 do
@@ -338,8 +338,8 @@ end
 
 -- Ranked line inside the block: after imports of earlier sections, before later ones, modules in sort order.
 -- Only the first group of the kind's imports counts when user comments split them (FindFirstGroupEnd).
-const function FindRankedLine(Placement: Placement, Kind: Kind, Text: string): number
-	const GroupEnd = FindFirstGroupEnd(Placement, Kind)
+local function FindRankedLine(Placement: Placement, Kind: Kind, Text: string): number
+	local GroupEnd = FindFirstGroupEnd(Placement, Kind)
 	local StartLine = Placement.Structure:GetImportInsertionLine(
 		Kind,
 		SettingsSnapshot.GetString(Placement.Settings, "SectionOrderPreset", "Default")
@@ -353,29 +353,29 @@ const function FindRankedLine(Placement: Placement, Kind: Kind, Text: string): n
 		return StartLine
 	end
 
-	const ModulesByLine: {[string]: ImportModel.Entry} = {}
+	local ModulesByLine: {[string]: ImportModel.Entry} = {}
 
 	for _, Entry in BuildModel(Placement).Modules do
 		ModulesByLine[Entry.Line] = ModulesByLine[Entry.Line] or Entry
 	end
 
-	const Pending = ModulesByLine[Text]
+	local Pending = ModulesByLine[Text]
 
 	if not Pending then
 		return StartLine
 	end
 
-	const Sort = SettingsSnapshot.GetString(Placement.Settings, "ModuleSort", "Descending")
+	local Sort = SettingsSnapshot.GetString(Placement.Settings, "ModuleSort", "Descending")
 
 	for _, Record in Placement.BlockImports do
 		if Record.Kind == "Module" then
-			const Line = Record.Position.x
+			local Line = Record.Position.x
 
 			if GroupEnd and Line >= GroupEnd then
 				break
 			end
 
-			const Entry = ModulesByLine[Placement.Lines[Line] or ""]
+			local Entry = ModulesByLine[Placement.Lines[Line] or ""]
 
 			if Entry and ImportModel.IsModuleBefore(Sort, Pending, Entry) then
 				return Line
@@ -388,18 +388,18 @@ end
 
 -- Moves Line below any block import statement that spans it, or above one that runs past the usage.
 -- Records are ordered by line, so the first one at or below Line ends the walk.
-const function SkipStatementTails(Placement: Placement, Line: number): number
-	const CursorLine = Placement.Context.Position.Line
+local function SkipStatementTails(Placement: Placement, Line: number): number
+	local CursorLine = Placement.Context.Position.Line
 	local StartLine = Line
 
 	for _, Record in Placement.BlockImports do
-		const RecordLine = Record.Position.x
+		local RecordLine = Record.Position.x
 
 		if RecordLine >= StartLine then
 			break
 		end
 
-		const EndLine = Placement.Structure:GetStatementEndLine(Placement.Lines, RecordLine)
+		local EndLine = Placement.Structure:GetStatementEndLine(Placement.Lines, RecordLine)
 
 		if EndLine >= StartLine then
 			StartLine = if EndLine < CursorLine then EndLine + 1 else RecordLine
@@ -411,9 +411,9 @@ end
 
 -- The insertion line for generated lines of Kind: ranked inside the block, then held above the usage, below
 -- DependencyEndLine, outside any statement and on a line that starts in code.
-const function FindInsertionLine(Placement: Placement, Kind: Kind, Text: string, DependencyEndLine: number): number
-	const Structure = Placement.Structure
-	const CursorLine = Placement.Context.Position.Line
+local function FindInsertionLine(Placement: Placement, Kind: Kind, Text: string, DependencyEndLine: number): number
+	local Structure = Placement.Structure
+	local CursorLine = Placement.Context.Position.Line
 	local StartLine = FindRankedLine(Placement, Kind, Text)
 
 	if StartLine > CursorLine then
@@ -430,10 +430,10 @@ const function FindInsertionLine(Placement: Placement, Kind: Kind, Text: string,
 end
 
 -- Whether any block import of another kind starts at Line, so the insertion opens a section boundary.
-const function StartsOtherSection(Placement: Placement, Kind: Kind, Line: number): boolean
+local function StartsOtherSection(Placement: Placement, Kind: Kind, Line: number): boolean
 	local Found = false
 
-	const function Visit(Record: DocumentStructure.ImportRecord): boolean
+	local function Visit(Record: DocumentStructure.ImportRecord): boolean
 		Found = Record.Position.x == Line and Record.Kind ~= Kind
 
 		return Found
@@ -446,9 +446,9 @@ end
 
 -- Whether the line above Line leads the section starting at Line: a blank line, a managed comment, or a
 -- comment inside the block written directly above it.
-const function IsSectionLead(Placement: Placement, Line: number): boolean
-	const Lines = Placement.Lines
-	const Above = Lines[Line - 1]
+local function IsSectionLead(Placement: Placement, Line: number): boolean
+	local Lines = Placement.Lines
+	local Above = Lines[Line - 1]
 
 	if IsBlank(Above) or IsManagedComment(Placement.ManagedComments, Above) then
 		return true
@@ -458,9 +458,9 @@ const function IsSectionLead(Placement: Placement, Line: number): boolean
 end
 
 -- Places generated lines of one kind; before another section they go above that section's lead lines.
-const function PlaceGroup(Placement: Placement, Kind: Kind, Text: string, DependencyEndLine: number): Group
+local function PlaceGroup(Placement: Placement, Kind: Kind, Text: string, DependencyEndLine: number): Group
 	local Line = FindInsertionLine(Placement, Kind, Text, DependencyEndLine)
-	const OpensSection = StartsOtherSection(Placement, Kind, Line)
+	local OpensSection = StartsOtherSection(Placement, Kind, Line)
 
 	if OpensSection then
 		while Line > 1 and IsSectionLead(Placement, Line) do
@@ -479,19 +479,19 @@ end
 -- Splits the generated lines into runs of one section each. The last run decides where the lines go; an earlier
 -- run gets a group of its own only when its section comes strictly before, else it joins the group after it.
 -- Each run is held below every binding read by it or a run before it, so the runs that join its group stay below theirs.
-const function BuildGroups(Placement: Placement): {Group}
-	const Structure = Placement.Structure
-	const CursorLine = Placement.Context.Position.Line
-	const Lines = string.split(Placement.ImportLine, "\n")
-	const Runs: {{Kind: Kind, First: number, Last: number}} = {}
+local function BuildGroups(Placement: Placement): {Group}
+	local Structure = Placement.Structure
+	local CursorLine = Placement.Context.Position.Line
+	local Lines = string.split(Placement.ImportLine, "\n")
+	local Runs: {{Kind: Kind, First: number, Last: number}} = {}
 
 	for Index, Line in Lines do
 		if IsBlank(Line) then
 			continue
 		end
 
-		const Kind = ImportModel.ReadPendingKind(Line, Placement.Kind, Placement.Settings.Definitions)
-		const Run = Runs[#Runs]
+		local Kind = ImportModel.ReadPendingKind(Line, Placement.Kind, Placement.Settings.Definitions)
+		local Run = Runs[#Runs]
 
 		if Run and Run.Kind == Kind then
 			Run.Last = Index
@@ -504,14 +504,14 @@ const function BuildGroups(Placement: Placement): {Group}
 		return {PlaceGroup(Placement, Placement.Kind, Placement.ImportLine, Placement.DependencyEndLine)}
 	end
 
-	const LastRun = Runs[#Runs]
-	const Groups = {PlaceGroup(Placement, LastRun.Kind, table.concat(Lines, "\n", LastRun.First, #Lines), Placement.DependencyEndLine)}
+	local LastRun = Runs[#Runs]
+	local Groups = {PlaceGroup(Placement, LastRun.Kind, table.concat(Lines, "\n", LastRun.First, #Lines), Placement.DependencyEndLine)}
 	local GroupFirst = LastRun.First
 
 	for Index = #Runs - 1, 1, -1 do
-		const Run = Runs[Index]
-		const DependencyLine = FindDependencyLine(Structure, table.concat(Lines, "\n", 1, Run.Last), CursorLine)
-		const Group = PlaceGroup(
+		local Run = Runs[Index]
+		local DependencyLine = FindDependencyLine(Structure, table.concat(Lines, "\n", 1, Run.Last), CursorLine)
+		local Group = PlaceGroup(
 			Placement,
 			Run.Kind,
 			table.concat(Lines, "\n", Run.First, Run.Last),
@@ -531,7 +531,7 @@ const function BuildGroups(Placement: Placement): {Group}
 end
 
 -- Whether the block holds an import of the kind (any kind when nil) starting at or after FromLine.
-const function HasBlockImport(Placement: Placement, Kind: Kind?, FromLine: number): boolean
+local function HasBlockImport(Placement: Placement, Kind: Kind?, FromLine: number): boolean
 	for _, Record in Placement.BlockImports do
 		if FromLine <= Record.Position.x and (Kind == nil or Record.Kind == Kind) then
 			return true
@@ -543,18 +543,18 @@ end
 
 -- One group with its section comments and blank-line padding matching the block, followed by the source lines
 -- up to NextLine (the next group's line) or, for the last group, through the usage.
-const function BuildGroupText(Placement: Placement, Group: Group, NextLine: number?): string
-	const Settings = Placement.Settings
-	const Lines = Placement.Lines
-	const StartLine = Group.Line
-	const EndLine = NextLine or Placement.Context.Position.Line
-	const SectionPadding = SettingsSnapshot.GetBoolean(Settings, "SectionPadding", true)
-	const HasKind = HasBlockImport(Placement, Group.Kind, Placement.ImportStartLine)
-	const IsEndInsertion = not HasBlockImport(Placement, nil, StartLine)
+local function BuildGroupText(Placement: Placement, Group: Group, NextLine: number?): string
+	local Settings = Placement.Settings
+	local Lines = Placement.Lines
+	local StartLine = Group.Line
+	local EndLine = NextLine or Placement.Context.Position.Line
+	local SectionPadding = SettingsSnapshot.GetBoolean(Settings, "SectionPadding", true)
+	local HasKind = HasBlockImport(Placement, Group.Kind, Placement.ImportStartLine)
+	local IsEndInsertion = not HasBlockImport(Placement, nil, StartLine)
 	-- Lines added inside their own section, before a later import (or at the end of a group a user comment closes),
 	-- keep the blank lines after them.
-	const KeepsGap = HasKind and not Group.OpensSection and not IsEndInsertion
-	const SourceStartLine = if KeepsGap then StartLine else SkipBlankLines(Placement, StartLine, EndLine)
+	local KeepsGap = HasKind and not Group.OpensSection and not IsEndInsertion
+	local SourceStartLine = if KeepsGap then StartLine else SkipBlankLines(Placement, StartLine, EndLine)
 	local SourceText: string
 	local GeneratedLine = Group.Text
 	local Leading = ""
@@ -567,8 +567,8 @@ const function BuildGroupText(Placement: Placement, Group: Group, NextLine: numb
 	end
 
 	if not HasKind then
-		if const SectionComments = CompletionComments.GetLines(Settings, Group.Kind) then
-			const Comments = table.concat(SectionComments, "\n")
+		if local SectionComments = CompletionComments.GetLines(Settings, Group.Kind) then
+			local Comments = table.concat(SectionComments, "\n")
 
 				if not HasComments(Lines, Comments) then
 				GeneratedLine = `{Comments}{if SectionPadding then "\n\n" else "\n"}{GeneratedLine}`
@@ -597,7 +597,7 @@ const function BuildGroupText(Placement: Placement, Group: Group, NextLine: numb
 	end
 
 	if IsEndInsertion and not NextLine then
-		if const MainComment = CompletionComments.GetMain(Settings) then
+		if local MainComment = CompletionComments.GetMain(Settings) then
 				if not HasComments(Lines, MainComment) then
 				Trailing = `{Trailing}{MainComment}\n`
 			end
@@ -608,12 +608,12 @@ const function BuildGroupText(Placement: Placement, Group: Group, NextLine: numb
 end
 
 -- Inserts each group of generated lines at its own line, keeping the source between them.
-const function BuildInsertEdit(Placement: Placement): TextEdit
-	const Groups = BuildGroups(Placement)
-	const Parts: {string} = {}
+local function BuildInsertEdit(Placement: Placement): TextEdit
+	local Groups = BuildGroups(Placement)
+	local Parts: {string} = {}
 
 	for Index, Group in Groups do
-		const Next = Groups[Index + 1]
+		local Next = Groups[Index + 1]
 
 		Parts[Index] = BuildGroupText(Placement, Group, if Next then Next.Line else nil)
 	end
@@ -623,10 +623,10 @@ end
 
 -- A binding the lines read is declared after the block, so they go right after its statement, indented like it
 -- and without the block's padding.
-const function BuildDependencyEdit(Placement: Placement, DependencyLine: number): TextEdit
-	const Indent = string.match(Placement.Lines[DependencyLine] or "", "^%s*") or ""
-	const Indented: {string} = {}
-	const StartLine = Placement.DependencyEndLine + 1
+local function BuildDependencyEdit(Placement: Placement, DependencyLine: number): TextEdit
+	local Indent = string.match(Placement.Lines[DependencyLine] or "", "^%s*") or ""
+	local Indented: {string} = {}
+	local StartLine = Placement.DependencyEndLine + 1
 
 	for Line in string.gmatch(Placement.ImportLine, "[^\n]+") do
 		if not IsBlank(Line) then
@@ -638,22 +638,22 @@ const function BuildDependencyEdit(Placement: Placement, DependencyLine: number)
 end
 
 -- Builds the edit that inserts ImportLine (declaring Kind imports) and completes the typed word as InsertText.
-const function Build(Request: Request, Kind: Kind, ImportLine: string, InsertText: string): TextEdit
-	const Settings = Request.Settings
-	const Cache = Request.Cache
-	const Context = Request.Context
-	const Structure = Cache.Structure
+local function Build(Request: Request, Kind: Kind, ImportLine: string, InsertText: string): TextEdit
+	local Settings = Request.Settings
+	local Cache = Request.Cache
+	local Context = Request.Context
+	local Structure = Cache.Structure
 
 	if not Structure then
 		return EditPlan.BuildReplaceEdit(Context, InsertText)
 	end
 
-	const ImportStartLine, ImportEndLine = Structure:GetImportBounds()
-	const DependencyLine = FindDependencyLine(Structure, ImportLine, Context.Position.Line)
-	const BlockImports: {DocumentStructure.ImportRecord} = {}
+	local ImportStartLine, ImportEndLine = Structure:GetImportBounds()
+	local DependencyLine = FindDependencyLine(Structure, ImportLine, Context.Position.Line)
+	local BlockImports: {DocumentStructure.ImportRecord} = {}
 
-	const function CollectBlockImport(Record: DocumentStructure.ImportRecord): boolean
-		const Line = Record.Position.x
+	local function CollectBlockImport(Record: DocumentStructure.ImportRecord): boolean
+		local Line = Record.Position.x
 
 		if ImportStartLine <= Line and Line <= ImportEndLine then
 			BlockImports[#BlockImports + 1] = Record
@@ -664,7 +664,7 @@ const function Build(Request: Request, Kind: Kind, ImportLine: string, InsertTex
 
 	Structure:ForEachImports(nil, CollectBlockImport)
 
-	const Placement = {
+	local Placement = {
 		Settings = Settings,
 		Lines = Cache.Text.Lines,
 		Structure = Structure,

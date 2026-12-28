@@ -12,19 +12,19 @@
         Does not reparse the active document during autocomplete.
 ]]
 
-const EditPlan = require("@Completion/EditPlan")
-const CompletionSession = require("@Completion/Session")
+local EditPlan = require("@Completion/EditPlan")
+local CompletionSession = require("@Completion/Session")
 
-const DocumentRegistry = require("@Documents/Registry")
-const ProjectCandidates = require("@Project/Candidates")
-const NamePolicy = require("@Shared/NamePolicy")
-const ScriptContext = require("@Shared/ScriptContext")
-const MatchesQuery = require("@Shared/Search")
-const SettingsDefinitions = require("@Settings/Definitions")
+local DocumentRegistry = require("@Documents/Registry")
+local ProjectCandidates = require("@Project/Candidates")
+local NamePolicy = require("@Shared/NamePolicy")
+local ScriptContext = require("@Shared/ScriptContext")
+local MatchesQuery = require("@Shared/Search")
+local SettingsDefinitions = require("@Settings/Definitions")
 
 -- Whether the definition or a definition it imports reads `script`, which the command bar does not define.
-const function ReadsScript(Catalog: SettingsDefinitions.Catalog, Name: string): boolean
-	const Definition = Catalog.ByName[Name]
+local function ReadsScript(Catalog: SettingsDefinitions.Catalog, Name: string): boolean
+	local Definition = Catalog.ByName[Name]
 
 	if not Definition then
 		return false
@@ -41,14 +41,14 @@ const function ReadsScript(Catalog: SettingsDefinitions.Catalog, Name: string): 
 	return false
 end
 
-const function HasVisibleCandidateBinding(
+local function HasVisibleCandidateBinding(
 	Cache: DocumentRegistry.Cache,
 	Catalog: SettingsDefinitions.Catalog,
 	Candidate: ProjectCandidates.Candidate,
 	CursorLine: number,
 	CaseMode: NamePolicy.CaseMode
 ): boolean
-	const Structure = Cache.Structure
+	local Structure = Cache.Structure
 
 	if not Structure then
 		return false
@@ -60,14 +60,14 @@ const function HasVisibleCandidateBinding(
 		return true
 	end
 
-	const Definition = Catalog.ByName[Candidate.Name]
+	local Definition = Catalog.ByName[Candidate.Name]
 
 	if not Definition then
 		return false
 	end
 
 	for _, Alias in Definition.Aliases do
-		const CasedAlias = NamePolicy.ToImportAlias(Alias, CaseMode)
+		local CasedAlias = NamePolicy.ToImportAlias(Alias, CaseMode)
 
 		if Structure:HasVisibleBinding(Alias, CursorLine)
 			or (CasedAlias and Structure:HasVisibleBinding(CasedAlias, CursorLine))
@@ -79,20 +79,20 @@ const function HasVisibleCandidateBinding(
 	return false
 end
 
-const function Provide(Session: CompletionSession.Session)
-	const Cache = Session.Cache
-	const Context = Session.Context
+local function Provide(Session: CompletionSession.Session)
+	local Cache = Session.Cache
+	local Context = Session.Context
 
 	if not Context.Options.DefinitionEnabled then
 		return
 	end
 
-	const IsCommandBar = Cache.IsCommandBar
-	const Catalog = Session.Settings.Definitions
-	const ContextFlag = if IsCommandBar then ScriptContext.DefinitionFlags.Plugin else ScriptContext.GetDefinitionFlag(Cache.Script)
-	const DefinitionCase = Context.Options.DefinitionCase
+	local IsCommandBar = Cache.IsCommandBar
+	local Catalog = Session.Settings.Definitions
+	local ContextFlag = if IsCommandBar then ScriptContext.DefinitionFlags.Plugin else ScriptContext.GetDefinitionFlag(Cache.Script)
+	local DefinitionCase = Context.Options.DefinitionCase
 
-	const function Visit(Candidate: ProjectCandidates.Candidate): boolean
+	local function Visit(Candidate: ProjectCandidates.Candidate): boolean
 		if not bit32.btest(Candidate.Flags, ContextFlag)
 			or (IsCommandBar and ReadsScript(Catalog, Candidate.Name))
 			or not MatchesQuery(Candidate.SearchKey, Context.SearchKey, Context.IsExplicit)

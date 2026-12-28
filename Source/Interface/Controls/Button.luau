@@ -13,14 +13,14 @@
         Interactable.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Style = require("@Interface/Style")
 
 export type Variant = "Default" | "Primary" | "Danger"
 
-const DisabledTransparency = 0.6
+local DisabledTransparency = 0.6
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Button",
 		Properties = {
@@ -94,9 +94,9 @@ const Rules = {
 } :: {Style.Rule}
 
 -- Children are the icon (when given) and the label, so their tags are part of the rules above.
-const function Create(Label: string, Variant: Variant, OnClick: () -> (), Icon: string?): TextButton
-	const Text = Builder.Create(Instance.new("TextLabel"), "Label")
-	const Children: {Instance} = {}
+local function Create(Label: string, Variant: Variant, OnClick: () -> (), Icon: string?): TextButton
+	local Text = Builder.Create(Instance.new("TextLabel"), "Label")
+	local Children: {Instance} = {}
 
 	if Icon then
 		table.insert(Children, Builder.Icon(Icon))
@@ -104,7 +104,7 @@ const function Create(Label: string, Variant: Variant, OnClick: () -> (), Icon: 
 
 	table.insert(Children, Text)
 
-	const Button = Builder.Create(Instance.new("TextButton"), if Variant == "Default" then "Button" else `Button {Variant}`, Children)
+	local Button = Builder.Create(Instance.new("TextButton"), if Variant == "Default" then "Button" else `Button {Variant}`, Children)
 
 	Text.Text = Label
 	Button.Activated:Connect(function()
@@ -115,7 +115,7 @@ const function Create(Label: string, Variant: Variant, OnClick: () -> (), Icon: 
 end
 
 -- Changes the label of a button made by Create.
-const function SetLabel(Button: TextButton, Label: string)
+local function SetLabel(Button: TextButton, Label: string)
 	for _, Child in Button:GetChildren() do
 		if Child:IsA("TextLabel") and Child:HasTag("Label") then
 			Child.Text = Label

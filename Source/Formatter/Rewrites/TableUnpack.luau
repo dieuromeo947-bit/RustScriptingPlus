@@ -21,10 +21,10 @@
         them.
 ]]
 
-const Resolve = require("./Scope")
-const Tokens = require("@Formatter/Layout/Tokens")
-const Tree = require("@Formatter/Syntax/Tree")
-const Walk = require("./Walk")
+local Resolve = require("./Scope")
+local Tokens = require("@Formatter/Layout/Tokens")
+local Tree = require("@Formatter/Syntax/Tree")
+local Walk = require("./Walk")
 
 type Token = Tree.Token
 
@@ -34,21 +34,21 @@ type State = {
 	Kept: {[Tree.Name]: boolean},
 }
 
-const function IsGlobalUnpack(State: State, Node: Tree.Expression): boolean
+local function IsGlobalUnpack(State: State, Node: Tree.Expression): boolean
 	return Node.Kind == "Name" and Node.Token.Text == "unpack" and State.Resolution.Uses[Node.Token] == nil
 end
 
 -- `table` with the trivia before `unpack`, and the `.unpack` index after it with the trivia after.
-const function TableUnpack(Token: Token): (Tree.Name, Tree.DotIndex)
-	const Table = Tokens.New("Identifier", "table", Token.Leading, {})
-	const Name = Tokens.New("Identifier", "unpack", {}, Token.Trailing)
+local function TableUnpack(Token: Token): (Tree.Name, Tree.DotIndex)
+	local Table = Tokens.New("Identifier", "table", Token.Leading, {})
+	local Name = Tokens.New("Identifier", "unpack", {}, Token.Trailing)
 
 	return {Kind = "Name", Token = Table}, {Kind = "DotIndex", Dot = Tokens.Symbol("."), Name = Name}
 end
 
-const function VisitCall(State: State, Node: unknown): unknown
-	const Call = Node :: Tree.Call
-	const Prefix = Call.Prefix
+local function VisitCall(State: State, Node: unknown): unknown
+	local Call = Node :: Tree.Call
+	local Prefix = Call.Prefix
 
 	if Prefix.Kind ~= "Name" then
 		return Node
@@ -58,9 +58,9 @@ const function VisitCall(State: State, Node: unknown): unknown
 		return Node
 	end
 
-	const Table, Index = TableUnpack(Prefix.Token)
-	const Suffixes = table.clone(Call.Suffixes)
-	const Copy = table.clone(Call)
+	local Table, Index = TableUnpack(Prefix.Token)
+	local Suffixes = table.clone(Call.Suffixes)
+	local Copy = table.clone(Call)
 
 	table.insert(Suffixes, 1, Index)
 	Copy.Prefix = Table
@@ -69,8 +69,8 @@ const function VisitCall(State: State, Node: unknown): unknown
 	return Copy
 end
 
-const function VisitIndex(State: State, Node: unknown): unknown
-	const Prefix = (Node :: Tree.Index).Prefix
+local function VisitIndex(State: State, Node: unknown): unknown
+	local Prefix = (Node :: Tree.Index).Prefix
 
 	if Prefix.Kind == "Name" then
 		State.Kept[Prefix] = true
@@ -79,7 +79,7 @@ const function VisitIndex(State: State, Node: unknown): unknown
 	return Node
 end
 
-const function KeepTargets(State: State, Targets: {Tree.Expression})
+local function KeepTargets(State: State, Targets: {Tree.Expression})
 	for _, Target in Targets do
 		if Target.Kind == "Name" then
 			State.Kept[Target] = true
@@ -87,32 +87,32 @@ const function KeepTargets(State: State, Targets: {Tree.Expression})
 	end
 end
 
-const function VisitAssignment(State: State, Node: unknown): unknown
+local function VisitAssignment(State: State, Node: unknown): unknown
 	KeepTargets(State, (Node :: Tree.Assignment).Targets.Items)
 
 	return Node
 end
 
-const function VisitCompoundAssignment(State: State, Node: unknown): unknown
+local function VisitCompoundAssignment(State: State, Node: unknown): unknown
 	KeepTargets(State, {(Node :: Tree.CompoundAssignment).Target})
 
 	return Node
 end
 
-const function VisitName(State: State, Node: unknown): unknown
-	const Name = Node :: Tree.Name
+local function VisitName(State: State, Node: unknown): unknown
+	local Name = Node :: Tree.Name
 
 	if State.Kept[Name] or not IsGlobalUnpack(State, Name) then
 		return Node
 	end
 
-	const Table, Index = TableUnpack(Name.Token)
+	local Table, Index = TableUnpack(Name.Token)
 
 	return {Kind = "Index", Prefix = Table, Suffixes = {Index}} :: Tree.Index
 end
 
-const function TableUnpackRewrite(Ast: Tree.Ast): Tree.Ast
-	const Resolution = Resolve(Ast)
+local function TableUnpackRewrite(Ast: Tree.Ast): Tree.Ast
+	local Resolution = Resolve(Ast)
 
 	for _, Binding in Resolution.Bindings do
 		if Binding.Name == "unpack" or Binding.Name == "table" then
@@ -120,7 +120,7 @@ const function TableUnpackRewrite(Ast: Tree.Ast): Tree.Ast
 		end
 	end
 
-	const Hooks = {
+	local Hooks = {
 		Call = VisitCall,
 		Index = VisitIndex,
 		Assignment = VisitAssignment,

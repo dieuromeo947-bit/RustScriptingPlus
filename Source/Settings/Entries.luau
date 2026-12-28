@@ -12,28 +12,28 @@
         writes them back. Drops malformed or duplicate records and decides which services are locked from autocomplete.
 ]]
 
-const Dictionary = require("@Shared/Dictionary")
-const NamePolicy = require("@Shared/NamePolicy")
-const Schema = require("./Schema")
+local Dictionary = require("@Shared/Dictionary")
+local NamePolicy = require("@Shared/NamePolicy")
+local Schema = require("./Schema")
 
 -- Services plugins cannot index. Some (CorePackages, RobloxPluginGuiService) are not in the dictionary, so they
 -- never become custom services, but they exist in a live game and must stay out of project roots.
-const LockedServices = {
+local LockedServices = {
 	CoreGui = true,
 	CorePackages = true,
 	PluginGuiService = true,
 	RobloxPluginGuiService = true,
 }
 
-const StandardInstanceServices = {
+local StandardInstanceServices = {
 	ReplicatedStorage = true,
 	ServerStorage = true,
 }
 
-const PluginDebugServiceName = "PluginDebugService"
+local PluginDebugServiceName = "PluginDebugService"
 
 -- Default quick-access functions that take no arguments, so the cursor does not land inside their parentheses.
-const NoArgumentFunctions = {
+local NoArgumentFunctions = {
 	["os.clock"] = true,
 }
 
@@ -67,13 +67,13 @@ export type CustomServiceEntry = {
 
 type Record = {[string]: Schema.Variant}
 
-const function Trim(Text: string): string
+local function Trim(Text: string): string
 	return string.match(Text, "^%s*(.-)%s*$") or ""
 end
 
 -- Services that need plugin or command-line permissions, so scripts other than plugins cannot use them.
-const function IsPluginOnly(ServiceName: string): boolean
-	const Info = Dictionary.Services[ServiceName]
+local function IsPluginOnly(ServiceName: string): boolean
+	local Info = Dictionary.Services[ServiceName]
 
 	if not Info or not Info.Tags then
 		return false
@@ -89,7 +89,7 @@ const function IsPluginOnly(ServiceName: string): boolean
 end
 
 -- Two or more identifiers joined by single dots (`os.clock`).
-const function IsDottedIdentifier(Text: string): boolean
+local function IsDottedIdentifier(Text: string): boolean
 	if string.find(Text, "..", 1, true) or string.byte(Text, 1) == 46 or string.byte(Text, #Text) == 46 then
 		return false
 	end
@@ -107,12 +107,12 @@ const function IsDottedIdentifier(Text: string): boolean
 	return SegmentCount >= 2
 end
 
-const function IsExpressionBefore(Left: QuickAccessEntry, Right: QuickAccessEntry): boolean
+local function IsExpressionBefore(Left: QuickAccessEntry, Right: QuickAccessEntry): boolean
 	return Left.Expression < Right.Expression
 end
 
-const function ReadRecords(Value: Schema.Variant): {Record}
-	const Records: {Record} = {}
+local function ReadRecords(Value: Schema.Variant): {Record}
+	local Records: {Record} = {}
 
 	if type(Value) == "table" then
 		for _, Raw in Value do
@@ -125,18 +125,18 @@ const function ReadRecords(Value: Schema.Variant): {Record}
 	return Records
 end
 
-const function ReadText(Fields: Record, Field: string): string?
-	const Value = Fields[Field]
+local function ReadText(Fields: Record, Field: string): string?
+	local Value = Fields[Field]
 
 	return if type(Value) == "string" then Trim(Value) else nil
 end
 
-const function IsAutocompleteLocked(ServiceName: string): boolean
+local function IsAutocompleteLocked(ServiceName: string): boolean
 	return ServiceName ~= PluginDebugServiceName and (LockedServices[ServiceName] == true or IsPluginOnly(ServiceName))
 end
 
-const function ReadQuickAccess(Value: Schema.Variant): {QuickAccessEntry}
-	const Entries: {QuickAccessEntry} = {}
+local function ReadQuickAccess(Value: Schema.Variant): {QuickAccessEntry}
+	local Entries: {QuickAccessEntry} = {}
 
 	if type(Value) ~= "table" then
 		for _, Expression in Dictionary.Snippets do
@@ -154,16 +154,16 @@ const function ReadQuickAccess(Value: Schema.Variant): {QuickAccessEntry}
 		return Entries
 	end
 
-	const Seen: {[string]: boolean} = {}
+	local Seen: {[string]: boolean} = {}
 
 	for _, Item in ReadRecords(Value) do
-		const Expression = ReadText(Item, "Expression")
+		local Expression = ReadText(Item, "Expression")
 
 		if not Expression or not IsDottedIdentifier(Expression) then
 			continue
 		end
 
-		const Key = string.lower(Expression)
+		local Key = string.lower(Expression)
 
 		if Seen[Key] then
 			continue
@@ -180,18 +180,18 @@ const function ReadQuickAccess(Value: Schema.Variant): {QuickAccessEntry}
 	return Entries
 end
 
-const function ReadSnippets(Value: Schema.Variant): {SnippetEntry}
-	const Entries: {SnippetEntry} = {}
-	const Seen: {[string]: boolean} = {}
+local function ReadSnippets(Value: Schema.Variant): {SnippetEntry}
+	local Entries: {SnippetEntry} = {}
+	local Seen: {[string]: boolean} = {}
 
 	for _, Item in ReadRecords(Value) do
-		const Name = ReadText(Item, "Name")
+		local Name = ReadText(Item, "Name")
 
 		if not Name or not NamePolicy.IsIdentifier(Name) then
 			continue
 		end
 
-		const Key = string.lower(Name)
+		local Key = string.lower(Name)
 
 		if Seen[Key] then
 			continue
@@ -212,21 +212,21 @@ const function ReadSnippets(Value: Schema.Variant): {SnippetEntry}
 	return Entries
 end
 
-const function ReadCustomServices(Value: Schema.Variant): {CustomServiceEntry}
-	const Entries: {CustomServiceEntry} = {}
-	const SeenServices: {[string]: boolean} = {}
-	const SeenAliases: {[string]: boolean} = {}
+local function ReadCustomServices(Value: Schema.Variant): {CustomServiceEntry}
+	local Entries: {CustomServiceEntry} = {}
+	local SeenServices: {[string]: boolean} = {}
+	local SeenAliases: {[string]: boolean} = {}
 
 	for _, Item in ReadRecords(Value) do
-		const Service = ReadText(Item, "Service")
-		const Alias = ReadText(Item, "Alias")
+		local Service = ReadText(Item, "Service")
+		local Alias = ReadText(Item, "Alias")
 
 		if not Service or not Alias or not NamePolicy.IsIdentifier(Service) or not NamePolicy.IsIdentifier(Alias) or not Dictionary.Services[Service] then
 			continue
 		end
 
-		const ServiceKey = string.lower(Service)
-		const AliasKey = string.lower(Alias)
+		local ServiceKey = string.lower(Service)
+		local AliasKey = string.lower(Alias)
 
 		if SeenServices[ServiceKey] or SeenAliases[AliasKey] then
 			continue
@@ -235,9 +235,9 @@ const function ReadCustomServices(Value: Schema.Variant): {CustomServiceEntry}
 		SeenServices[ServiceKey] = true
 		SeenAliases[AliasKey] = true
 
-		const PluginDefault = IsPluginOnly(Service)
-		const Locked = IsAutocompleteLocked(Service)
-		const InstanceSetting = Item.InstanceAutocomplete
+		local PluginDefault = IsPluginOnly(Service)
+		local Locked = IsAutocompleteLocked(Service)
+		local InstanceSetting = Item.InstanceAutocomplete
 
 		Entries[#Entries + 1] = {
 			Service = Service,
@@ -261,9 +261,9 @@ end
 
 -- A newly added custom service under Alias: plugin-only services stay out of client and server scripts, and locked
 -- ones out of autocomplete.
-const function NewCustomService(Service: string, Alias: string, Client: boolean, Server: boolean): CustomServiceEntry
-	const PluginOnly = IsPluginOnly(Service)
-	const Locked = IsAutocompleteLocked(Service)
+local function NewCustomService(Service: string, Alias: string, Client: boolean, Server: boolean): CustomServiceEntry
+	local PluginOnly = IsPluginOnly(Service)
+	local Locked = IsAutocompleteLocked(Service)
 
 	return {
 		Service = Service,
@@ -278,8 +278,8 @@ const function NewCustomService(Service: string, Alias: string, Client: boolean,
 	}
 end
 
-const function WriteQuickAccess(Entries: {QuickAccessEntry}): {Schema.Variant}
-	const Records: {Schema.Variant} = {}
+local function WriteQuickAccess(Entries: {QuickAccessEntry}): {Schema.Variant}
+	local Records: {Schema.Variant} = {}
 
 	for _, Entry in Entries do
 		table.insert(Records, {Expression = Entry.Expression, Parameters = Entry.Parameters} :: Record)
@@ -288,8 +288,8 @@ const function WriteQuickAccess(Entries: {QuickAccessEntry}): {Schema.Variant}
 	return Records
 end
 
-const function WriteSnippets(Entries: {SnippetEntry}): {Schema.Variant}
-	const Records: {Schema.Variant} = {}
+local function WriteSnippets(Entries: {SnippetEntry}): {Schema.Variant}
+	local Records: {Schema.Variant} = {}
 
 	for _, Entry in Entries do
 		table.insert(Records, {
@@ -305,8 +305,8 @@ const function WriteSnippets(Entries: {SnippetEntry}): {Schema.Variant}
 	return Records
 end
 
-const function WriteCustomServices(Entries: {CustomServiceEntry}): {Schema.Variant}
-	const Records: {Schema.Variant} = {}
+local function WriteCustomServices(Entries: {CustomServiceEntry}): {Schema.Variant}
+	local Records: {Schema.Variant} = {}
 
 	for _, Entry in Entries do
 		table.insert(Records, {

@@ -17,12 +17,12 @@
         the parser's `line:col: problem` error.
 ]]
 
-const Layout = require("@self/Layout")
-const Padding = require("@self/Rewrites/Padding")
-const Parse = require("@self/Syntax/Parser")
-const Rewrite = require("@self/Rewrites")
-const SettingsStore = require("@Settings/Store")
-const Tree = require("@self/Syntax/Tree")
+local Layout = require("@self/Layout")
+local Padding = require("@self/Rewrites/Padding")
+local Parse = require("@self/Syntax/Parser")
+local Rewrite = require("@self/Rewrites")
+local SettingsStore = require("@Settings/Store")
+local Tree = require("@self/Syntax/Tree")
 
 export type Options = {
 	Layout: Layout.Options,
@@ -31,7 +31,7 @@ export type Options = {
 }
 
 -- Reads the Formatter settings; widths below one column count as one.
-const function Read(Settings: SettingsStore.Store): Options
+local function Read(Settings: SettingsStore.Store): Options
 	return {
 		Layout = {
 			ColumnWidth = math.max(1, Settings:Get("FormatterColumnWidth") :: number),
@@ -60,8 +60,8 @@ const function Read(Settings: SettingsStore.Store): Options
 end
 
 -- Raises `line:col: problem` when Source does not parse.
-const function Format(Source: string, Options: Options): string
-	const Formatted = Layout(Rewrite(Parse(Source), Options.Rewrites), Options.Layout)
+local function Format(Source: string, Options: Options): string
+	local Formatted = Layout(Rewrite(Parse(Source), Options.Rewrites), Options.Layout)
 
 	return Tree.Print(if Options.Padding then Padding(Formatted) else Formatted)
 end

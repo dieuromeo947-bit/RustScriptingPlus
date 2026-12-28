@@ -17,27 +17,27 @@
 ]]
 
 -- Quote characters mapped to the pattern that finds the next escape or closing character of such a string.
-const StringEnds = {
+local StringEnds = {
 	["\""] = "[\\\"]",
 	["'"] = "[\\']",
 	["`"] = "[\\`]",
 }
 
 -- Code outside strings with each root word replaced by Visit's result (kept when Visit returns nil).
-const function MapCode(Code: string, Visit: (Word: string) -> string?): string
-	const Parts: {string} = {}
+local function MapCode(Code: string, Visit: (Word: string) -> string?): string
+	local Parts: {string} = {}
 	local Position = 1
 
 	while true do
-		const WordStart, WordEnd = string.find(Code, "[%w_]+", Position)
+		local WordStart, WordEnd = string.find(Code, "[%w_]+", Position)
 
 		if not WordStart or not WordEnd then
 			break
 		end
 
-		const Word = string.sub(Code, WordStart, WordEnd)
-		const Previous = string.sub(Code, WordStart - 1, WordStart - 1)
-		const IsRoot = Previous ~= "." and Previous ~= ":" and string.find(Word, "^[%a_]") ~= nil
+		local Word = string.sub(Code, WordStart, WordEnd)
+		local Previous = string.sub(Code, WordStart - 1, WordStart - 1)
+		local IsRoot = Previous ~= "." and Previous ~= ":" and string.find(Word, "^[%a_]") ~= nil
 
 		Parts[#Parts + 1] = string.sub(Code, Position, WordStart - 1)
 		Parts[#Parts + 1] = if IsRoot then Visit(Word) or Word else Word
@@ -50,16 +50,16 @@ const function MapCode(Code: string, Visit: (Word: string) -> string?): string
 end
 
 -- Expression with each root identifier replaced by Visit's result (kept when Visit returns nil).
-const function Map(Expression: string, Visit: (Word: string) -> string?): string
-	const Parts: {string} = {}
+local function Map(Expression: string, Visit: (Word: string) -> string?): string
+	local Parts: {string} = {}
 	local Start = 1
 
-	while const Open = string.find(Expression, "[\"'`]", Start) do
-		const Pattern = StringEnds[string.sub(Expression, Open, Open)]
+	while local Open = string.find(Expression, "[\"'`]", Start) do
+		local Pattern = StringEnds[string.sub(Expression, Open, Open)]
 		local Close = Open
 
 		while true do
-			const Found = string.find(Expression, Pattern, Close + 1)
+			local Found = string.find(Expression, Pattern, Close + 1)
 
 			if not Found then
 				Close = #Expression
@@ -87,8 +87,8 @@ const function Map(Expression: string, Visit: (Word: string) -> string?): string
 end
 
 -- Expression with the root identifiers named in Replacements replaced.
-const function Replace(Expression: string, Replacements: {[string]: string}): string
-	const function Visit(Word: string): string?
+local function Replace(Expression: string, Replacements: {[string]: string}): string
+	local function Visit(Word: string): string?
 		return Replacements[Word]
 	end
 
@@ -96,10 +96,10 @@ const function Replace(Expression: string, Replacements: {[string]: string}): st
 end
 
 -- The root identifiers Expression reads.
-const function Roots(Expression: string): {[string]: boolean}
-	const Found: {[string]: boolean} = {}
+local function Roots(Expression: string): {[string]: boolean}
+	local Found: {[string]: boolean} = {}
 
-	const function Visit(Word: string): string?
+	local function Visit(Word: string): string?
 		Found[Word] = true
 
 		return nil

@@ -16,9 +16,9 @@
         Every name used by a control or page is listed in Images.
 ]]
 
-const Svg = "rbxasset://studio_svg_textures"
-const InsertableObjects = `{Svg}/Shared/InsertableObjects/Dark/Standard`
-const Navigation = `{Svg}/Shared/Navigation/Dark/Standard`
+local Svg = "rbxasset://studio_svg_textures"
+local InsertableObjects = `{Svg}/Shared/InsertableObjects/Dark/Standard`
+local Navigation = `{Svg}/Shared/Navigation/Dark/Standard`
 
 return {
 	Images = {

@@ -12,12 +12,12 @@
         expression can hang, and whether a block is simple enough to collapse onto one line.
 ]]
 
-const Tree = require("@Formatter/Syntax/Tree")
+local Tree = require("@Formatter/Syntax/Tree")
 
 type Expression = Tree.Expression
 
 -- Whether Node has a place to break when hung: an operator, or parentheses at its start.
-const function CanHangExpression(Node: Expression): boolean
+local function CanHangExpression(Node: Expression): boolean
 	if Node.Kind == "Parentheses" or Node.Kind == "Binary" then
 		return true
 	elseif Node.Kind == "Unary" then
@@ -32,7 +32,7 @@ const function CanHangExpression(Node: Expression): boolean
 end
 
 -- An expression without a function, directly or as an argument of a call in it.
-const function IsExpressionSimple(Node: Expression): boolean
+local function IsExpressionSimple(Node: Expression): boolean
 	if Node.Kind == "Function" then
 		return false
 	elseif Node.Kind ~= "Call" then
@@ -54,8 +54,8 @@ end
 
 -- A block of one simple statement: a `return` of simple values, a `break` or `continue`, a `local` of one name,
 -- an assignment to one target, or a call.
-const function IsBlockSimple(Block: Tree.Block): boolean
-	const Last = Block.Last
+local function IsBlockSimple(Block: Tree.Block): boolean
+	local Last = Block.Last
 
 	if #Block.Statements == 0 then
 		if not Last then
@@ -75,7 +75,7 @@ const function IsBlockSimple(Block: Tree.Block): boolean
 		return false
 	end
 
-	const Statement = Block.Statements[1]
+	local Statement = Block.Statements[1]
 
 	if Statement.Kind == "Local" then
 		-- StyLua's full-moon has `const` declarations as their own statement, which is never simple.

@@ -23,21 +23,21 @@ export type Visibility = {
 	ShowsOnPlugin: boolean,
 }
 
-const DefinitionFlags = {
+local DefinitionFlags = {
 	Client = 1,
 	Server = 2,
 	Plugin = 4,
 	All = 7,
 }
 
-const KindFlags = {
+local KindFlags = {
 	Client = DefinitionFlags.Client,
 	Server = DefinitionFlags.Server,
 	Plugin = DefinitionFlags.Plugin,
 	Unknown = DefinitionFlags.Server,
 }
 
-const function Read(Script: LuaSourceContainer?): Kind
+local function Read(Script: LuaSourceContainer?): Kind
 	if not Script then
 		return "Unknown"
 	elseif Script:IsA("LocalScript") then
@@ -53,19 +53,19 @@ const function Read(Script: LuaSourceContainer?): Kind
 	return "Server"
 end
 
-const function GetDefinitionFlag(Script: LuaSourceContainer?): number
+local function GetDefinitionFlag(Script: LuaSourceContainer?): number
 	return KindFlags[Read(Script)]
 end
 
 -- Command bar input only runs as plugin code; modules run wherever they are required.
-const function IsVisible(Visibility: Visibility, Script: LuaSourceContainer?, IsCommandBar: boolean): boolean
+local function IsVisible(Visibility: Visibility, Script: LuaSourceContainer?, IsCommandBar: boolean): boolean
 	if IsCommandBar then
 		return Visibility.ShowsOnPlugin
 	elseif Script and Script:IsA("ModuleScript") then
 		return Visibility.ShowsOnClient or Visibility.ShowsOnServer or Visibility.ShowsOnPlugin
 	end
 
-	const Kind = Read(Script)
+	local Kind = Read(Script)
 
 	if Kind == "Client" then
 		return Visibility.ShowsOnClient

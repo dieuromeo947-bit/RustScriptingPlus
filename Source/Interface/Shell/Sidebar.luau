@@ -19,10 +19,10 @@
         the pointer is over the sidebar, so it does not sit as a second line beside the divider.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Page = require("@Interface/Page")
-const Style = require("@Interface/Style")
-const Tooltip = require("@Interface/Controls/Tooltip")
+local Builder = require("@Interface/Builder")
+local Page = require("@Interface/Page")
+local Style = require("@Interface/Style")
+local Tooltip = require("@Interface/Controls/Tooltip")
 
 export type Sidebar = {
 	Instance: ScrollingFrame,
@@ -31,11 +31,11 @@ export type Sidebar = {
 	SetNarrow: (Narrow: boolean) -> (),
 }
 
-const TabHeight = 34
-const TextLeft = 40
-const IndicatorInset = 12
+local TabHeight = 34
+local TextLeft = 40
+local IndicatorInset = 12
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Sidebar",
 		Properties = {
@@ -164,24 +164,24 @@ const Rules = {
 	{Selector = ".Sidebar.Hovered", Priority = 2, Properties = {ScrollBarImageTransparency = 0}},
 } :: {Style.Rule}
 
-const function Create(Groups: {Page.Group}, OnOpen: (Tab: Page.Tab) -> ()): Sidebar
-	const Children: {Instance} = {}
-	const Buttons: {[string]: TextButton} = {}
-	const Badges: {[TextLabel]: () -> string} = {}
+local function Create(Groups: {Page.Group}, OnOpen: (Tab: Page.Tab) -> ()): Sidebar
+	local Children: {Instance} = {}
+	local Buttons: {[string]: TextButton} = {}
+	local Badges: {[TextLabel]: () -> string} = {}
 
 	for _, Group in Groups do
-		const Caption = Builder.Create(Instance.new("TextLabel"), "Caption")
-		const Tabs: {Instance} = {}
+		local Caption = Builder.Create(Instance.new("TextLabel"), "Caption")
+		local Tabs: {Instance} = {}
 
 		for Index, Tab in Group.Tabs do
-			const Name = Builder.Create(Instance.new("TextLabel"), "Name")
-			const LabelParts = {Name} :: {Instance}
-			const Parts = {Builder.Create(Instance.new("Frame"), "Indicator"), Builder.Icon(Tab.Id)} :: {Instance}
+			local Name = Builder.Create(Instance.new("TextLabel"), "Name")
+			local LabelParts = {Name} :: {Instance}
+			local Parts = {Builder.Create(Instance.new("Frame"), "Indicator"), Builder.Icon(Tab.Id)} :: {Instance}
 
 			Name.Text = Tab.Name
 
-			if const Badge = Tab.Badge then
-				const Label = Builder.Create(Instance.new("TextLabel"), "Badge")
+			if local Badge = Tab.Badge then
+				local Label = Builder.Create(Instance.new("TextLabel"), "Badge")
 
 				Label.Text = Badge()
 				Badges[Label] = Badge
@@ -194,7 +194,7 @@ const function Create(Groups: {Page.Group}, OnOpen: (Tab: Page.Tab) -> ()): Side
 				table.insert(Parts, Builder.Create(Instance.new("Frame"), "Divider"))
 			end
 
-			const Button = Builder.Create(Instance.new("TextButton"), "Tab", Parts)
+			local Button = Builder.Create(Instance.new("TextButton"), "Tab", Parts)
 
 			Builder.SetTag(Button, "RoundTop", Index == 1)
 			Builder.SetTag(Button, "RoundBottom", Index == #Group.Tabs)
@@ -212,21 +212,21 @@ const function Create(Groups: {Page.Group}, OnOpen: (Tab: Page.Tab) -> ()): Side
 		table.insert(Children, Builder.Create(Instance.new("Frame"), "Group", Tabs))
 	end
 
-	const Root = Builder.Create(Instance.new("ScrollingFrame"), "Sidebar", Children)
+	local Root = Builder.Create(Instance.new("ScrollingFrame"), "Sidebar", Children)
 
-	const function Select(Id: string)
+	local function Select(Id: string)
 		for TabId, Button in Buttons do
 			Builder.SetTag(Button, "Selected", TabId == Id)
 		end
 	end
 
-	const function RefreshBadges()
+	local function RefreshBadges()
 		for Label, Badge in Badges do
 			Label.Text = Badge()
 		end
 	end
 
-	const function SetNarrow(Narrow: boolean)
+	local function SetNarrow(Narrow: boolean)
 		Builder.SetTag(Root, "Narrow", Narrow)
 	end
 

@@ -30,17 +30,17 @@
         Reordering is off while searching, as the hidden cards' places would be ambiguous.
 ]]
 
-const Analysis = require("@self/Analysis")
-const Builder = require("@Interface/Builder")
-const Card = require("@self/Card")
-const EntryList = require("@Interface/EntryList")
-const Hover = require("@Interface/Hover")
-const Names = require("@Settings/Names")
-const Overlay = require("@Interface/Controls/Overlay")
-const Page = require("@Interface/Page")
-const SettingsDefinitions = require("@Settings/Definitions")
-const Style = require("@Interface/Style")
-const Text = require("@Interface/Text")
+local Analysis = require("@self/Analysis")
+local Builder = require("@Interface/Builder")
+local Card = require("@self/Card")
+local EntryList = require("@Interface/EntryList")
+local Hover = require("@Interface/Hover")
+local Names = require("@Settings/Names")
+local Overlay = require("@Interface/Controls/Overlay")
+local Page = require("@Interface/Page")
+local SettingsDefinitions = require("@Settings/Definitions")
+local Style = require("@Interface/Style")
+local Text = require("@Interface/Text")
 
 type Draft = SettingsDefinitions.Draft
 
@@ -62,9 +62,9 @@ type Drag = {
 	Measures: Measures,
 }
 
-const NoItems = "No definitions yet. Use Create to add one."
+local NoItems = "No definitions yet. Use Create to add one."
 
-const Rules = {
+local Rules = {
 	{Selector = ".DragShield", Properties = {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 100}},
 	-- Each card's gap (8px, or 34px with a blank line) is the only space between cards.
 	{Selector = ".Stack.DefinitionList", Priority = 2, Rules = {{Selector = "::UIListLayout", Properties = {Padding = UDim.new()}}}},
@@ -72,33 +72,33 @@ const Rules = {
 
 table.move(Card.Rules, 1, #Card.Rules, #Rules + 1, Rules)
 
-const function Create(): Page.Page
-	const Open: {[string]: boolean} = {}
+local function Create(): Page.Page
+	local Open: {[string]: boolean} = {}
 
-	const function Mount(Host: GuiObject, Context: Page.Context): Page.Controller
-		const Settings = Context.Settings
-		const Drafts = SettingsDefinitions.ToDrafts(Settings.Definitions.List)
-		const Renames: Analysis.Renames = {}
-		const Cards: {[Draft]: Card.Card} = {}
-		const OpenDrafts: {[Draft]: boolean} = {}
+	local function Mount(Host: GuiObject, Context: Page.Context): Page.Controller
+		local Settings = Context.Settings
+		local Drafts = SettingsDefinitions.ToDrafts(Settings.Definitions.List)
+		local Renames: Analysis.Renames = {}
+		local Cards: {[Draft]: Card.Card} = {}
+		local OpenDrafts: {[Draft]: boolean} = {}
 		local Query = ""
 		local Dragging: Drag? = nil
 
-		const function Save()
+		local function Save()
 			Settings:SetDefinitions(SettingsDefinitions.FromDrafts(Drafts))
 		end
 
-		const List = EntryList({Host = Host, Context = Context, NoItems = NoItems, Icon = "CustomDefinitions", Save = Save})
+		local List = EntryList({Host = Host, Context = Context, NoItems = NoItems, Icon = "CustomDefinitions", Save = Save})
 
 		Builder.SetTag(List.Stack, "DefinitionList", true)
 
-		const function Update()
+		local function Update()
 			local Shown = 0
 			local Custom = 0
 
 			for Index, Draft in Drafts do
-				const View = Cards[Draft]
-				const Visible = Text.Matches(`{Draft.Name} {table.concat(Draft.Aliases, " ")} {Draft.Detail} {Draft.Expression}`, Query)
+				local View = Cards[Draft]
+				local Visible = Text.Matches(`{Draft.Name} {table.concat(Draft.Aliases, " ")} {Draft.Detail} {Draft.Expression}`, Query)
 
 				View.Instance.LayoutOrder = Index
 				View.Instance.Visible = Visible
@@ -110,18 +110,18 @@ const function Create(): Page.Page
 			List.Summarize(Shown, #Drafts, Custom, Query)
 		end
 
-		const function Changed()
+		local function Changed()
 			List.Save()
 			Update()
 		end
 
-		const function Typed()
+		local function Typed()
 			List.SaveLater()
 			Update()
 		end
 
 		-- A fix may rewrite other drafts' expressions too.
-		const function Fixed()
+		local function Fixed()
 			for _, Draft in Drafts do
 				Cards[Draft].SyncInputs()
 			end
@@ -130,14 +130,14 @@ const function Create(): Page.Page
 			Update()
 		end
 
-		const function MeasureList(): Measures
-			const Heights: {[Draft]: number} = {}
-			const Gaps: {number} = {}
-			const First = Cards[Drafts[1]].Instance
-			const Second = if Drafts[2] then Cards[Drafts[2]].Instance else nil
+		local function MeasureList(): Measures
+			local Heights: {[Draft]: number} = {}
+			local Gaps: {number} = {}
+			local First = Cards[Drafts[1]].Instance
+			local Second = if Drafts[2] then Cards[Drafts[2]].Instance else nil
 
 			for Index, Draft in Drafts do
-				const View = Cards[Draft]
+				local View = Cards[Draft]
 
 				Gaps[Index] = View.GapHeight()
 				Heights[Draft] = View.Body.AbsoluteSize.Y
@@ -152,8 +152,8 @@ const function Create(): Page.Page
 		end
 
 		-- Each card's top within the stack (below its place's blank-line strip), in the current order.
-		const function Layout(Measured: Measures): {[Draft]: number}
-			const Tops: {[Draft]: number} = {}
+		local function Layout(Measured: Measures): {[Draft]: number}
+			local Tops: {[Draft]: number} = {}
 			local Top = Measured.Start
 
 			for Index, Draft in Drafts do
@@ -167,9 +167,9 @@ const function Create(): Page.Page
 
 		-- Moves Draft to place Target; each place keeps its blank line, and the cards that moved (but Held, which is
 		-- drawn elsewhere) slide from where they were. Returns the new layout.
-		const function MoveTo(Measured: Measures, Draft: Draft, Target: number, Held: Draft?): {[Draft]: number}
-			const Before = Layout(Measured)
-			const Spaced: {boolean} = {}
+		local function MoveTo(Measured: Measures, Draft: Draft, Target: number, Held: Draft?): {[Draft]: number}
+			local Before = Layout(Measured)
+			local Spaced: {boolean} = {}
 
 			for Index, Other in Drafts do
 				Spaced[Index] = Other.Spaced
@@ -185,7 +185,7 @@ const function Create(): Page.Page
 
 			Update()
 
-			const After = Layout(Measured)
+			local After = Layout(Measured)
 
 			for _, Other in Drafts do
 				if Other ~= Held and Before[Other] ~= After[Other] then
@@ -197,11 +197,11 @@ const function Create(): Page.Page
 		end
 
 		-- Moves the held card to where its middle is among the others, then draws it under the pointer (at height Y).
-		const function DragTo(Active: Drag, Y: number)
-			const Draft = Active.Draft
-			const Heights = Active.Measures.Heights
-			const Height = Heights[Draft]
-			const Top = Y - Active.Grab - List.Stack.AbsolutePosition.Y
+		local function DragTo(Active: Drag, Y: number)
+			local Draft = Active.Draft
+			local Heights = Active.Measures.Heights
+			local Height = Heights[Draft]
+			local Top = Y - Active.Grab - List.Stack.AbsolutePosition.Y
 			local Tops = Layout(Active.Measures)
 			local Target = 1
 
@@ -218,9 +218,9 @@ const function Create(): Page.Page
 			Cards[Draft].Place(Top - Tops[Draft])
 		end
 
-		const function EndDrag()
-			if const Active = Dragging then
-				const View = Cards[Active.Draft]
+		local function EndDrag()
+			if local Active = Dragging then
+				local View = Cards[Active.Draft]
 
 				Dragging = nil
 				Active.Shield:Destroy()
@@ -233,15 +233,15 @@ const function Create(): Page.Page
 		end
 
 		-- Picks the card up, folded to its header; returns whether the drag started.
-		const function StartDrag(Draft: Draft, Y: number): boolean
+		local function StartDrag(Draft: Draft, Y: number): boolean
 			if Dragging or Query ~= "" then
 				return false
 			end
 
-			const Held = Cards[Draft]
-			const Measured = MeasureList()
-			const Shield = Builder.Create(Instance.new("TextButton"), "DragShield")
-			const Active = {
+			local Held = Cards[Draft]
+			local Measured = MeasureList()
+			local Shield = Builder.Create(Instance.new("TextButton"), "DragShield")
+			local Active = {
 				Draft = Draft,
 				Shield = Shield,
 				Unblock = Hover.Block(),
@@ -276,8 +276,8 @@ const function Create(): Page.Page
 		end
 
 		-- Swaps Draft with its neighbour Step places away; each slides from where it was.
-		const function StepBy(Draft: Draft, Step: number)
-			const Current = table.find(Drafts, Draft) :: number
+		local function StepBy(Draft: Draft, Step: number)
+			local Current = table.find(Drafts, Draft) :: number
 
 			if Dragging or Query ~= "" or not Drafts[Current + Step] then
 				return
@@ -288,14 +288,14 @@ const function Create(): Page.Page
 		end
 
 		-- Entering cards start collapsed to nothing, to slide in.
-		const function BuildCard(Draft: Draft, IsOpen: boolean, Entering: boolean): Card.Card
-			const function OnToggle()
+		local function BuildCard(Draft: Draft, IsOpen: boolean, Entering: boolean): Card.Card
+			local function OnToggle()
 				OpenDrafts[Draft] = not OpenDrafts[Draft]
 				Cards[Draft].View.SetOpen(OpenDrafts[Draft])
 			end
 
-			const function OnDelete()
-				const View = Cards[Draft]
+			local function OnDelete()
+				local View = Cards[Draft]
 
 				Cards[Draft] = nil
 				OpenDrafts[Draft] = nil
@@ -306,15 +306,15 @@ const function Create(): Page.Page
 				Update()
 			end
 
-			const function OnHold(Y: number): boolean
+			local function OnHold(Y: number): boolean
 				return StartDrag(Draft, Y)
 			end
 
-			const function OnStep(Step: number)
+			local function OnStep(Step: number)
 				StepBy(Draft, Step)
 			end
 
-			const View = Card.Create({
+			local View = Card.Create({
 				Settings = Settings,
 				Drafts = Drafts,
 				Renames = Renames,
@@ -338,8 +338,8 @@ const function Create(): Page.Page
 			return View
 		end
 
-		const function CreateItem()
-			const Draft = {
+		local function CreateItem()
+			local Draft = {
 				Name = Names.Unique(Settings, "Definition"),
 				Detail = "",
 				Expression = "",
@@ -357,18 +357,18 @@ const function Create(): Page.Page
 			table.insert(Drafts, Draft)
 			List.Save()
 
-			const View = BuildCard(Draft, true, true)
+			local View = BuildCard(Draft, true, true)
 
 			Update()
 			List.Enter(View.Wrapper, View.View.Instance, View.NameInput)
 		end
 
-		const function Filter(Next: string)
+		local function Filter(Next: string)
 			Query = Next
 			Update()
 		end
 
-		const function Destroy()
+		local function Destroy()
 			EndDrag()
 			List.Flush()
 			table.clear(Open)

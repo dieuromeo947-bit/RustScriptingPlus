@@ -668,7 +668,7 @@ export type Node =
 	| TypeField
 
 -- The fields of each node kind, in print order. Block and List are walked by hand.
-const Fields = {
+local Fields = {
 	Ast = {"Body", "Eof"},
 	TypeSpecifier = {"Punctuation", "Type"},
 	Parameter = {"Name", "Type"},
@@ -741,23 +741,23 @@ const Fields = {
 
 type Visit = (Token) -> boolean?
 
-const function IsToken(Value: unknown): boolean
+local function IsToken(Value: unknown): boolean
 	return type(Value) == "table" and (Value :: {[string]: unknown}).Leading ~= nil
 end
 
 -- Calls Visit with each token of Value in print order until Visit returns true; returns whether it did.
-const function Walk(Value: unknown, Visit: Visit): boolean
+local function Walk(Value: unknown, Visit: Visit): boolean
 	if type(Value) ~= "table" then
 		return false
 	end
 
-	const Data = Value :: {[string]: unknown}
+	local Data = Value :: {[string]: unknown}
 
 	if Data.Leading ~= nil then
 		return Visit(Value :: Token) == true
 	end
 
-	const Kind = Data.Kind
+	local Kind = Data.Kind
 
 	if Kind == nil then
 		for _, Item in Value :: {unknown} do
@@ -768,7 +768,7 @@ const function Walk(Value: unknown, Visit: Visit): boolean
 
 		return false
 	elseif Kind == "List" then
-		const List = Value :: List<unknown>
+		local List = Value :: List<unknown>
 
 		for Position, Item in List.Items do
 			if Walk(Item, Visit) or Walk(List.Separators[Position], Visit) then
@@ -778,7 +778,7 @@ const function Walk(Value: unknown, Visit: Visit): boolean
 
 		return false
 	elseif Kind == "Block" then
-		const Block = Value :: Block
+		local Block = Value :: Block
 
 		for Position, Statement in Block.Statements do
 			if Walk(Statement, Visit) or Walk(Block.Semicolons[Position], Visit) then
@@ -799,14 +799,14 @@ const function Walk(Value: unknown, Visit: Visit): boolean
 end
 
 -- Calls Visit with every token of Value in print order.
-const function EachToken(Value: unknown, Visit: (Token) -> ())
+local function EachToken(Value: unknown, Visit: (Token) -> ())
 	Walk(Value, function(Token: Token): boolean?
 		Visit(Token)
 		return nil
 	end)
 end
 
-const function FirstToken(Value: unknown): Token?
+local function FirstToken(Value: unknown): Token?
 	local First: Token? = nil
 
 	Walk(Value, function(Token: Token): boolean?
@@ -817,7 +817,7 @@ const function FirstToken(Value: unknown): Token?
 	return First
 end
 
-const function LastToken(Value: unknown): Token?
+local function LastToken(Value: unknown): Token?
 	local Last: Token? = nil
 
 	Walk(Value, function(Token: Token): boolean?
@@ -828,15 +828,15 @@ const function LastToken(Value: unknown): Token?
 	return Last
 end
 
-const function AppendTrivia(Parts: {string}, Trivia: {Trivia})
+local function AppendTrivia(Parts: {string}, Trivia: {Trivia})
 	for _, Item in Trivia do
 		table.insert(Parts, Item.Text)
 	end
 end
 
 -- The exact text of Value: every token with its trivia.
-const function Print(Value: unknown): string
-	const Parts: {string} = {}
+local function Print(Value: unknown): string
+	local Parts: {string} = {}
 
 	EachToken(Value, function(Token: Token)
 		AppendTrivia(Parts, Token.Leading)

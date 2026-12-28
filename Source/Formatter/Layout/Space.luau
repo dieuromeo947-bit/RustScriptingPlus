@@ -20,7 +20,7 @@
         starting an empty one, and a `\r` before a new line is not part of the line), since StyLua measures that way.
 ]]
 
-const Tree = require("@Formatter/Syntax/Tree")
+local Tree = require("@Formatter/Syntax/Tree")
 
 export type Shape = {
 	-- Indent levels from enclosing blocks.
@@ -36,48 +36,48 @@ export type Shape = {
 	Simple: boolean,
 }
 
-const function New(IndentWidth: number, ColumnWidth: number): Shape
+local function New(IndentWidth: number, ColumnWidth: number): Shape
 	return {Block = 0, Additional = 0, IndentWidth = IndentWidth, Offset = 0, ColumnWidth = ColumnWidth, Simple = false}
 end
 
-const function Add(Shape: Shape, Width: number): Shape
-	const Copy = table.clone(Shape)
+local function Add(Shape: Shape, Width: number): Shape
+	local Copy = table.clone(Shape)
 
 	Copy.Offset += Width
 
 	return Copy
 end
 
-const function Reset(Shape: Shape): Shape
-	const Copy = table.clone(Shape)
+local function Reset(Shape: Shape): Shape
+	local Copy = table.clone(Shape)
 
 	Copy.Offset = 0
 
 	return Copy
 end
 
-const function WithColumnWidth(Shape: Shape, ColumnWidth: number): Shape
-	const Copy = table.clone(Shape)
+local function WithColumnWidth(Shape: Shape, ColumnWidth: number): Shape
+	local Copy = table.clone(Shape)
 
 	Copy.ColumnWidth = ColumnWidth
 
 	return Copy
 end
 
-const function WithInfiniteWidth(Shape: Shape): Shape
+local function WithInfiniteWidth(Shape: Shape): Shape
 	return WithColumnWidth(Shape, math.huge)
 end
 
-const function WithSimpleHeuristics(Shape: Shape): Shape
-	const Copy = table.clone(Shape)
+local function WithSimpleHeuristics(Shape: Shape): Shape
+	local Copy = table.clone(Shape)
 
 	Copy.Simple = true
 
 	return Copy
 end
 
-const function IncrementBlockIndent(Shape: Shape): Shape
-	const Copy = table.clone(Shape)
+local function IncrementBlockIndent(Shape: Shape): Shape
+	local Copy = table.clone(Shape)
 
 	Copy.Block += 1
 
@@ -85,8 +85,8 @@ const function IncrementBlockIndent(Shape: Shape): Shape
 end
 
 -- Sets the hanging levels to Additional.
-const function WithAdditionalIndent(Shape: Shape, Additional: number): Shape
-	const Copy = table.clone(Shape)
+local function WithAdditionalIndent(Shape: Shape, Additional: number): Shape
+	local Copy = table.clone(Shape)
 
 	Copy.Additional = Additional
 
@@ -94,17 +94,17 @@ const function WithAdditionalIndent(Shape: Shape, Additional: number): Shape
 end
 
 -- Adds Amount hanging levels.
-const function AddIndentLevel(Shape: Shape, Amount: number): Shape
+local function AddIndentLevel(Shape: Shape, Amount: number): Shape
 	return WithAdditionalIndent(Shape, Shape.Additional + Amount)
 end
 
-const function IncrementAdditionalIndent(Shape: Shape): Shape
+local function IncrementAdditionalIndent(Shape: Shape): Shape
 	return WithAdditionalIndent(Shape, Shape.Additional + 1)
 end
 
 -- Copies the indent levels of From.
-const function WithIndentOf(Shape: Shape, From: Shape): Shape
-	const Copy = table.clone(Shape)
+local function WithIndentOf(Shape: Shape, From: Shape): Shape
+	local Copy = table.clone(Shape)
 
 	Copy.Block = From.Block
 	Copy.Additional = From.Additional
@@ -112,27 +112,27 @@ const function WithIndentOf(Shape: Shape, From: Shape): Shape
 	return Copy
 end
 
-const function IndentWidth(Shape: Shape): number
+local function IndentWidth(Shape: Shape): number
 	return (Shape.Block + Shape.Additional) * Shape.IndentWidth
 end
 
-const function UsedWidth(Shape: Shape): number
+local function UsedWidth(Shape: Shape): number
 	return IndentWidth(Shape) + Shape.Offset
 end
 
-const function OverBudget(Shape: Shape): boolean
+local function OverBudget(Shape: Shape): boolean
 	return UsedWidth(Shape) > Shape.ColumnWidth
 end
 
 -- The lines of Text as Rust's `str::lines` gives them.
-const function Lines(Text: string): {string}
-	const Result: {string} = {}
+local function Lines(Text: string): {string}
+	local Result: {string} = {}
 
 	if Text == "" then
 		return Result
 	end
 
-	const Body = if string.byte(Text, -1) == 10 then string.sub(Text, 1, -2) else Text
+	local Body = if string.byte(Text, -1) == 10 then string.sub(Text, 1, -2) else Text
 
 	for Line in string.gmatch(`{Body}\n`, "([^\n]*)\n") do
 		table.insert(Result, if string.byte(Line, -1) == 13 then string.sub(Line, 1, -2) else Line)
@@ -141,14 +141,14 @@ const function Lines(Text: string): {string}
 	return Result
 end
 
-const function TextOf(Value: unknown): string
+local function TextOf(Value: unknown): string
 	return if type(Value) == "string" then Value else Tree.Print(Value)
 end
 
 -- Adds the width of the first line of Value (a node, token or text).
-const function TakeFirstLine(Shape: Shape, Value: unknown): Shape
-	const Text = TextOf(Value)
-	const NewLine = string.find(Text, "\n", 1, true)
+local function TakeFirstLine(Shape: Shape, Value: unknown): Shape
+	local Text = TextOf(Value)
+	local NewLine = string.find(Text, "\n", 1, true)
 	local Line = if NewLine then string.sub(Text, 1, NewLine - 1) else Text
 
 	if string.byte(Line, -1) == 13 then
@@ -159,9 +159,9 @@ const function TakeFirstLine(Shape: Shape, Value: unknown): Shape
 end
 
 -- Moves past Value: onto its last line, at the start of a line when Value spans several.
-const function TakeLastLine(Shape: Shape, Value: unknown): Shape
-	const Lines = Lines(TextOf(Value))
-	const Last = Lines[#Lines] or ""
+local function TakeLastLine(Shape: Shape, Value: unknown): Shape
+	local Lines = Lines(TextOf(Value))
+	local Last = Lines[#Lines] or ""
 
 	if #Lines > 1 then
 		return Add(Reset(Shape), #Last)
@@ -171,8 +171,8 @@ const function TakeLastLine(Shape: Shape, Value: unknown): Shape
 end
 
 -- Whether any line of Node, printed without its comments, goes past the column limit.
-const function TestOverBudget(Shape: Shape, Node: unknown): boolean
-	const Parts: {string} = {}
+local function TestOverBudget(Shape: Shape, Node: unknown): boolean
+	local Parts: {string} = {}
 
 	Tree.EachToken(Node, function(Token: Tree.Token)
 		for _, Trivia in Token.Leading do

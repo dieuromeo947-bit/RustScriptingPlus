@@ -16,9 +16,9 @@
         - An object has at most one candidate, and that candidate is in the store.
 ]]
 
-const ProjectCandidates = require("./Candidates")
-const Ordered = require("./OrderedCandidates")
-const Precompute = require("./Precompute")
+local ProjectCandidates = require("./Candidates")
+local Ordered = require("./OrderedCandidates")
+local Precompute = require("./Precompute")
 
 export type Kind = "Modules" | "References"
 
@@ -36,7 +36,7 @@ type ObjectIndexData = ObjectIndex & {
 	ByObject: {[Instance]: ProjectCandidates.Candidate},
 }
 
-const function FindRoot(Roots: {Instance}, Object: Instance): Instance?
+local function FindRoot(Roots: {Instance}, Object: Instance): Instance?
 	for _, Root in Roots do
 		if Root == Object or Object:IsDescendantOf(Root) then
 			return Root
@@ -47,10 +47,10 @@ const function FindRoot(Roots: {Instance}, Object: Instance): Instance?
 end
 
 -- Replaces every candidate with the ones found under `Roots`.
-const function Rebuild(self: ObjectIndex, Roots: {Instance}, Options: Precompute.Options)
-	const Data = self :: ObjectIndexData
-	const IsModules = Data.Kind == "Modules"
-	const Candidates = if IsModules then Precompute.BuildModules(Roots, Options) else Precompute.BuildReferences(Roots, Options)
+local function Rebuild(self: ObjectIndex, Roots: {Instance}, Options: Precompute.Options)
+	local Data = self :: ObjectIndexData
+	local IsModules = Data.Kind == "Modules"
+	local Candidates = if IsModules then Precompute.BuildModules(Roots, Options) else Precompute.BuildReferences(Roots, Options)
 
 	Data.Store:Replace(Candidates, Precompute.Comparator(if IsModules then Options.ModuleSort else Options.ReferenceSort))
 	table.clear(Data.ByObject)
@@ -63,23 +63,23 @@ const function Rebuild(self: ObjectIndex, Roots: {Instance}, Options: Precompute
 end
 
 -- Re-evaluates only the changed objects against the current `Roots`.
-const function Update(self: ObjectIndex, Objects: {Instance}, Roots: {Instance}, Options: Precompute.Options)
-	const Data = self :: ObjectIndexData
-	const IsModules = Data.Kind == "Modules"
+local function Update(self: ObjectIndex, Objects: {Instance}, Roots: {Instance}, Options: Precompute.Options)
+	local Data = self :: ObjectIndexData
+	local IsModules = Data.Kind == "Modules"
 
 	for _, Object in Objects do
-		if const Previous = Data.ByObject[Object] then
+		if local Previous = Data.ByObject[Object] then
 			Data.Store:Remove(Previous)
 			Data.ByObject[Object] = nil
 		end
 
-		const Root = FindRoot(Roots, Object)
+		local Root = FindRoot(Roots, Object)
 
 		if not Root then
 			continue
 		end
 
-		const Candidate = if IsModules
+		local Candidate = if IsModules
 			then Precompute.BuildModuleCandidate(Object, Options)
 			else Precompute.BuildReferenceCandidate(Object, Options, Root)
 
@@ -90,31 +90,31 @@ const function Update(self: ObjectIndex, Objects: {Instance}, Roots: {Instance},
 	end
 end
 
-const function Clear(self: ObjectIndex)
-	const Data = self :: ObjectIndexData
+local function Clear(self: ObjectIndex)
+	local Data = self :: ObjectIndexData
 
 	Data.Store:Clear()
 	table.clear(Data.ByObject)
 end
 
-const function ForEach(self: ObjectIndex, Visit: (ProjectCandidates.Candidate) -> boolean)
-	const Data = self :: ObjectIndexData
+local function ForEach(self: ObjectIndex, Visit: (ProjectCandidates.Candidate) -> boolean)
+	local Data = self :: ObjectIndexData
 
 	Data.Store:ForEach(Visit)
 end
 
-const function ForEachMatching(
+local function ForEachMatching(
 	self: ObjectIndex,
 	SearchKey: string,
 	AllowShortSearch: boolean?,
 	Visit: (ProjectCandidates.Candidate) -> boolean
 )
-	const Data = self :: ObjectIndexData
+	local Data = self :: ObjectIndexData
 
 	Data.Store:ForEachMatching(SearchKey, AllowShortSearch, Visit)
 end
 
-const function Build(Kind: Kind): ObjectIndex
+local function Build(Kind: Kind): ObjectIndex
 	return {
 		Kind = Kind,
 		Store = Ordered(),

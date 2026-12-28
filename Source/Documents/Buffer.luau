@@ -15,7 +15,7 @@
         - Character counts match the current line contents after every applied change.
 ]]
 
-const Limits = require("./Limits")
+local Limits = require("./Limits")
 
 export type Position = {
 	line: number,
@@ -42,13 +42,13 @@ export type Text = {
 	Fork: (Text) -> Text,
 }
 
-const NewLine = "\n"
+local NewLine = "\n"
 
-const function CountRemovedCharacters(Lines: {string}, Change: Change): number
-	const StartPosition = Change.range.start
-	const EndPosition = Change.range["end"]
-	const StartLine = StartPosition.line
-	const EndLine = EndPosition.line
+local function CountRemovedCharacters(Lines: {string}, Change: Change): number
+	local StartPosition = Change.range.start
+	local EndPosition = Change.range["end"]
+	local StartLine = StartPosition.line
+	local EndLine = EndPosition.line
 
 	if StartLine == EndLine then
 		return EndPosition.character - StartPosition.character
@@ -66,15 +66,15 @@ const function CountRemovedCharacters(Lines: {string}, Change: Change): number
 	return Count
 end
 
-const function ApplyChange(self: Text, Change: Change)
-	const StartPosition = Change.range.start
-	const EndPosition = Change.range["end"]
-	const CurrentLines = self.Lines
-	const StartLine = StartPosition.line
-	const EndLine = EndPosition.line
-	const RemovedCharacters = CountRemovedCharacters(CurrentLines, Change)
-	const Prefix = string.sub(CurrentLines[StartLine] or "", 1, StartPosition.character - 1)
-	const Suffix = string.sub(CurrentLines[EndLine] or "", EndPosition.character)
+local function ApplyChange(self: Text, Change: Change)
+	local StartPosition = Change.range.start
+	local EndPosition = Change.range["end"]
+	local CurrentLines = self.Lines
+	local StartLine = StartPosition.line
+	local EndLine = EndPosition.line
+	local RemovedCharacters = CountRemovedCharacters(CurrentLines, Change)
+	local Prefix = string.sub(CurrentLines[StartLine] or "", 1, StartPosition.character - 1)
+	local Suffix = string.sub(CurrentLines[EndLine] or "", EndPosition.character)
 
 	self.CharacterCount += #Change.text - RemovedCharacters
 
@@ -84,10 +84,10 @@ const function ApplyChange(self: Text, Change: Change)
 		return
 	end
 
-	const InsertLines = string.split(Change.text, NewLine)
-	const InsertCount = #InsertLines
-	const LineCount = #CurrentLines
-	const NextLineCount = StartLine - 1 + InsertCount + math.max(0, LineCount - EndLine)
+	local InsertLines = string.split(Change.text, NewLine)
+	local InsertCount = #InsertLines
+	local LineCount = #CurrentLines
+	local NextLineCount = StartLine - 1 + InsertCount + math.max(0, LineCount - EndLine)
 
 	-- The lines after the change move in place to follow the inserted ones; a shrinking text drops its last slots.
 	if InsertCount ~= EndLine - StartLine + 1 then
@@ -108,16 +108,16 @@ const function ApplyChange(self: Text, Change: Change)
 end
 
 -- An independent copy that changes apply to without touching this text.
-const function Fork(self: Text): Text
-	const Copy = table.clone(self)
+local function Fork(self: Text): Text
+	local Copy = table.clone(self)
 
 	Copy.Lines = table.clone(self.Lines)
 
 	return Copy
 end
 
-const function FromText(Text: string, Policy: Limits.Policy?): Text
-	const Lines = string.split(Text, NewLine)
+local function FromText(Text: string, Policy: Limits.Policy?): Text
+	local Lines = string.split(Text, NewLine)
 
 	return {
 		Lines = Lines,

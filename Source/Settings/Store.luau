@@ -26,11 +26,11 @@
         notifications by mutating the normalized values directly.
 ]]
 
-const Definitions = require("./Definitions")
-const Entries = require("./Entries")
-const Migration = require("./Migration")
-const Schema = require("./Schema")
-const SettingsInvalidation = require("./Invalidation")
+local Definitions = require("./Definitions")
+local Entries = require("./Entries")
+local Migration = require("./Migration")
+local Schema = require("./Schema")
+local SettingsInvalidation = require("./Invalidation")
 
 export type ChangedCallback = (Key: string, Invalidation: SettingsInvalidation.Result) -> ()
 
@@ -69,11 +69,11 @@ type ConnectionData = Connection & {
 	Callback: ChangedCallback,
 }
 
-const function Disconnect(self: Connection)
-	const Data = self :: ConnectionData
+local function Disconnect(self: Connection)
+	local Data = self :: ConnectionData
 
-	if const Changed = Data.Changed then
-		const Index = table.find(Changed, Data.Callback)
+	if local Changed = Data.Changed then
+		local Index = table.find(Changed, Data.Callback)
 
 		if Index then
 			table.remove(Changed, Index)
@@ -83,7 +83,7 @@ const function Disconnect(self: Connection)
 	end
 end
 
-const function Notify(Data: StoreData, Key: string, Invalidation: SettingsInvalidation.Result)
+local function Notify(Data: StoreData, Key: string, Invalidation: SettingsInvalidation.Result)
 	Data.Version += 1
 
 	for _, Callback in table.clone(Data.Changed) do
@@ -91,17 +91,17 @@ const function Notify(Data: StoreData, Key: string, Invalidation: SettingsInvali
 	end
 end
 
-const function Get(self: Store, Key: string): Schema.Value
+local function Get(self: Store, Key: string): Schema.Value
 	return (self :: StoreData).Values[Key]
 end
 
-const function GetVersion(self: Store): number
+local function GetVersion(self: Store): number
 	return (self :: StoreData).Version
 end
 
-const function Export(self: Store): Migration.RawSettings
-	const Data = self :: StoreData
-	const Exported = Migration.Serialize(Data.Values)
+local function Export(self: Store): Migration.RawSettings
+	local Data = self :: StoreData
+	local Exported = Migration.Serialize(Data.Values)
 
 	for Key, Value in Data.Lists do
 		Exported[Key] = Value
@@ -110,21 +110,21 @@ const function Export(self: Store): Migration.RawSettings
 	return Exported
 end
 
-const function Set(self: Store, Key: string, Value: Schema.Value): SettingsInvalidation.Result
-	const Data = self :: StoreData
-	const Entry = Schema.Get(Key)
+local function Set(self: Store, Key: string, Value: Schema.Value): SettingsInvalidation.Result
+	local Data = self :: StoreData
+	local Entry = Schema.Get(Key)
 
 	if not Entry then
 		return SettingsInvalidation.Empty
 	end
 
-	const NormalizedValue = Migration.Normalize(Entry, Value)
+	local NormalizedValue = Migration.Normalize(Entry, Value)
 
 	if Data.Values[Key] == NormalizedValue then
 		return SettingsInvalidation.Empty
 	end
 
-	const Invalidation = SettingsInvalidation.FromSettingKey(Key)
+	local Invalidation = SettingsInvalidation.FromSettingKey(Key)
 
 	Data.Values[Key] = NormalizedValue
 	Notify(Data, Key, Invalidation)
@@ -134,8 +134,8 @@ end
 
 -- Reads a list from its saved form (or its defaults) into the store's field. Only that field is replaced, so
 -- consumers holding the other lists keep them.
-const function ReadList(Data: StoreData, Key: Schema.ListKey)
-	const Saved = Data.Lists[Key]
+local function ReadList(Data: StoreData, Key: Schema.ListKey)
+	local Saved = Data.Lists[Key]
 
 	if Key == "QuickAccess" then
 		Data.QuickAccess = Entries.ReadQuickAccess(Saved)
@@ -148,30 +148,30 @@ const function ReadList(Data: StoreData, Key: Schema.ListKey)
 	end
 end
 
-const function SetList(Data: StoreData, Key: Schema.ListKey, Saved: Schema.Variant)
+local function SetList(Data: StoreData, Key: Schema.ListKey, Saved: Schema.Variant)
 	Data.Lists[Key] = Saved
 	ReadList(Data, Key)
 	Notify(Data, Key, SettingsInvalidation.FromListKey(Key))
 end
 
-const function SetQuickAccess(self: Store, List: {Entries.QuickAccessEntry})
+local function SetQuickAccess(self: Store, List: {Entries.QuickAccessEntry})
 	SetList(self :: StoreData, "QuickAccess", Entries.WriteQuickAccess(List))
 end
 
-const function SetCustomServices(self: Store, List: {Entries.CustomServiceEntry})
+local function SetCustomServices(self: Store, List: {Entries.CustomServiceEntry})
 	SetList(self :: StoreData, "CustomServices", Entries.WriteCustomServices(List))
 end
 
-const function SetSnippets(self: Store, List: {Entries.SnippetEntry})
+local function SetSnippets(self: Store, List: {Entries.SnippetEntry})
 	SetList(self :: StoreData, "Snippets", Entries.WriteSnippets(List))
 end
 
-const function SetDefinitions(self: Store, List: {Definitions.Definition})
+local function SetDefinitions(self: Store, List: {Definitions.Definition})
 	SetList(self :: StoreData, "Definitions", Definitions.Write(List))
 end
 
-const function OnChanged(self: Store, Callback: ChangedCallback): Connection
-	const Data = self :: StoreData
+local function OnChanged(self: Store, Callback: ChangedCallback): Connection
+	local Data = self :: StoreData
 
 	Data.Changed[#Data.Changed + 1] = Callback
 
@@ -182,8 +182,8 @@ const function OnChanged(self: Store, Callback: ChangedCallback): Connection
 	}
 end
 
-const function Reset(self: Store)
-	const Data = self :: StoreData
+local function Reset(self: Store)
+	local Data = self :: StoreData
 
 	for _, Entry in Schema.Entries do
 		Set(self, Entry.Key, Entry.Default)
@@ -198,9 +198,9 @@ const function Reset(self: Store)
 	end
 end
 
-const function Build(RawSettings: Migration.RawSettings?): Store
-	const Raw = RawSettings or {}
-	const Data = {
+local function Build(RawSettings: Migration.RawSettings?): Store
+	local Raw = RawSettings or {}
+	local Data = {
 		Values = Migration.Migrate(Raw),
 		Lists = {},
 		Version = 0,

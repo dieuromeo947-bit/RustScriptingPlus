@@ -50,7 +50,7 @@ export type Dictionary = {
 	Services: { [string]: ServiceInfo },
 }
 
-const Data = {
+local Data = {
 	Directives = {
 		["strict"] = "Enables strict type checking for this file.",
 		["nonstrict"] = "Uses non-strict type checking for this file. This is the default mode.",

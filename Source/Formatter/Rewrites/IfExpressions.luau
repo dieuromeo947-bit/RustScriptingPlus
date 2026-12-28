@@ -28,10 +28,10 @@
           (comments above the `local` stay above it).
 ]]
 
-const Build = require("./Build")
-const Resolve = require("./Scope")
-const Tree = require("@Formatter/Syntax/Tree")
-const Walk = require("./Walk")
+local Build = require("./Build")
+local Resolve = require("./Scope")
+local Tree = require("@Formatter/Syntax/Tree")
+local Walk = require("./Walk")
 
 type Token = Tree.Token
 
@@ -45,29 +45,29 @@ type Branch = {
 }
 
 -- An expression with no effect: a number, a quoted or long string, true, false or nil.
-const function IsLiteral(Node: Tree.Expression): boolean
+local function IsLiteral(Node: Tree.Expression): boolean
 	if Node.Kind ~= "Literal" then
 		return false
 	end
 
-	const Token = Node.Token
+	local Token = Node.Token
 
 	return Token.Kind == "Number" or Token.Kind == "String" or Token.Text == "true" or Token.Text == "false" or Token.Text == "nil"
 end
 
 -- The value a branch gives the binding: the block is exactly `v = <value>`, or nil.
-const function BranchValue(State: State, Body: Tree.Block, Binding: Resolve.Binding): Tree.Expression?
+local function BranchValue(State: State, Body: Tree.Block, Binding: Resolve.Binding): Tree.Expression?
 	if #Body.Statements ~= 1 or Body.Last ~= nil then
 		return nil
 	end
 
-	const Only = Body.Statements[1]
+	local Only = Body.Statements[1]
 
 	if Only.Kind ~= "Assignment" then
 		return nil
 	end
 
-	const Target = Build.Only(Only.Targets)
+	local Target = Build.Only(Only.Targets)
 
 	if Target == nil or Target.Kind ~= "Name" or State.Resolution.Uses[Target.Token] ~= Binding then
 		return nil
@@ -77,12 +77,12 @@ const function BranchValue(State: State, Body: Tree.Block, Binding: Resolve.Bind
 end
 
 -- `if c then a elseif c2 then b else <Otherwise>` from the `if`, or nil when it does not fit.
-const function IfExpressionText(State: State, Statement: Tree.If, Binding: Resolve.Binding, Otherwise: Tree.Expression?): string?
+local function IfExpressionText(State: State, Statement: Tree.If, Binding: Resolve.Binding, Otherwise: Tree.Expression?): string?
 	if Statement.Binding ~= nil then
 		return nil
 	end
 
-	const Branches = {{Condition = Statement.Condition, Body = Statement.Body}} :: {Branch}
+	local Branches = {{Condition = Statement.Condition, Body = Statement.Body}} :: {Branch}
 
 	for _, ElseIf in Statement.ElseIfs do
 		if ElseIf.Binding ~= nil then
@@ -97,11 +97,11 @@ const function IfExpressionText(State: State, Statement: Tree.If, Binding: Resol
 		return nil
 	end
 
-	const Inside: {Tree.Expression} = {}
-	const Parts: {string} = {}
+	local Inside: {Tree.Expression} = {}
+	local Parts: {string} = {}
 
 	for Index, Each in Branches do
-		const Value = BranchValue(State, Each.Body, Binding)
+		local Value = BranchValue(State, Each.Body, Binding)
 
 		if Value == nil then
 			return nil
@@ -112,7 +112,7 @@ const function IfExpressionText(State: State, Statement: Tree.If, Binding: Resol
 		table.insert(Parts, `{if Index == 1 then "if" else "elseif"} {Build.Text(Each.Condition)} then {Build.Text(Value)}`)
 	end
 
-	const Last = if Statement.ElseBody then BranchValue(State, Statement.ElseBody, Binding) else Otherwise
+	local Last = if Statement.ElseBody then BranchValue(State, Statement.ElseBody, Binding) else Otherwise
 
 	if Last == nil then
 		return nil
@@ -126,7 +126,7 @@ const function IfExpressionText(State: State, Statement: Tree.If, Binding: Resol
 	end
 
 	-- The conditions and values must not read the local: in the new statement its name is another variable.
-	const ReadsLocal = Tree.Walk(Inside, function(Token: Token): boolean?
+	local ReadsLocal = Tree.Walk(Inside, function(Token: Token): boolean?
 		return State.Resolution.Uses[Token] == Binding
 	end)
 
@@ -134,8 +134,8 @@ const function IfExpressionText(State: State, Statement: Tree.If, Binding: Resol
 end
 
 -- The statement replacing the local and the `if`, or nil.
-const function Combine(State: State, Local: Tree.Local, Statement: Tree.If): Tree.Statement?
-	const Name = Build.Only(Local.Names)
+local function Combine(State: State, Local: Tree.Local, Statement: Tree.If): Tree.Statement?
+	local Name = Build.Only(Local.Names)
 
 	if Local.Keyword.Text ~= "local" or Name == nil then
 		return nil
@@ -143,8 +143,8 @@ const function Combine(State: State, Local: Tree.Local, Statement: Tree.If): Tre
 		return nil
 	end
 
-	const Binding = State.Resolution.Bindings[Name.Name]
-	const Values = Local.Values.Items
+	local Binding = State.Resolution.Bindings[Name.Name]
+	local Values = Local.Values.Items
 	local Otherwise: Tree.Expression? = nil
 
 	if Binding == nil then
@@ -159,27 +159,27 @@ const function Combine(State: State, Local: Tree.Local, Statement: Tree.If): Tre
 		return nil
 	end
 
-	const Text = IfExpressionText(State, Statement, Binding, Otherwise)
+	local Text = IfExpressionText(State, Statement, Binding, Otherwise)
 
 	if Text == nil then
 		return nil
 	end
 
-	const Head = `local {Build.Text(Name)}`
+	local Head = `local {Build.Text(Name)}`
 
 	return Build.Transplant(Build.Statement(`{Head} = {Text}`), Local, Statement)
 end
 
-const function VisitBlock(State: State, Node: unknown): unknown
-	const Block = Node :: Tree.Block
-	const Statements: {Tree.Statement} = {}
-	const Semicolons: {[number]: Token} = {}
+local function VisitBlock(State: State, Node: unknown): unknown
+	local Block = Node :: Tree.Block
+	local Statements: {Tree.Statement} = {}
+	local Semicolons: {[number]: Token} = {}
 	local Changed = false
 	local Index = 1
 
 	while Index <= #Block.Statements do
-		const Current = Block.Statements[Index]
-		const Next = Block.Statements[Index + 1]
+		local Current = Block.Statements[Index]
+		local Next = Block.Statements[Index + 1]
 		local Combined: Tree.Statement? = nil
 
 		if Next and Current.Kind == "Local" and Next.Kind == "If" and Build.CanMergeAfter(Block, Index) then
@@ -202,7 +202,7 @@ const function VisitBlock(State: State, Node: unknown): unknown
 		return Node
 	end
 
-	const Copy = table.clone(Block)
+	local Copy = table.clone(Block)
 
 	Copy.Statements = Statements
 	Copy.Semicolons = Semicolons
@@ -210,7 +210,7 @@ const function VisitBlock(State: State, Node: unknown): unknown
 	return Copy
 end
 
-const function IfExpressions(Ast: Tree.Ast): Tree.Ast
+local function IfExpressions(Ast: Tree.Ast): Tree.Ast
 	return Walk(Ast, {Block = VisitBlock} :: Walk.Hooks<State>, {Resolution = Resolve(Ast)}) :: Tree.Ast
 end
 

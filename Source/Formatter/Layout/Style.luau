@@ -18,8 +18,8 @@
         `stylua: ignore` comments keep StyLua's spelling so code formatted by StyLua keeps its markers working.
 ]]
 
-const Space = require("./Space")
-const Tree = require("@Formatter/Syntax/Tree")
+local Space = require("./Space")
+local Tree = require("@Formatter/Syntax/Tree")
 
 type Shape = Space.Shape
 type Trivia = Tree.Trivia
@@ -48,13 +48,13 @@ export type Context = {
 	Widths: {[string]: {[unknown]: {Width: number, OneLine: boolean}}},
 }
 
-const function New(Options: Options): Context
+local function New(Options: Options): Context
 	return {Options = Options, Disabled = false, Widths = {}}
 end
 
 -- The trimmed lines of the comments in Trivia.
-const function CommentLines(Trivia: {Trivia}): {string}
-	const Lines: {string} = {}
+local function CommentLines(Trivia: {Trivia}): {string}
+	local Lines: {string} = {}
 
 	for _, Item in Trivia do
 		local Body: string? = nil
@@ -75,15 +75,15 @@ const function CommentLines(Trivia: {Trivia}): {string}
 	return Lines
 end
 
-const function LeadingOf(Node: unknown): {Trivia}
-	const First = Tree.FirstToken(Node)
+local function LeadingOf(Node: unknown): {Trivia}
+	local First = Tree.FirstToken(Node)
 
 	return if First then First.Leading else {}
 end
 
 -- The context for Node and what follows it: `stylua: ignore start` and `stylua: ignore end` in its leading
 -- comments switch formatting off and on.
-const function Toggle(Context: Context, Node: unknown): Context
+local function Toggle(Context: Context, Node: unknown): Context
 	local Disabled = Context.Disabled
 
 	for _, Line in CommentLines(LeadingOf(Node)) do
@@ -102,7 +102,7 @@ const function Toggle(Context: Context, Node: unknown): Context
 end
 
 -- Whether Node is formatted: not inside an ignored region, and not marked `stylua: ignore`.
-const function ShouldFormat(Context: Context, Node: unknown): boolean
+local function ShouldFormat(Context: Context, Node: unknown): boolean
 	if Context.Disabled then
 		return false
 	end
@@ -116,68 +116,68 @@ const function ShouldFormat(Context: Context, Node: unknown): boolean
 	return true
 end
 
-const function OmitStringParentheses(Context: Context): boolean
-	const Mode = Context.Options.CallParentheses
+local function OmitStringParentheses(Context: Context): boolean
+	local Mode = Context.Options.CallParentheses
 
 	return Mode == "None" or Mode == "NoSingleString"
 end
 
-const function OmitTableParentheses(Context: Context): boolean
-	const Mode = Context.Options.CallParentheses
+local function OmitTableParentheses(Context: Context): boolean
+	local Mode = Context.Options.CallParentheses
 
 	return Mode == "None" or Mode == "NoSingleTable"
 end
 
 -- Whether Node, as written in the source, sits on one line.
-const function SpansSingleLine(Node: unknown): boolean
-	const First = Tree.FirstToken(Node)
-	const Last = Tree.LastToken(Node)
+local function SpansSingleLine(Node: unknown): boolean
+	local First = Tree.FirstToken(Node)
+	local Last = Tree.LastToken(Node)
 
 	return First ~= nil and Last ~= nil and First.Line == Last.EndLine
 end
 
-const function PreservesInput(Context: Context): boolean
+local function PreservesInput(Context: Context): boolean
 	return Context.Options.CollapseSimpleStatement == "Input"
 end
 
-const function CollapseSimpleFunction(Context: Context, Node: unknown): boolean
-	const Mode = Context.Options.CollapseSimpleStatement
+local function CollapseSimpleFunction(Context: Context, Node: unknown): boolean
+	local Mode = Context.Options.CollapseSimpleStatement
 
 	return Mode == "FunctionOnly" or Mode == "Always" or (PreservesInput(Context) and SpansSingleLine(Node))
 end
 
-const function CollapseEmptyFunction(Context: Context, Node: unknown): boolean
+local function CollapseEmptyFunction(Context: Context, Node: unknown): boolean
 	return not PreservesInput(Context) or SpansSingleLine(Node)
 end
 
-const function CollapseSimpleConditional(Context: Context, Node: unknown): boolean
-	const Mode = Context.Options.CollapseSimpleStatement
+local function CollapseSimpleConditional(Context: Context, Node: unknown): boolean
+	local Mode = Context.Options.CollapseSimpleStatement
 
 	return Mode == "ConditionalOnly" or Mode == "Always" or (PreservesInput(Context) and SpansSingleLine(Node))
 end
 
-const function PreserveBlockNewlineGaps(Context: Context): boolean
+local function PreserveBlockNewlineGaps(Context: Context): boolean
 	return Context.Options.PreserveBlockNewlineGaps
 end
 
 -- Whitespace
 
-const function Whitespace(Text: string): Trivia
+local function Whitespace(Text: string): Trivia
 	return {Kind = "Whitespace", Text = Text, Start = 0, End = 0}
 end
 
-const NewLineTrivia = Whitespace("\n")
+local NewLineTrivia = Whitespace("\n")
 
-const function NewLine(): Trivia
+local function NewLine(): Trivia
 	return NewLineTrivia
 end
 
-const function Spaces(Count: number): Trivia
+local function Spaces(Count: number): Trivia
 	return Whitespace(string.rep(" ", Count))
 end
 
 -- The indent for Level indent levels.
-const function PlainIndent(Context: Context, Level: number): Trivia
+local function PlainIndent(Context: Context, Level: number): Trivia
 	if Context.Options.IndentType == "Tabs" then
 		return Whitespace(string.rep("\t", Level))
 	end
@@ -186,36 +186,36 @@ const function PlainIndent(Context: Context, Level: number): Trivia
 end
 
 -- The indent at the start of a line laid out in Shape.
-const function Indent(Context: Context, Shape: Shape): Trivia
+local function Indent(Context: Context, Shape: Shape): Trivia
 	return PlainIndent(Context, Shape.Block + Shape.Additional)
 end
 
 -- The space between a function's name and its parameters in a definition.
-const function DefinitionSpace(Context: Context): Trivia
-	const Mode = Context.Options.SpaceAfterFunctionNames
+local function DefinitionSpace(Context: Context): Trivia
+	local Mode = Context.Options.SpaceAfterFunctionNames
 
 	return Spaces(if Mode == "Always" or Mode == "Definitions" then 1 else 0)
 end
 
 -- The space between a called expression and its arguments.
-const function CallSpace(Context: Context): Trivia
-	const Mode = Context.Options.SpaceAfterFunctionNames
+local function CallSpace(Context: Context): Trivia
+	local Mode = Context.Options.SpaceAfterFunctionNames
 
 	return Spaces(if Mode == "Always" or Mode == "Calls" then 1 else 0)
 end
 
 -- The spaces inside each of a call's parentheses when its arguments share their line.
-const function CallPadding(Context: Context): number
+local function CallPadding(Context: Context): number
 	return if Context.Options.SpaceInsideCallParens then 1 else 0
 end
 
 -- The spaces inside each of an index's brackets when its key shares their line.
-const function IndexPadding(Context: Context): number
+local function IndexPadding(Context: Context): number
 	return if Context.Options.SpaceInsideIndexBrackets then 1 else 0
 end
 
 -- The root shape for Context's style.
-const function RootShape(Context: Context): Shape
+local function RootShape(Context: Context): Shape
 	return Space.New(Context.Options.IndentWidth, Context.Options.ColumnWidth)
 end
 

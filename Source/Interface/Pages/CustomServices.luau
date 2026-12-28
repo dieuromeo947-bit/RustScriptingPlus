@@ -19,22 +19,22 @@
         so it can slide in when added and out when removed. Which cards are open lives as long as the tab.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Checkbox = require("@Interface/Controls/Checkbox")
-const Collapse = require("@Interface/Controls/Collapse")
-const DeleteButton = require("@Interface/Controls/DeleteButton")
-const Dictionary = require("@Shared/Dictionary")
-const EntryCard = require("@Interface/Controls/EntryCard")
-const EntryList = require("@Interface/EntryList")
-const Names = require("@Settings/Names")
-const Page = require("@Interface/Page")
-const Picker = require("@Interface/Controls/Picker")
-const SettingsEntries = require("@Settings/Entries")
-const Style = require("@Interface/Style")
-const Text = require("@Interface/Text")
-const Tooltip = require("@Interface/Controls/Tooltip")
-const ValidatedInput = require("@Interface/Controls/ValidatedInput")
-const ValueRow = require("@Interface/Controls/ValueRow")
+local Builder = require("@Interface/Builder")
+local Checkbox = require("@Interface/Controls/Checkbox")
+local Collapse = require("@Interface/Controls/Collapse")
+local DeleteButton = require("@Interface/Controls/DeleteButton")
+local Dictionary = require("@Shared/Dictionary")
+local EntryCard = require("@Interface/Controls/EntryCard")
+local EntryList = require("@Interface/EntryList")
+local Names = require("@Settings/Names")
+local Page = require("@Interface/Page")
+local Picker = require("@Interface/Controls/Picker")
+local SettingsEntries = require("@Settings/Entries")
+local Style = require("@Interface/Style")
+local Text = require("@Interface/Text")
+local Tooltip = require("@Interface/Controls/Tooltip")
+local ValidatedInput = require("@Interface/Controls/ValidatedInput")
+local ValueRow = require("@Interface/Controls/ValueRow")
 
 type Entry = SettingsEntries.CustomServiceEntry
 
@@ -43,10 +43,10 @@ type Card = {
 	View: EntryCard.EntryCard,
 }
 
-const NoItems = "No services yet. Use Create to add one."
-const LockedTip = "Roblox does not let plugins index this service."
+local NoItems = "No services yet. Use Create to add one."
+local LockedTip = "Roblox does not let plugins index this service."
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".PickerChecks",
 		-- A fixed height like the buttons beside it: the footer sizes to its children, so a share of it would feed back.
@@ -65,45 +65,45 @@ const Rules = {
 	},
 } :: {Style.Rule}
 
-const function Detail(Service: string): string
-	const Info = Dictionary.Services[Service]
+local function Detail(Service: string): string
+	local Info = Dictionary.Services[Service]
 
 	return if Info then Info.Detail else ""
 end
 
-const function Create(): Page.Page
-	const Open: {[string]: boolean} = {}
+local function Create(): Page.Page
+	local Open: {[string]: boolean} = {}
 
-	const function Mount(Host: GuiObject, Context: Page.Context): Page.Controller
-		const Settings = Context.Settings
-		const Items: {Entry} = {}
-		const Cards: {[Entry]: Card} = {}
+	local function Mount(Host: GuiObject, Context: Page.Context): Page.Controller
+		local Settings = Context.Settings
+		local Items: {Entry} = {}
+		local Cards: {[Entry]: Card} = {}
 		local Query = ""
 
 		for _, Item in Settings.CustomServices do
 			table.insert(Items, table.clone(Item))
 		end
 
-		const function Save()
+		local function Save()
 			Settings:SetCustomServices(Items)
 		end
 
-		const List = EntryList({Host = Host, Context = Context, NoItems = NoItems, Icon = "CustomServices", Save = Save})
+		local List = EntryList({Host = Host, Context = Context, NoItems = NoItems, Icon = "CustomServices", Save = Save})
 
 		-- Header: the alias as it appears in code, plus the real service name when they differ.
-		const function SyncHeader(Item: Entry)
-			const View = Cards[Item].View
+		local function SyncHeader(Item: Entry)
+			local View = Cards[Item].View
 
 			View.Name.Text = Text.Highlight(Item.Alias, Query)
 			View.Detail.Text = if Item.Alias == Item.Service then Text.Escape(Detail(Item.Service)) else Text.Highlight(Item.Service, Query)
 		end
 
-		const function Update()
+		local function Update()
 			local Shown = 0
 
 			for Index, Item in Items do
-				const Card = Cards[Item]
-				const Visible = Text.Matches(`{Item.Service} {Item.Alias}`, Query)
+				local Card = Cards[Item]
+				local Visible = Text.Matches(`{Item.Service} {Item.Alias}`, Query)
 
 				Card.Wrapper.Instance.LayoutOrder = Index
 				Card.Wrapper.Instance.Visible = Visible
@@ -115,15 +115,15 @@ const function Create(): Page.Page
 		end
 
 		-- Entering cards start collapsed to nothing, to slide in.
-		const function BuildCard(Item: Entry, IsOpen: boolean, Entering: boolean): Card
-			const Locked = SettingsEntries.IsAutocompleteLocked(Item.Service)
-			const SelfKey = Names.ServiceKey(Item.Service)
+		local function BuildCard(Item: Entry, IsOpen: boolean, Entering: boolean): Card
+			local Locked = SettingsEntries.IsAutocompleteLocked(Item.Service)
+			local SelfKey = Names.ServiceKey(Item.Service)
 
-			const function Validate(Value: string): string
+			local function Validate(Value: string): string
 				return Names.Problem(Settings, Value, SelfKey, Item.Service)
 			end
 
-			const function OnAlias(Value: string)
+			local function OnAlias(Value: string)
 				if Value ~= Item.Alias then
 					Item.Alias = Value
 					Item.AliasKey = string.lower(Value)
@@ -133,8 +133,8 @@ const function Create(): Page.Page
 			end
 
 			-- A checkbox showing Value (unchecked while Disabled); a change is written by Write and saved.
-			const function Flag(Label: string, Value: boolean, Disabled: boolean, Write: (Value: boolean) -> ()): Instance
-				const function OnChange(Next: boolean)
+			local function Flag(Label: string, Value: boolean, Disabled: boolean, Write: (Value: boolean) -> ()): Instance
+				local function OnChange(Next: boolean)
 					Write(Next)
 					List.Save()
 				end
@@ -142,13 +142,13 @@ const function Create(): Page.Page
 				return Checkbox.Create(Label, Value and not Disabled, OnChange, Disabled).Instance
 			end
 
-			const function OnToggle()
+			local function OnToggle()
 				Open[Item.Service] = not Open[Item.Service]
 				Cards[Item].View.SetOpen(Open[Item.Service])
 			end
 
-			const function OnRemove()
-				const Card = Cards[Item]
+			local function OnRemove()
+				local Card = Cards[Item]
 
 				Cards[Item] = nil
 				Open[Item.Service] = nil
@@ -156,14 +156,14 @@ const function Create(): Page.Page
 				Update()
 			end
 
-			const Alias = ValidatedInput.Create({
+			local Alias = ValidatedInput.Create({
 				Value = Item.Alias,
 				Placeholder = Item.Service,
 				Tags = "ValueInput Code",
 				Validate = Validate,
 				OnCommit = OnAlias,
 			})
-			const View = EntryCard.Create({
+			local View = EntryCard.Create({
 				Open = IsOpen,
 				OnToggle = OnToggle,
 				Actions = {DeleteButton.Create(OnRemove)},
@@ -196,7 +196,7 @@ const function Create(): Page.Page
 					}).Instance,
 				},
 			})
-			const Card = {Wrapper = Collapse.Create(View.Instance, not Entering), View = View}
+			local Card = {Wrapper = Collapse.Create(View.Instance, not Entering), View = View}
 
 			Open[Item.Service] = IsOpen
 			View.Tag.Text = "Locked"
@@ -209,14 +209,14 @@ const function Create(): Page.Page
 			return Card
 		end
 
-		const function Add(Service: string, Client: boolean, Server: boolean)
-			const Alias = if Names.IsOwned(Settings, Service) then Names.Unique(Settings, Service) else Service
-			const Item = SettingsEntries.NewCustomService(Service, Alias, Client, Server)
+		local function Add(Service: string, Client: boolean, Server: boolean)
+			local Alias = if Names.IsOwned(Settings, Service) then Names.Unique(Settings, Service) else Service
+			local Item = SettingsEntries.NewCustomService(Service, Alias, Client, Server)
 
 			table.insert(Items, Item)
 			List.Save()
 
-			const Card = BuildCard(Item, true, true)
+			local Card = BuildCard(Item, true, true)
 
 			Update()
 			List.Enter(Card.Wrapper, Card.View.Instance)
@@ -224,12 +224,12 @@ const function Create(): Page.Page
 
 		-- Service picker (it orders the services itself); Client and Server are rebuilt per highlighted service, since
 		-- services needing plugin permissions are plugin-only.
-		const function OpenCreate()
-			const Taken: {[string]: boolean} = {}
-			const Choices: {Picker.Item<string>} = {}
-			const Contexts = {Client = true, Server = true}
-			const Options = Builder.Create(Instance.new("Frame"), "PickerChecks")
-			const Note = Builder.Create(Instance.new("TextLabel"), "PickerNote")
+		local function OpenCreate()
+			local Taken: {[string]: boolean} = {}
+			local Choices: {Picker.Item<string>} = {}
+			local Contexts = {Client = true, Server = true}
+			local Options = Builder.Create(Instance.new("Frame"), "PickerChecks")
+			local Note = Builder.Create(Instance.new("TextLabel"), "PickerNote")
 
 			for _, Item in Settings.CustomServices do
 				Taken[Item.Service] = true
@@ -245,16 +245,16 @@ const function Create(): Page.Page
 				})
 			end
 
-			const function SetClient(Value: boolean)
+			local function SetClient(Value: boolean)
 				Contexts.Client = Value
 			end
 
-			const function SetServer(Value: boolean)
+			local function SetServer(Value: boolean)
 				Contexts.Server = Value
 			end
 
-			const function OnActivate(Item: Picker.Item<string>?)
-				const Restricted = Item ~= nil and SettingsEntries.IsPluginOnly(Item.Value)
+			local function OnActivate(Item: Picker.Item<string>?)
+				local Restricted = Item ~= nil and SettingsEntries.IsPluginOnly(Item.Value)
 
 				Options:ClearAllChildren()
 				Builder.Create(Options, "", {
@@ -268,7 +268,7 @@ const function Create(): Page.Page
 					else ""
 			end
 
-			const function OnPick(Item: Picker.Item<string>)
+			local function OnPick(Item: Picker.Item<string>)
 				Add(Item.Value, Contexts.Client, Contexts.Server)
 			end
 
@@ -283,7 +283,7 @@ const function Create(): Page.Page
 			})
 		end
 
-		const function Filter(Next: string)
+		local function Filter(Next: string)
 			Query = Next
 			Update()
 		end

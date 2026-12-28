@@ -18,14 +18,14 @@
         Any change to one ordering must be made to the other.
 ]]
 
-const ProjectCandidates = require("./Candidates")
-const ReferenceTree = require("./ReferenceTree")
+local ProjectCandidates = require("./Candidates")
+local ReferenceTree = require("./ReferenceTree")
 
-const NamePolicy = require("@Shared/NamePolicy")
-const ScriptContext = require("@Shared/ScriptContext")
-const SettingsDefinitions = require("@Settings/Definitions")
-const SettingsStore = require("@Settings/Store")
-const SettingsSnapshot = require("@Settings/Snapshot")
+local NamePolicy = require("@Shared/NamePolicy")
+local ScriptContext = require("@Shared/ScriptContext")
+local SettingsDefinitions = require("@Settings/Definitions")
+local SettingsStore = require("@Settings/Store")
+local SettingsSnapshot = require("@Settings/Snapshot")
 
 export type Options = {
 	ModuleCase: NamePolicy.CaseMode,
@@ -41,7 +41,7 @@ export type Options = {
 
 -- Candidates with the same import name order by depth, so a module comes before copies nested in other modules, then
 -- by identity, and siblings sharing one by serial.
-const function IsSameNameBefore(Left: ProjectCandidates.Candidate, Right: ProjectCandidates.Candidate): boolean
+local function IsSameNameBefore(Left: ProjectCandidates.Candidate, Right: ProjectCandidates.Candidate): boolean
 	if #Left.Path ~= #Right.Path then
 		return #Left.Path < #Right.Path
 	end
@@ -49,16 +49,16 @@ const function IsSameNameBefore(Left: ProjectCandidates.Candidate, Right: Projec
 	return if Left.Identity == Right.Identity then Left.Serial < Right.Serial else Left.Identity < Right.Identity
 end
 
-const function IsBeforeAlphabetical(Left: ProjectCandidates.Candidate, Right: ProjectCandidates.Candidate): boolean
-	const LeftName = Left.ImportName
-	const RightName = Right.ImportName
+local function IsBeforeAlphabetical(Left: ProjectCandidates.Candidate, Right: ProjectCandidates.Candidate): boolean
+	local LeftName = Left.ImportName
+	local RightName = Right.ImportName
 
 	return if LeftName == RightName then IsSameNameBefore(Left, Right) else LeftName < RightName
 end
 
-const function IsBeforeAscending(Left: ProjectCandidates.Candidate, Right: ProjectCandidates.Candidate): boolean
-	const LeftName = Left.ImportName
-	const RightName = Right.ImportName
+local function IsBeforeAscending(Left: ProjectCandidates.Candidate, Right: ProjectCandidates.Candidate): boolean
+	local LeftName = Left.ImportName
+	local RightName = Right.ImportName
 
 	if LeftName == RightName then
 		return IsSameNameBefore(Left, Right)
@@ -69,9 +69,9 @@ const function IsBeforeAscending(Left: ProjectCandidates.Candidate, Right: Proje
 	return LeftName < RightName
 end
 
-const function IsBeforeDescending(Left: ProjectCandidates.Candidate, Right: ProjectCandidates.Candidate): boolean
-	const LeftName = Left.ImportName
-	const RightName = Right.ImportName
+local function IsBeforeDescending(Left: ProjectCandidates.Candidate, Right: ProjectCandidates.Candidate): boolean
+	local LeftName = Left.ImportName
+	local RightName = Right.ImportName
 
 	if LeftName == RightName then
 		return IsSameNameBefore(Left, Right)
@@ -83,7 +83,7 @@ const function IsBeforeDescending(Left: ProjectCandidates.Candidate, Right: Proj
 end
 
 -- Returns the total order a sort setting names; unknown settings sort alphabetically.
-const function Comparator(SortOrder: string): (ProjectCandidates.Candidate, ProjectCandidates.Candidate) -> boolean
+local function Comparator(SortOrder: string): (ProjectCandidates.Candidate, ProjectCandidates.Candidate) -> boolean
 	return if SortOrder == "Ascending"
 		then IsBeforeAscending
 		elseif SortOrder == "Descending" then IsBeforeDescending
@@ -91,20 +91,20 @@ const function Comparator(SortOrder: string): (ProjectCandidates.Candidate, Proj
 end
 
 -- Sorts the candidates in place into Comparator(SortOrder)'s order.
-const function SortCandidates(Candidates: {ProjectCandidates.Candidate}, SortOrder: string)
-	const FirstByName: {[string]: ProjectCandidates.Candidate} = {}
+local function SortCandidates(Candidates: {ProjectCandidates.Candidate}, SortOrder: string)
+	local FirstByName: {[string]: ProjectCandidates.Candidate} = {}
 	-- Every candidate of an import name that more than one candidate has.
-	const GroupByName: {[string]: {ProjectCandidates.Candidate}} = {}
+	local GroupByName: {[string]: {ProjectCandidates.Candidate}} = {}
 	local Names = table.create(#Candidates) :: {string}
 
 	for _, Candidate in Candidates do
-		const Name = Candidate.ImportName
-		const First = FirstByName[Name]
+		local Name = Candidate.ImportName
+		local First = FirstByName[Name]
 
 		if not First then
 			FirstByName[Name] = Candidate
 			Names[#Names + 1] = Name
-		elseif const Group = GroupByName[Name] then
+		elseif local Group = GroupByName[Name] then
 			Group[#Group + 1] = Candidate
 		else
 			GroupByName[Name] = {First, Candidate}
@@ -115,13 +115,13 @@ const function SortCandidates(Candidates: {ProjectCandidates.Candidate}, SortOrd
 
 	if SortOrder == "Ascending" or SortOrder == "Descending" then
 		-- Distributing the alphabetical names by length keeps them alphabetical within each length.
-		const ByLength: {[number]: {string}} = {}
+		local ByLength: {[number]: {string}} = {}
 		local MaxLength = 0
 
 		for _, Name in Names do
-			const Length = #Name
+			local Length = #Name
 
-			if const Bucket = ByLength[Length] then
+			if local Bucket = ByLength[Length] then
 				Bucket[#Bucket + 1] = Name
 			else
 				ByLength[Length] = {Name}
@@ -129,11 +129,11 @@ const function SortCandidates(Candidates: {ProjectCandidates.Candidate}, SortOrd
 			end
 		end
 
-		const Ordered = table.create(#Names) :: {string}
-		const Ascending = SortOrder == "Ascending"
+		local Ordered = table.create(#Names) :: {string}
+		local Ascending = SortOrder == "Ascending"
 
 		for Offset = 0, MaxLength - 1 do
-			if const Bucket = ByLength[if Ascending then Offset + 1 else MaxLength - Offset] then
+			if local Bucket = ByLength[if Ascending then Offset + 1 else MaxLength - Offset] then
 				table.move(Bucket, 1, #Bucket, #Ordered + 1, Ordered)
 			end
 		end
@@ -144,7 +144,7 @@ const function SortCandidates(Candidates: {ProjectCandidates.Candidate}, SortOrd
 	local Count = 0
 
 	for _, Name in Names do
-		if const Group = GroupByName[Name] then
+		if local Group = GroupByName[Name] then
 			table.sort(Group, IsSameNameBefore)
 			table.move(Group, 1, #Group, Count + 1, Candidates)
 			Count += #Group
@@ -155,7 +155,7 @@ const function SortCandidates(Candidates: {ProjectCandidates.Candidate}, SortOrd
 	end
 end
 
-const function ReadOptions(Settings: SettingsStore.Store, ActiveScript: LuaSourceContainer?): Options
+local function ReadOptions(Settings: SettingsStore.Store, ActiveScript: LuaSourceContainer?): Options
 	return {
 		ModuleCase = NamePolicy.NormalizeCaseMode(SettingsSnapshot.GetString(Settings, "ModuleCase", "Automatic")),
 		ReferenceCase = NamePolicy.NormalizeCaseMode(SettingsSnapshot.GetString(Settings, "InstanceCase", "Automatic")),
@@ -175,7 +175,7 @@ const function ReadOptions(Settings: SettingsStore.Store, ActiveScript: LuaSourc
 end
 
 -- Builds the candidate for an object that is not a ModuleScript and lies on a reference path.
-const function BuildReferenceCandidateOnPath(Object: Instance, Options: Options): ProjectCandidates.Candidate?
+local function BuildReferenceCandidateOnPath(Object: Instance, Options: Options): ProjectCandidates.Candidate?
 	if Object == Options.ActiveScript or (Options.SkipFolders and ReferenceTree.IsContainer(Object)) then
 		return nil
 	end
@@ -183,7 +183,7 @@ const function BuildReferenceCandidateOnPath(Object: Instance, Options: Options)
 	return ProjectCandidates.FromReference(Object, Options.ReferenceCase, Options.ObjectOptions)
 end
 
-const function BuildModuleCandidate(Object: Instance, Options: Options): ProjectCandidates.Candidate?
+local function BuildModuleCandidate(Object: Instance, Options: Options): ProjectCandidates.Candidate?
 	if not Object:IsA("ModuleScript") or Object == Options.ActiveScript then
 		return nil
 	end
@@ -191,7 +191,7 @@ const function BuildModuleCandidate(Object: Instance, Options: Options): Project
 	return ProjectCandidates.FromModule(Object, Options.ModuleCase, Options.ObjectOptions)
 end
 
-const function BuildReferenceCandidate(Object: Instance, Options: Options, Root: Instance): ProjectCandidates.Candidate?
+local function BuildReferenceCandidate(Object: Instance, Options: Options, Root: Instance): ProjectCandidates.Candidate?
 	if Object:IsA("ModuleScript") or not ReferenceTree.IsReferencePath(Root, Object) then
 		return nil
 	end
@@ -199,8 +199,8 @@ const function BuildReferenceCandidate(Object: Instance, Options: Options, Root:
 	return BuildReferenceCandidateOnPath(Object, Options)
 end
 
-const function BuildModules(Roots: {Instance}, Options: Options): {ProjectCandidates.Candidate}
-	const Output: {ProjectCandidates.Candidate} = {}
+local function BuildModules(Roots: {Instance}, Options: Options): {ProjectCandidates.Candidate}
+	local Output: {ProjectCandidates.Candidate} = {}
 
 	for _, Root in Roots do
 		for _, Object in Root:QueryDescendants("ModuleScript") do
@@ -208,7 +208,7 @@ const function BuildModules(Roots: {Instance}, Options: Options): {ProjectCandid
 				continue
 			end
 
-			if const Candidate = ProjectCandidates.FromModule(Object, Options.ModuleCase, Options.ObjectOptions) then
+			if local Candidate = ProjectCandidates.FromModule(Object, Options.ModuleCase, Options.ObjectOptions) then
 				Output[#Output + 1] = Candidate
 			end
 		end
@@ -219,16 +219,16 @@ const function BuildModules(Roots: {Instance}, Options: Options): {ProjectCandid
 	return Output
 end
 
-const function BuildReferences(Roots: {Instance}, Options: Options): {ProjectCandidates.Candidate}
-	const Output: {ProjectCandidates.Candidate} = {}
-	const Objects: {Instance} = {}
+local function BuildReferences(Roots: {Instance}, Options: Options): {ProjectCandidates.Candidate}
+	local Output: {ProjectCandidates.Candidate} = {}
+	local Objects: {Instance} = {}
 
 	for _, Root in Roots do
 		ReferenceTree.Collect(Root, Objects)
 	end
 
 	for _, Object in Objects do
-		if const Candidate = BuildReferenceCandidateOnPath(Object, Options) then
+		if local Candidate = BuildReferenceCandidateOnPath(Object, Options) then
 			Output[#Output + 1] = Candidate
 		end
 	end
@@ -238,25 +238,25 @@ const function BuildReferences(Roots: {Instance}, Options: Options): {ProjectCan
 	return Output
 end
 
-const function BuildDefinitions(Options: Options): {ProjectCandidates.Candidate}
-	const Output: {ProjectCandidates.Candidate} = {}
-	const Mode = Options.DefinitionCase
+local function BuildDefinitions(Options: Options): {ProjectCandidates.Candidate}
+	local Output: {ProjectCandidates.Candidate} = {}
+	local Mode = Options.DefinitionCase
 
 	for _, Definition in Options.DefinitionCatalog.Usable do
-		const Context = Definition.Context
-		const Flags = bit32.bor(
+		local Context = Definition.Context
+		local Flags = bit32.bor(
 			if Context.Client then ScriptContext.DefinitionFlags.Client else 0,
 			if Context.Server then ScriptContext.DefinitionFlags.Server else 0,
 			if Context.Plugin then ScriptContext.DefinitionFlags.Plugin else 0
 		)
 
-		if const Candidate = ProjectCandidates.FromDefinition(Definition.Name, Mode, Flags) then
+		if local Candidate = ProjectCandidates.FromDefinition(Definition.Name, Mode, Flags) then
 			Candidate.Detail = Definition.Detail
 			Output[#Output + 1] = Candidate
 		end
 
 		for _, Alias in Definition.Aliases do
-			if const AliasCandidate = ProjectCandidates.FromDefinition(Definition.Name, Mode, Flags, Alias) then
+			if local AliasCandidate = ProjectCandidates.FromDefinition(Definition.Name, Mode, Flags, Alias) then
 				AliasCandidate.Detail = Definition.Detail
 				Output[#Output + 1] = AliasCandidate
 			end

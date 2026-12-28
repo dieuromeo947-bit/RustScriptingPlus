@@ -26,7 +26,7 @@
         that the long-equals slot holds; the pool is shared by every document and only grows.
 ]]
 
-const SpliceBuffer = require("./SpliceBuffer")
+local SpliceBuffer = require("./SpliceBuffer")
 
 export type LineMeta = {
 	StartStates: buffer,
@@ -38,63 +38,63 @@ export type LineMeta = {
 	LineCount: number,
 }
 
-const CodeState = 0
-const CommentState = 2
-const LongStringState = 3
-const LongCommentState = 4
+local CodeState = 0
+local CommentState = 2
+local LongStringState = 3
+local LongCommentState = 4
 -- A quoted string that continues past the line break; the long-equals slot holds its quote byte.
-const QuotedStringState = 5
+local QuotedStringState = 5
 -- An interpolated string that continues past the line break; the long-equals slot holds its interned nesting.
-const TemplateState = 6
+local TemplateState = 6
 -- Frame kinds of an interpolated string's nesting, innermost last; a frame is Value * FrameKinds + Kind.
-const TextFrame = 1
+local TextFrame = 1
 -- In the braces of an interpolation; Value counts the table braces opened inside them.
-const CodeFrame = 2
+local CodeFrame = 2
 -- In a quoted string continued past the line break inside braces; Value is its quote byte.
-const QuotedFrame = 3
+local QuotedFrame = 3
 -- In a long string or long comment inside braces; Value is its number of equals signs.
-const LongStringFrame = 4
-const LongCommentFrame = 5
-const FrameKinds = 8
-const MaxContextId = 65535
+local LongStringFrame = 4
+local LongCommentFrame = 5
+local FrameKinds = 8
+local MaxContextId = 65535
 -- Line kinds: no code, code mixed with strings or comments, and plain code.
-const NoCodeLine = 0
-const MixedLine = 1
-const PlainLine = 2
+local NoCodeLine = 0
+local MixedLine = 1
+local PlainLine = 2
 -- Stands in for a string in code text: an operand, set apart so it never joins a neighbouring word.
-const StringPlaceholder = " _ "
-const BackslashByte = 92
-const DoubleQuoteByte = 34
-const SingleQuoteByte = 39
-const BacktickByte = 96
-const DashByte = 45
-const LeftBracketByte = 91
-const RightBracketByte = 93
-const LeftBraceByte = 123
-const RightBraceByte = 125
-const EqualsByte = 61
+local StringPlaceholder = " _ "
+local BackslashByte = 92
+local DoubleQuoteByte = 34
+local SingleQuoteByte = 39
+local BacktickByte = 96
+local DashByte = 45
+local LeftBracketByte = 91
+local RightBracketByte = 93
+local LeftBraceByte = 123
+local RightBraceByte = 125
+local EqualsByte = 61
 -- The characters that can start a comment, a string or a long bracket; text between them is plain code. Scans
 -- find the next with this pattern, which costs little when it is near.
-const LexicalPattern = "[%-\"'`%[]"
+local LexicalPattern = "[%-\"'`%[]"
 -- The same characters plus the braces that nest inside an interpolation.
-const InterpolationPattern = "[%-\"'`%[{}]"
+local InterpolationPattern = "[%-\"'`%[{}]"
 -- The characters that end or escape each quoted string.
-const QuoteStopPatterns = {
+local QuoteStopPatterns = {
 	[DoubleQuoteByte] = '[\\"]',
 	[SingleQuoteByte] = "[\\']",
 }
 
 -- Every interpolated string nesting seen at a line boundary, by id, and the id of each.
-const ContextFrames: {{number}} = {}
-const ContextIds: {[string]: number} = {}
+local ContextFrames: {{number}} = {}
+local ContextIds: {[string]: number} = {}
 -- The nesting being scanned; scans never overlap, so one list serves them all.
-const Frames: {number} = {}
+local Frames: {number} = {}
 
 -- Whether Text, starting in code, can hold a comment, a long bracket or (when asked) a quoted string. A bracket
 -- opens a long one only before `[` or `=`, so a lone `[` is plain code. Plain searches for each are several times
 -- faster than one search for LexicalPattern through text that holds none.
 -- ReadLineState repeats these checks inline because a function call per line costs more than the scan.
-const function HasLexicalMarker(Text: string, IncludeQuotes: boolean): boolean
+local function HasLexicalMarker(Text: string, IncludeQuotes: boolean): boolean
 	return string.find(Text, "--", 1, true) ~= nil
 		or string.find(Text, "[[", 1, true) ~= nil
 		or string.find(Text, "[=", 1, true) ~= nil
@@ -107,10 +107,10 @@ const function HasLexicalMarker(Text: string, IncludeQuotes: boolean): boolean
 end
 
 -- Returns the index after the closing long bracket and whether one was found.
-const function ReadLongClose(Text: string, At: number, EqualsCount: number): (number, boolean)
+local function ReadLongClose(Text: string, At: number, EqualsCount: number): (number, boolean)
 	local Index = At
 
-	while const BracketAt = string.find(Text, "]", Index, true) do
+	while local BracketAt = string.find(Text, "]", Index, true) do
 		local Matches = true
 
 		for Offset = 1, EqualsCount do
@@ -132,7 +132,7 @@ const function ReadLongClose(Text: string, At: number, EqualsCount: number): (nu
 end
 
 -- Returns the number of equals signs of a long bracket opening at At, or nil when none opens there.
-const function ReadLongOpen(Text: string, At: number): number?
+local function ReadLongOpen(Text: string, At: number): number?
 	if string.byte(Text, At) ~= LeftBracketByte then
 		return nil
 	end
@@ -151,11 +151,11 @@ const function ReadLongOpen(Text: string, At: number): number?
 end
 
 -- Returns the index after the closing quote and whether one was found.
-const function ReadQuotedClose(Text: string, At: number, QuoteByte: number): (number, boolean)
-	const Pattern = QuoteStopPatterns[QuoteByte]
+local function ReadQuotedClose(Text: string, At: number, QuoteByte: number): (number, boolean)
+	local Pattern = QuoteStopPatterns[QuoteByte]
 	local Index = At + 1
 
-	while const Stop = string.find(Text, Pattern, Index) do
+	while local Stop = string.find(Text, Pattern, Index) do
 		if string.byte(Text, Stop) == QuoteByte then
 			return Stop + 1, true
 		end
@@ -168,23 +168,23 @@ end
 
 -- Whether a quoted string left open at the end of Text continues on the next line: Text ends in an escaped line
 -- break (an odd run of backslashes), or in `\z` followed only by whitespace.
-const function ContinuesQuoted(Text: string): boolean
+local function ContinuesQuoted(Text: string): boolean
 	if #(string.match(Text, "\\*$") or "") % 2 == 1 then
 		return true
 	end
 
-	const Escapes = string.match(Text, "(\\+)z%s*$")
+	local Escapes = string.match(Text, "(\\+)z%s*$")
 
 	return Escapes ~= nil and #Escapes % 2 == 1
 end
 
 -- Scans an interpolated string body after the backtick or `}` at At. Returns the index after the closing backtick
 -- or the `{` that opens an interpolation, whether either was found, and whether it stopped at a `{`.
-const function ReadTemplateClose(Text: string, At: number): (number, boolean, boolean)
+local function ReadTemplateClose(Text: string, At: number): (number, boolean, boolean)
 	local Index = At + 1
 
 	while Index <= #Text do
-		const Byte = string.byte(Text, Index)
+		local Byte = string.byte(Text, Index)
 
 		if Byte == BackslashByte then
 			Index += 2
@@ -201,14 +201,14 @@ const function ReadTemplateClose(Text: string, At: number): (number, boolean, bo
 end
 
 -- Returns the id of the nesting in Frames, interning it when new.
-const function InternFrames(): number
-	const Key = table.concat(Frames, ",")
+local function InternFrames(): number
+	local Key = table.concat(Frames, ",")
 
-	if const Id = ContextIds[Key] then
+	if local Id = ContextIds[Key] then
 		return Id
 	end
 
-	const Id = #ContextFrames + 1
+	local Id = #ContextFrames + 1
 
 	assert(Id <= MaxContextId, "too many distinct interpolated string nestings")
 	ContextFrames[Id] = table.clone(Frames)
@@ -218,8 +218,8 @@ const function InternFrames(): number
 end
 
 -- Sets Frames to the nesting with this id.
-const function LoadFrames(Id: number)
-	const Stored = ContextFrames[Id]
+local function LoadFrames(Id: number)
+	local Stored = ContextFrames[Id]
 
 	table.clear(Frames)
 	table.move(Stored, 1, #Stored, 1, Frames)
@@ -229,16 +229,16 @@ end
 -- Returns the index after the closing backtick, whether it closed, and, when it did not, whether the line end is
 -- in code inside braces. Frames then holds the nesting the next line starts in; a string left open without an
 -- escaped line break ends at the line end, as Luau rejects it, so Frames may be empty.
-const function ScanTemplate(Text: string, At: number): (number, boolean, boolean)
+local function ScanTemplate(Text: string, At: number): (number, boolean, boolean)
 	local Index = At
 
 	while true do
-		const Frame = Frames[#Frames]
-		const Kind = Frame % FrameKinds
-		const Value = Frame // FrameKinds
+		local Frame = Frames[#Frames]
+		local Kind = Frame % FrameKinds
+		local Value = Frame // FrameKinds
 
 		if Kind == TextFrame then
-			const NextIndex, Found, Interpolates = ReadTemplateClose(Text, Index - 1)
+			local NextIndex, Found, Interpolates = ReadTemplateClose(Text, Index - 1)
 
 			if not Found then
 				if not ContinuesQuoted(Text) then
@@ -260,13 +260,13 @@ const function ScanTemplate(Text: string, At: number): (number, boolean, boolean
 				end
 			end
 		elseif Kind == CodeFrame then
-			const Special = string.find(Text, InterpolationPattern, Index)
+			local Special = string.find(Text, InterpolationPattern, Index)
 
 			if not Special then
 				return #Text + 1, false, true
 			end
 
-			const Byte = string.byte(Text, Special)
+			local Byte = string.byte(Text, Special)
 
 			Index = Special + 1
 
@@ -281,7 +281,7 @@ const function ScanTemplate(Text: string, At: number): (number, boolean, boolean
 			elseif Byte == BacktickByte then
 				Frames[#Frames + 1] = TextFrame
 			elseif Byte == DoubleQuoteByte or Byte == SingleQuoteByte then
-				const NextIndex, Closed = ReadQuotedClose(Text, Special, Byte)
+				local NextIndex, Closed = ReadQuotedClose(Text, Special, Byte)
 
 				if not Closed then
 					if ContinuesQuoted(Text) then
@@ -293,13 +293,13 @@ const function ScanTemplate(Text: string, At: number): (number, boolean, boolean
 
 				Index = NextIndex
 			elseif Byte == DashByte and string.byte(Text, Index) == DashByte then
-				const OpenEquals = ReadLongOpen(Text, Index + 1)
+				local OpenEquals = ReadLongOpen(Text, Index + 1)
 
 				if not OpenEquals then
 					return #Text + 1, false, false
 				end
 
-				const NextIndex, Closed = ReadLongClose(Text, Index + OpenEquals + 3, OpenEquals)
+				local NextIndex, Closed = ReadLongClose(Text, Index + OpenEquals + 3, OpenEquals)
 
 				if not Closed then
 					Frames[#Frames + 1] = OpenEquals * FrameKinds + LongCommentFrame
@@ -308,8 +308,8 @@ const function ScanTemplate(Text: string, At: number): (number, boolean, boolean
 				end
 
 				Index = NextIndex
-			elseif const OpenEquals = if Byte == LeftBracketByte then ReadLongOpen(Text, Special) else nil then
-				const NextIndex, Closed = ReadLongClose(Text, Special + OpenEquals + 2, OpenEquals)
+			elseif local OpenEquals = if Byte == LeftBracketByte then ReadLongOpen(Text, Special) else nil then
+				local NextIndex, Closed = ReadLongClose(Text, Special + OpenEquals + 2, OpenEquals)
 
 				if not Closed then
 					Frames[#Frames + 1] = OpenEquals * FrameKinds + LongStringFrame
@@ -320,7 +320,7 @@ const function ScanTemplate(Text: string, At: number): (number, boolean, boolean
 				Index = NextIndex
 			end
 		elseif Kind == QuotedFrame then
-			const NextIndex, Closed = ReadQuotedClose(Text, Index - 1, Value)
+			local NextIndex, Closed = ReadQuotedClose(Text, Index - 1, Value)
 
 			if not Closed then
 				if not ContinuesQuoted(Text) then
@@ -333,7 +333,7 @@ const function ScanTemplate(Text: string, At: number): (number, boolean, boolean
 			table.remove(Frames)
 			Index = NextIndex
 		else
-			const NextIndex, Closed = ReadLongClose(Text, Index, Value)
+			local NextIndex, Closed = ReadLongClose(Text, Index, Value)
 
 			if not Closed then
 				return #Text + 1, false, false
@@ -346,7 +346,7 @@ const function ScanTemplate(Text: string, At: number): (number, boolean, boolean
 end
 
 -- ScanTemplate for an interpolated string whose opening backtick is just before At.
-const function ScanOpenedTemplate(Text: string, At: number): (number, boolean, boolean)
+local function ScanOpenedTemplate(Text: string, At: number): (number, boolean, boolean)
 	table.clear(Frames)
 	Frames[1] = TextFrame
 
@@ -354,7 +354,7 @@ const function ScanOpenedTemplate(Text: string, At: number): (number, boolean, b
 end
 
 -- The state and long-equals slot of a line end that ScanTemplate left inside an interpolated string.
-const function ReadOpenTemplateState(): (number, number)
+local function ReadOpenTemplateState(): (number, number)
 	if #Frames == 0 then
 		return CodeState, 0
 	end
@@ -363,7 +363,7 @@ const function ReadOpenTemplateState(): (number, number)
 end
 
 -- Returns the state and long-bracket level a line ends in, and its line kind.
-const function ReadLineState(Line: string, StartState: number, StartLongEquals: number): (number, number, number)
+local function ReadLineState(Line: string, StartState: number, StartLongEquals: number): (number, number, number)
 	if StartState == CodeState
 		and not string.find(Line, "--", 1, true)
 		and not string.find(Line, "[[", 1, true)
@@ -382,7 +382,7 @@ const function ReadLineState(Line: string, StartState: number, StartLongEquals: 
 
 	while Index <= #Line do
 		if State == QuotedStringState then
-			const NextIndex, Closed = ReadQuotedClose(Line, 0, LongEquals)
+			local NextIndex, Closed = ReadQuotedClose(Line, 0, LongEquals)
 
 			if not Closed then
 				if not ContinuesQuoted(Line) then
@@ -402,7 +402,7 @@ const function ReadLineState(Line: string, StartState: number, StartLongEquals: 
 		if State == TemplateState then
 			LoadFrames(LongEquals)
 
-			const NextIndex, Closed = ScanTemplate(Line, Index)
+			local NextIndex, Closed = ScanTemplate(Line, Index)
 
 			if not Closed then
 				State, LongEquals = ReadOpenTemplateState()
@@ -418,7 +418,7 @@ const function ReadLineState(Line: string, StartState: number, StartLongEquals: 
 		end
 
 		if State == LongCommentState or State == LongStringState then
-			const NextIndex, Closed = ReadLongClose(Line, Index, LongEquals)
+			local NextIndex, Closed = ReadLongClose(Line, Index, LongEquals)
 
 			if not Closed then
 				break
@@ -431,10 +431,10 @@ const function ReadLineState(Line: string, StartState: number, StartLongEquals: 
 			continue
 		end
 
-		const Special = string.find(Line, LexicalPattern, Index)
+		local Special = string.find(Line, LexicalPattern, Index)
 
 		if not LineHasCode then
-			const First = string.find(Line, "[^ \t]", Index)
+			local First = string.find(Line, "[^ \t]", Index)
 
 			LineHasCode = First ~= nil and (Special == nil or First < Special)
 		end
@@ -445,11 +445,11 @@ const function ReadLineState(Line: string, StartState: number, StartLongEquals: 
 
 		Index = Special
 
-		const Byte = string.byte(Line, Index)
+		local Byte = string.byte(Line, Index)
 
 		if Byte == DashByte and string.byte(Line, Index + 1) == DashByte then
-			if const OpenEquals = ReadLongOpen(Line, Index + 2) then
-				const NextIndex, Closed = ReadLongClose(Line, Index + OpenEquals + 4, OpenEquals)
+			if local OpenEquals = ReadLongOpen(Line, Index + 2) then
+				local NextIndex, Closed = ReadLongClose(Line, Index + OpenEquals + 4, OpenEquals)
 
 				if not Closed then
 					State = LongCommentState
@@ -467,7 +467,7 @@ const function ReadLineState(Line: string, StartState: number, StartLongEquals: 
 
 			break
 		elseif Byte == BacktickByte then
-			const NextIndex, Closed = ScanOpenedTemplate(Line, Index + 1)
+			local NextIndex, Closed = ScanOpenedTemplate(Line, Index + 1)
 
 			LineHasCode = true
 
@@ -481,7 +481,7 @@ const function ReadLineState(Line: string, StartState: number, StartLongEquals: 
 
 			continue
 		elseif Byte == DoubleQuoteByte or Byte == SingleQuoteByte then
-			const NextIndex, Closed = ReadQuotedClose(Line, Index, Byte)
+			local NextIndex, Closed = ReadQuotedClose(Line, Index, Byte)
 
 			LineHasCode = true
 
@@ -495,8 +495,8 @@ const function ReadLineState(Line: string, StartState: number, StartLongEquals: 
 			Index = NextIndex
 
 			continue
-		elseif const OpenEquals = ReadLongOpen(Line, Index) then
-			const NextIndex, Closed = ReadLongClose(Line, Index + OpenEquals + 2, OpenEquals)
+		elseif local OpenEquals = ReadLongOpen(Line, Index) then
+			local NextIndex, Closed = ReadLongClose(Line, Index + OpenEquals + 2, OpenEquals)
 
 			LineHasCode = true
 
@@ -529,7 +529,7 @@ end
 -- Copies Text with every comment replaced by CommentReplacement and every long string by LongStringReplacement.
 -- Quoted strings are replaced by QuoteReplacement when given, and kept verbatim otherwise. The rest of a string or
 -- comment continued from an earlier line is replaced by CommentReplacement: its operand belongs to that line.
-const function Rewrite(
+local function Rewrite(
 	Text: string,
 	StartState: number,
 	StartLongEquals: number,
@@ -541,7 +541,7 @@ const function Rewrite(
 		return Text
 	end
 
-	const Output: {string} = {}
+	local Output: {string} = {}
 	local State = StartState
 	local LongEquals = StartLongEquals
 	local Index = 1
@@ -549,7 +549,7 @@ const function Rewrite(
 
 	while Index <= #Text do
 		if State == QuotedStringState then
-			const NextIndex, Closed = ReadQuotedClose(Text, 0, LongEquals)
+			local NextIndex, Closed = ReadQuotedClose(Text, 0, LongEquals)
 
 			Output[#Output + 1] = CommentReplacement
 			SegmentStart = NextIndex
@@ -568,7 +568,7 @@ const function Rewrite(
 		if State == TemplateState then
 			LoadFrames(LongEquals)
 
-			const NextIndex, Closed = ScanTemplate(Text, Index)
+			local NextIndex, Closed = ScanTemplate(Text, Index)
 
 			Output[#Output + 1] = CommentReplacement
 			SegmentStart = NextIndex
@@ -588,7 +588,7 @@ const function Rewrite(
 			Output[#Output + 1] = string.sub(Text, SegmentStart, Index - 1)
 			Output[#Output + 1] = CommentReplacement
 
-			const NextIndex, Closed = ReadLongClose(Text, Index, LongEquals)
+			local NextIndex, Closed = ReadLongClose(Text, Index, LongEquals)
 
 			if not Closed then
 				SegmentStart = #Text + 1
@@ -604,7 +604,7 @@ const function Rewrite(
 			continue
 		end
 
-		const Special = string.find(Text, LexicalPattern, Index)
+		local Special = string.find(Text, LexicalPattern, Index)
 
 		if not Special then
 			break
@@ -612,15 +612,15 @@ const function Rewrite(
 
 		Index = Special
 
-		const Byte = string.byte(Text, Index)
+		local Byte = string.byte(Text, Index)
 
 		if Byte == DashByte and string.byte(Text, Index + 1) == DashByte then
 			Output[#Output + 1] = string.sub(Text, SegmentStart, Index - 1)
 			Output[#Output + 1] = CommentReplacement
 			SegmentStart = #Text + 1
 
-			if const OpenEquals = ReadLongOpen(Text, Index + 2) then
-				const NextIndex, Closed = ReadLongClose(Text, Index + OpenEquals + 4, OpenEquals)
+			if local OpenEquals = ReadLongOpen(Text, Index + 2) then
+				local NextIndex, Closed = ReadLongClose(Text, Index + OpenEquals + 4, OpenEquals)
 
 				if Closed then
 					Index = NextIndex
@@ -632,7 +632,7 @@ const function Rewrite(
 
 			break
 		elseif Byte == DoubleQuoteByte or Byte == SingleQuoteByte or Byte == BacktickByte then
-			const NextIndex = if Byte == BacktickByte
+			local NextIndex = if Byte == BacktickByte
 				then ScanOpenedTemplate(Text, Index + 1)
 				else ReadQuotedClose(Text, Index, Byte)
 
@@ -644,11 +644,11 @@ const function Rewrite(
 
 			Index = NextIndex
 		elseif Byte == LeftBracketByte then
-			if const OpenEquals = ReadLongOpen(Text, Index) then
+			if local OpenEquals = ReadLongOpen(Text, Index) then
 				Output[#Output + 1] = string.sub(Text, SegmentStart, Index - 1)
 				Output[#Output + 1] = LongStringReplacement
 
-				const NextIndex, Closed = ReadLongClose(Text, Index + OpenEquals + 2, OpenEquals)
+				local NextIndex, Closed = ReadLongClose(Text, Index + OpenEquals + 2, OpenEquals)
 
 				if not Closed then
 					SegmentStart = #Text + 1
@@ -678,12 +678,12 @@ end
 
 -- Lexes Lines[FirstLine..] from the state the previous line ended in, rewriting the metadata in place.
 -- Lines past NewEndLine stop the scan once their cached states already match. Returns the last line scanned.
-const function Relex(Meta: LineMeta, Lines: {string}, FirstLine: number, NewEndLine: number): number
-	const StartStates = Meta.StartStates
-	const EndStates = Meta.EndStates
-	const StartLongEquals = Meta.StartLongEquals
-	const EndLongEquals = Meta.EndLongEquals
-	const LineKinds = Meta.LineKinds
+local function Relex(Meta: LineMeta, Lines: {string}, FirstLine: number, NewEndLine: number): number
+	local StartStates = Meta.StartStates
+	local EndStates = Meta.EndStates
+	local StartLongEquals = Meta.StartLongEquals
+	local EndLongEquals = Meta.EndLongEquals
+	local LineKinds = Meta.LineKinds
 	local State = CodeState
 	local LongEquals = 0
 
@@ -693,7 +693,7 @@ const function Relex(Meta: LineMeta, Lines: {string}, FirstLine: number, NewEndL
 	end
 
 	for Line = FirstLine, #Lines do
-		const NextState, NextLongEquals, LineKind = ReadLineState(Lines[Line], State, LongEquals)
+		local NextState, NextLongEquals, LineKind = ReadLineState(Lines[Line], State, LongEquals)
 
 		if Line > NewEndLine
 			and buffer.readu8(StartStates, Line - 1) == State
@@ -718,8 +718,8 @@ const function Relex(Meta: LineMeta, Lines: {string}, FirstLine: number, NewEndL
 	return #Lines
 end
 
-const function Build(Lines: {string}): LineMeta
-	const Meta = {
+local function Build(Lines: {string}): LineMeta
+	local Meta = {
 		StartStates = buffer.create(#Lines),
 		EndStates = buffer.create(#Lines),
 		StartLongEquals = buffer.create(#Lines * 2),
@@ -736,22 +736,22 @@ end
 -- Re-lexes from FirstChangedLine through every inserted line, then until line states match the cached ones.
 -- OldEndLine and OldLineCount describe the document before the edit. Returns the updated metadata (a new table
 -- when the line count changed) and the last line whose state may have changed.
-const function Update(
+local function Update(
 	Meta: LineMeta,
 	Lines: {string},
 	FirstChangedLine: number,
 	OldEndLine: number,
 	OldLineCount: number
 ): (LineMeta, number)
-	const NewEndLine = OldEndLine + #Lines - OldLineCount
+	local NewEndLine = OldEndLine + #Lines - OldLineCount
 
 	if Meta.LineCount == #Lines then
 		return Meta, Relex(Meta, Lines, FirstChangedLine, NewEndLine)
 	end
 
-	const RemoveCount = OldEndLine - FirstChangedLine + 1
-	const InsertCount = NewEndLine - FirstChangedLine + 1
-	const Resized = {
+	local RemoveCount = OldEndLine - FirstChangedLine + 1
+	local InsertCount = NewEndLine - FirstChangedLine + 1
+	local Resized = {
 		StartStates = SpliceBuffer(Meta.StartStates, 1, FirstChangedLine, RemoveCount, InsertCount),
 		EndStates = SpliceBuffer(Meta.EndStates, 1, FirstChangedLine, RemoveCount, InsertCount),
 		StartLongEquals = SpliceBuffer(Meta.StartLongEquals, 2, FirstChangedLine, RemoveCount, InsertCount),
@@ -763,37 +763,37 @@ const function Update(
 	return Resized, Relex(Resized, Lines, FirstChangedLine, NewEndLine)
 end
 
-const function HasCode(Meta: LineMeta, Line: number): boolean
+local function HasCode(Meta: LineMeta, Line: number): boolean
 	return Line > 0 and Line <= Meta.LineCount and buffer.readu8(Meta.LineKinds, Line - 1) ~= NoCodeLine
 end
 
 -- Whether the line is plain code, which every rewrite of its text leaves as it is.
-const function IsPlainLine(Meta: LineMeta, Line: number): boolean
+local function IsPlainLine(Meta: LineMeta, Line: number): boolean
 	return buffer.readu8(Meta.LineKinds, Line - 1) == PlainLine
 end
 
-const function IsCodeStart(Meta: LineMeta, Line: number): boolean
+local function IsCodeStart(Meta: LineMeta, Line: number): boolean
 	return Line > 0 and Line <= Meta.LineCount and buffer.readu8(Meta.StartStates, Line - 1) == CodeState
 end
 
 -- Whether the line ends outside any comment or string.
-const function IsCodeEnd(Meta: LineMeta, Line: number): boolean
+local function IsCodeEnd(Meta: LineMeta, Line: number): boolean
 	return Line > 0 and Line <= Meta.LineCount and buffer.readu8(Meta.EndStates, Line - 1) == CodeState
 end
 
-const function ReadStartState(Meta: LineMeta, Line: number): (number, number)
+local function ReadStartState(Meta: LineMeta, Line: number): (number, number)
 	return buffer.readu8(Meta.StartStates, Line - 1), buffer.readu16(Meta.StartLongEquals, (Line - 1) * 2)
 end
 
 -- Whether the end of Text, a line prefix starting in StartState (code when nil), is in code rather than in a
 -- comment or string. The braces of an interpolated string hold code, so their inside counts as code.
-const function IsCodeAfter(Text: string, StartState: number?, StartLongEquals: number?): boolean
+local function IsCodeAfter(Text: string, StartState: number?, StartLongEquals: number?): boolean
 	local Index = 1
 
 	if StartState == TemplateState and StartLongEquals then
 		LoadFrames(StartLongEquals)
 
-		const NextIndex, Closed, EndsInCode = ScanTemplate(Text, 1)
+		local NextIndex, Closed, EndsInCode = ScanTemplate(Text, 1)
 
 		if not Closed then
 			return EndsInCode
@@ -801,7 +801,7 @@ const function IsCodeAfter(Text: string, StartState: number?, StartLongEquals: n
 
 		Index = NextIndex
 	elseif StartState == QuotedStringState and StartLongEquals then
-		const NextIndex, Closed = ReadQuotedClose(Text, 0, StartLongEquals)
+		local NextIndex, Closed = ReadQuotedClose(Text, 0, StartLongEquals)
 
 		if not Closed then
 			return false
@@ -809,7 +809,7 @@ const function IsCodeAfter(Text: string, StartState: number?, StartLongEquals: n
 
 		Index = NextIndex
 	elseif StartLongEquals and (StartState == LongCommentState or StartState == LongStringState) then
-		const NextIndex, Closed = ReadLongClose(Text, 1, StartLongEquals)
+		local NextIndex, Closed = ReadLongClose(Text, 1, StartLongEquals)
 
 		if not Closed then
 			return false
@@ -818,11 +818,11 @@ const function IsCodeAfter(Text: string, StartState: number?, StartLongEquals: n
 		Index = NextIndex
 	end
 
-	while const Special = string.find(Text, LexicalPattern, Index) do
-		const Byte = string.byte(Text, Special)
+	while local Special = string.find(Text, LexicalPattern, Index) do
+		local Byte = string.byte(Text, Special)
 
 		if Byte == BacktickByte then
-			const NextIndex, Closed, EndsInCode = ScanOpenedTemplate(Text, Special + 1)
+			local NextIndex, Closed, EndsInCode = ScanOpenedTemplate(Text, Special + 1)
 
 			if not Closed then
 				return EndsInCode
@@ -830,7 +830,7 @@ const function IsCodeAfter(Text: string, StartState: number?, StartLongEquals: n
 
 			Index = NextIndex
 		elseif Byte == DoubleQuoteByte or Byte == SingleQuoteByte then
-			const NextIndex, Closed = ReadQuotedClose(Text, Special, Byte)
+			local NextIndex, Closed = ReadQuotedClose(Text, Special, Byte)
 
 			if not Closed then
 				return false
@@ -838,21 +838,21 @@ const function IsCodeAfter(Text: string, StartState: number?, StartLongEquals: n
 
 			Index = NextIndex
 		elseif Byte == DashByte and string.byte(Text, Special + 1) == DashByte then
-			const OpenEquals = ReadLongOpen(Text, Special + 2)
+			local OpenEquals = ReadLongOpen(Text, Special + 2)
 
 			if not OpenEquals then
 				return false
 			end
 
-			const NextIndex, Closed = ReadLongClose(Text, Special + OpenEquals + 4, OpenEquals)
+			local NextIndex, Closed = ReadLongClose(Text, Special + OpenEquals + 4, OpenEquals)
 
 			if not Closed then
 				return false
 			end
 
 			Index = NextIndex
-		elseif const OpenEquals = if Byte == LeftBracketByte then ReadLongOpen(Text, Special) else nil then
-			const NextIndex, Closed = ReadLongClose(Text, Special + OpenEquals + 2, OpenEquals)
+		elseif local OpenEquals = if Byte == LeftBracketByte then ReadLongOpen(Text, Special) else nil then
+			local NextIndex, Closed = ReadLongClose(Text, Special + OpenEquals + 2, OpenEquals)
 
 			if not Closed then
 				return false
@@ -869,12 +869,12 @@ end
 
 -- Text with each comment replaced by a space and each string by a placeholder token, so the code keeps one
 -- operand where a string stood.
-const function ReadCodeText(Text: string, StartState: number, StartLongEquals: number): string
+local function ReadCodeText(Text: string, StartState: number, StartLongEquals: number): string
 	return Rewrite(Text, StartState, StartLongEquals, " ", StringPlaceholder, StringPlaceholder)
 end
 
 -- Text with comments and long strings removed; quoted strings stay.
-const function StripComments(Text: string, StartState: number, StartLongEquals: number): string
+local function StripComments(Text: string, StartState: number, StartLongEquals: number): string
 	return Rewrite(Text, StartState, StartLongEquals, "", "", nil)
 end
 

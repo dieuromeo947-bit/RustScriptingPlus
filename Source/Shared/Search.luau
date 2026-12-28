@@ -15,7 +15,7 @@
         - Searches shorter than three characters match nothing unless short searches are allowed.
 ]]
 
-const function Matches(Text: string, Search: string, AllowShortSearch: boolean?): boolean
+local function Matches(Text: string, Search: string, AllowShortSearch: boolean?): boolean
 	if not AllowShortSearch and #Search < 3 then
 		return false
 	end

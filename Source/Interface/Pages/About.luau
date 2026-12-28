@@ -17,28 +17,28 @@
         to copy.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Button = require("@Interface/Controls/Button")
-const Modal = require("@Interface/Controls/Modal")
-const Page = require("@Interface/Page")
-const Scroll = require("@Interface/Controls/Scroll")
-const Style = require("@Interface/Style")
-const Tooltip = require("@Interface/Controls/Tooltip")
+local Builder = require("@Interface/Builder")
+local Button = require("@Interface/Controls/Button")
+local Modal = require("@Interface/Controls/Modal")
+local Page = require("@Interface/Page")
+local Scroll = require("@Interface/Controls/Scroll")
+local Style = require("@Interface/Style")
+local Tooltip = require("@Interface/Controls/Tooltip")
 
-const Version = "2.0.0"
-const DevForumUrl = "https://devforum.roblox.com/t/4679477"
-const LabelWidth = 110
+local Version = "2.0.0"
+local DevForumUrl = "https://devforum.roblox.com/t/4679477"
+local LabelWidth = 110
 
-const Introduction = {
+local Introduction = {
 	"Scripting+ is a free, customizable, and easy to use plugin that you might not believe is actually free.",
 	"Thank you to everyone who has been using it! The project originally started as Completo in August 2025 and was remade in June 2026. It started as one of my hobby projects, and I've put a lot of time and passion into building it. Even though I've already found success on Roblox, I still enjoy working on projects like this simply because I love what I do.",
 	"I hope you enjoy using Scripting+ as much as I enjoy building it. Scripting+ 2.0 is a big step forward, and there's still so much more to come.",
 }
 
-const License = "Mozilla Public License 2.0. Free to use, modify and share; changes to its files stay under the same license when shared."
-const Disclosure = "Scripting+ is developed with AI assistance, mainly for optimizations and architecture. Every change is reviewed, tested and maintained by the author."
+local License = "Mozilla Public License 2.0. Free to use, modify and share; changes to its files stay under the same license when shared."
+local Disclosure = "Scripting+ is developed with AI assistance, mainly for optimizations and architecture. Every change is reviewed, tested and maintained by the author."
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".About",
 		Properties = {Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y},
@@ -214,8 +214,8 @@ const Rules = {
 	},
 } :: {Style.Rule}
 
-const function Label(Class: string, Content: string, Order: number): TextLabel
-	const Created = Builder.Create(Instance.new("TextLabel"), Class)
+local function Label(Class: string, Content: string, Order: number): TextLabel
+	local Created = Builder.Create(Instance.new("TextLabel"), Class)
 
 	Created.Text = Content
 	Created.LayoutOrder = Order
@@ -224,8 +224,8 @@ const function Label(Class: string, Content: string, Order: number): TextLabel
 end
 
 -- A row showing Value beside the label Name.
-const function Row(Name: string, Value: GuiObject, Order: number): Frame
-	const Created = Builder.Create(Instance.new("Frame"), "AboutRow", {Label("AboutLabel", Name, 1), Value})
+local function Row(Name: string, Value: GuiObject, Order: number): Frame
+	local Created = Builder.Create(Instance.new("Frame"), "AboutRow", {Label("AboutLabel", Name, 1), Value})
 
 	Value.LayoutOrder = 2
 	Created.LayoutOrder = Order
@@ -234,8 +234,8 @@ const function Row(Name: string, Value: GuiObject, Order: number): Frame
 end
 
 -- The read-only DevForum link, selected whole when clicked.
-const function BuildLink(): TextBox
-	const Link = Builder.Create(Instance.new("TextBox"), "AboutLink")
+local function BuildLink(): TextBox
+	local Link = Builder.Create(Instance.new("TextBox"), "AboutLink")
 
 	Link.Text = DevForumUrl
 	Link.Focused:Connect(function()
@@ -247,8 +247,8 @@ const function BuildLink(): TextBox
 	return Link
 end
 
-const function BuildIntroduction(): Frame
-	const Paragraphs: {Instance} = {}
+local function BuildIntroduction(): Frame
+	local Paragraphs: {Instance} = {}
 
 	for Index, Paragraph in Introduction do
 		table.insert(Paragraphs, Label("AboutParagraph", Paragraph, Index))
@@ -258,14 +258,14 @@ const function BuildIntroduction(): Frame
 end
 
 -- Asks before resetting; Confirm runs on "Reset all".
-const function ConfirmReset(Confirm: () -> ())
+local function ConfirmReset(Confirm: () -> ())
 	Modal.Open(function(Dialog: Frame, Close: () -> ())
-		const function Reset()
+		local function Reset()
 			Close()
 			Confirm()
 		end
 
-		const Buttons = Builder.Create(Instance.new("Frame"), "DialogButtons", {Button.Create("Cancel", "Default", Close), Button.Create("Reset all", "Danger", Reset)})
+		local Buttons = Builder.Create(Instance.new("Frame"), "DialogButtons", {Button.Create("Cancel", "Default", Close), Button.Create("Reset all", "Danger", Reset)})
 
 		Buttons.LayoutOrder = 3
 		Builder.Create(Dialog, "", {
@@ -277,8 +277,8 @@ const function ConfirmReset(Confirm: () -> ())
 end
 
 -- The danger zone: resetting every setting and list, after confirming.
-const function BuildDangerZone(Context: Page.Context): Frame
-	const ResetButton = Button.Create("Reset all", "Danger", function()
+local function BuildDangerZone(Context: Page.Context): Frame
+	local ResetButton = Button.Create("Reset all", "Danger", function()
 		ConfirmReset(function()
 			Context.Settings:Reset()
 			Context.RefreshBadges()
@@ -297,9 +297,9 @@ const function BuildDangerZone(Context: Page.Context): Frame
 	})
 end
 
-const function Create(): Page.Page
-	const function Mount(Host: GuiObject, Context: Page.Context): Page.Controller
-		const Content = Builder.Create(Instance.new("Frame"), "About", {
+local function Create(): Page.Page
+	local function Mount(Host: GuiObject, Context: Page.Context): Page.Controller
+		local Content = Builder.Create(Instance.new("Frame"), "About", {
 			Builder.Create(Instance.new("Frame"), "AboutHeader", {Builder.Icon("AboutLogo"), Label("AboutName", "Scripting+", 1), Label("AboutVersion", `v{Version}`, 2)}),
 			BuildIntroduction(),
 			Builder.Create(Instance.new("Frame"), "AboutRows", {

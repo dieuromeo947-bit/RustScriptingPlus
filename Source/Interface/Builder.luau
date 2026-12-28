@@ -17,9 +17,9 @@
         Moving a tree costs per instance, so large subtrees are best given to a parent that is already in place.
 ]]
 
-const Icons = require("@Interface/Icons")
+local Icons = require("@Interface/Icons")
 
-const function Create<T>(Object: T & Instance, Tags: string, Children: {Instance}?): T & Instance
+local function Create<T>(Object: T & Instance, Tags: string, Children: {Instance}?): T & Instance
 	for Tag in string.gmatch(Tags, "%S+") do
 		Object:AddTag(Tag)
 	end
@@ -43,8 +43,8 @@ const function Create<T>(Object: T & Instance, Tags: string, Children: {Instance
 end
 
 -- An icon image tagged "Icon" (tinted by the theme, unless it is a colored icon) plus Tags.
-const function Icon(Name: string, Tags: string?): ImageLabel
-	const Image = Create(Instance.new("ImageLabel"), `Icon {if Icons.Colored[Name] then "Colored" else ""} {Tags or ""}`)
+local function Icon(Name: string, Tags: string?): ImageLabel
+	local Image = Create(Instance.new("ImageLabel"), `Icon {if Icons.Colored[Name] then "Colored" else ""} {Tags or ""}`)
 
 	Image.Image = Icons.Images[Name]
 
@@ -53,12 +53,12 @@ end
 
 -- An icon that rules can rotate (`.Tags >.Icon`): it sits in a holder carrying Tags, as a direct child of a
 -- UIListLayout does not render its Rotation.
-const function TurningIcon(Name: string, Tags: string): Frame
+local function TurningIcon(Name: string, Tags: string): Frame
 	return Create(Instance.new("Frame"), `IconTurn {Tags}`, {Icon(Name)})
 end
 
 -- Adds or removes a state tag (On, Open, Invalid, Selected, ...), which restyles the instance through its rules.
-const function SetTag(Object: Instance, Tag: string, Enabled: boolean)
+local function SetTag(Object: Instance, Tag: string, Enabled: boolean)
 	if Enabled then
 		Object:AddTag(Tag)
 	else

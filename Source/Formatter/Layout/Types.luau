@@ -18,13 +18,13 @@
         width of earlier union members.
 ]]
 
-const Lists = require("./Lists")
-const Rules = require("./Rules")
-const Space = require("./Space")
-const Style = require("./Style")
-const Tokens = require("./Tokens")
-const Tree = require("@Formatter/Syntax/Tree")
-const Trivia = require("./Trivia")
+local Lists = require("./Lists")
+local Rules = require("./Rules")
+local Space = require("./Space")
+local Style = require("./Style")
+local Tokens = require("./Tokens")
+local Tree = require("@Formatter/Syntax/Tree")
+local Trivia = require("./Trivia")
 
 type Context = Style.Context
 type Shape = Space.Shape
@@ -61,9 +61,9 @@ type Helpers = {
 	Hang: (Context, Type, Within, Shape, HangLevel: number) -> Type,
 }
 
-const Helpers = {} :: Helpers
+local Helpers = {} :: Helpers
 
-const Plain = {
+local Plain = {
 	Optional = false,
 	Variadic = false,
 	Generic = false,
@@ -72,8 +72,8 @@ const Plain = {
 	Intersection = false,
 } :: Within
 
-const function Mark(Within: Within, Flag: Flag): Within
-	const Marked = table.clone(Within)
+local function Mark(Within: Within, Flag: Flag): Within
+	local Marked = table.clone(Within)
 
 	if Flag == "Optional" then
 		Marked.Optional = true
@@ -92,15 +92,15 @@ const function Mark(Within: Within, Flag: Flag): Within
 	return Marked
 end
 
-const InGeneric = Mark(Plain, "Generic")
+local InGeneric = Mark(Plain, "Generic")
 
 -- A keyword (`type`, `export`) followed by a space.
-const function Keyword(Context: Context, Token: Token, Shape: Shape): Token
+local function Keyword(Context: Context, Token: Token, Shape: Shape): Token
 	return Tokens.Spaced(Tokens.Format(Context, Token, Shape), false, true)
 end
 
-const function Joined(First: {Trivia}, Second: {Trivia}): {Trivia}
-	const Result = table.clone(First)
+local function Joined(First: {Trivia}, Second: {Trivia}): {Trivia}
+	local Result = table.clone(First)
 
 	table.move(Second, 1, #Second, #Result + 1, Result)
 
@@ -108,11 +108,11 @@ const function Joined(First: {Trivia}, Second: {Trivia}): {Trivia}
 end
 
 -- The width of Text in characters.
-const function Characters(Text: string): number
+local function Characters(Text: string): number
 	return utf8.len(Text) or #Text
 end
 
-const function MakeComposite(Source: Composite, Leading: Token?, Types: List<Type>): Type
+local function MakeComposite(Source: Composite, Leading: Token?, Types: List<Type>): Type
 	if Source.Kind == "UnionType" then
 		return {Kind = "UnionType", LeadingOperator = Leading, Types = Types}
 	end
@@ -121,7 +121,7 @@ const function MakeComposite(Source: Composite, Leading: Token?, Types: List<Typ
 end
 
 -- The operator text of a composite and the flag its members are laid out within.
-const function OperatorOf(Node: Composite): (string, Flag)
+local function OperatorOf(Node: Composite): (string, Flag)
 	if Node.Kind == "UnionType" then
 		return "|", "Union"
 	end
@@ -129,7 +129,7 @@ const function OperatorOf(Node: Composite): (string, Flag)
 	return "&", "Intersection"
 end
 
-const function KeepParentheses(Node: Type, Within: Within): boolean
+local function KeepParentheses(Node: Type, Within: Within): boolean
 	if
 		Node.Kind == "CallbackType" and (Within.Optional or Within.Variadic or Within.Intersection or Within.Union)
 	then
@@ -149,24 +149,24 @@ const function KeepParentheses(Node: Type, Within: Within): boolean
 	return Within.Generic
 end
 
-const function CanHang(Node: Type): boolean
+local function CanHang(Node: Type): boolean
 	return Node.Kind == "UnionType" or Node.Kind == "IntersectionType"
 end
 
 -- Whether comments inside a union or intersection force it to hang.
-const function ShouldHang(Node: Type, Search: Search): boolean
+local function ShouldHang(Node: Type, Search: Search): boolean
 	if Node.Kind ~= "UnionType" and Node.Kind ~= "IntersectionType" then
 		return false
 	end
 
-	const Leading = Node.LeadingOperator
+	local Leading = Node.LeadingOperator
 
 	if Leading and Trivia.HasTrailingComments(Leading, Search) then
 		return true
 	end
 
 	for Position, Item in Node.Types.Items do
-		const Separator = Node.Types.Separators[Position]
+		local Separator = Node.Types.Separators[Position]
 
 		if Separator then
 			if
@@ -185,7 +185,7 @@ const function ShouldHang(Node: Type, Search: Search): boolean
 end
 
 -- Whether a hung type may instead hug its table: `A | B | {` ... `}`.
-const function ShouldHug(Node: Type): boolean
+local function ShouldHug(Node: Type): boolean
 	if Node.Kind == "UnionType" or Node.Kind == "IntersectionType" then
 		for _, Item in Node.Types.Items do
 			if ShouldHug(Item) then
@@ -199,7 +199,7 @@ const function ShouldHug(Node: Type): boolean
 	return Node.Kind == "TableType"
 end
 
-const function IsUnionOfTables(Node: Type): boolean
+local function IsUnionOfTables(Node: Type): boolean
 	if Node.Kind ~= "UnionType" then
 		return false
 	end
@@ -214,8 +214,8 @@ const function IsUnionOfTables(Node: Type): boolean
 end
 
 -- An operator starting a hung line: comments around it and before the next member move above it.
-const function HangOperator(Context: Context, Operator: Token, Shape: Shape, NextComments: {Trivia}): Token
-	const Leading: {Trivia} = {}
+local function HangOperator(Context: Context, Operator: Token, Shape: Shape, NextComments: {Trivia}): Token
+	local Leading: {Trivia} = {}
 
 	for _, Comment in Trivia.Comments(Operator.Leading) do
 		table.insert(Leading, Style.NewLine())
@@ -240,16 +240,16 @@ const function HangOperator(Context: Context, Operator: Token, Shape: Shape, Nex
 end
 
 -- The `<...>` arguments of a generic type.
-const function FormatTypeArguments(
+local function FormatTypeArguments(
 	Context: Context,
 	Open: Token,
 	Arguments: List<Type>,
 	Close: Token,
 	Shape: Shape
 ): (Token, List<Type>, Token)
-	const SingleOpen = Tokens.Format(Context, Open, Shape)
-	const SingleClose = Tokens.Format(Context, Close, Shape)
-	const SingleArguments = Lists.Format(
+	local SingleOpen = Tokens.Format(Context, Open, Shape)
+	local SingleClose = Tokens.Format(Context, Close, Shape)
+	local SingleArguments = Lists.Format(
 		Context,
 		Arguments,
 		Space.WithInfiniteWidth(Shape),
@@ -261,7 +261,7 @@ const function FormatTypeArguments(
 	local HasComments = Trivia.HasTrailingComments(Open, "Single") or Trivia.HasLeadingComments(Close, "Single")
 
 	for Position, Item in Arguments.Items do
-		const Separator = Arguments.Separators[Position]
+		local Separator = Arguments.Separators[Position]
 
 		if
 			Trivia.ContainsComments(Item, "Single")
@@ -273,11 +273,11 @@ const function FormatTypeArguments(
 		end
 	end
 
-	const Expand = HasComments or Space.TestOverBudget(Space.Add(Shape, 2), SingleArguments)
+	local Expand = HasComments or Space.TestOverBudget(Space.Add(Shape, 2), SingleArguments)
 	local CanHugTable = false
 
 	if Expand and #Arguments.Items == 1 then
-		const Only = Arguments.Items[1]
+		local Only = Arguments.Items[1]
 
 		-- StyLua's check: the table hugs unless both braces have line comments outside them.
 		if Only.Kind == "TableType" then
@@ -295,15 +295,15 @@ const function FormatTypeArguments(
 	return SingleOpen, SingleArguments, SingleClose
 end
 
-const function FormatGeneric(Context: Context, Node: Tree.GenericType, Shape: Shape): Tree.GenericType
-	const Base = Tokens.Format(Context, Node.Base, Shape)
-	const Open, Arguments, Close =
+local function FormatGeneric(Context: Context, Node: Tree.GenericType, Shape: Shape): Tree.GenericType
+	local Base = Tokens.Format(Context, Node.Base, Shape)
+	local Open, Arguments, Close =
 		FormatTypeArguments(Context, Node.Open, Node.Arguments, Node.Close, Space.TakeFirstLine(Shape, Base))
 
 	return {Kind = "GenericType", Base = Base, Open = Open, Arguments = Arguments, Close = Close}
 end
 
-const function FormatTypeArgument(Context: Context, Node: Tree.TypeArgument, Shape: Shape): Tree.TypeArgument
+local function FormatTypeArgument(Context: Context, Node: Tree.TypeArgument, Shape: Shape): Tree.TypeArgument
 	local Name: Token? = nil
 	local Colon: Token? = nil
 	local Current = Shape
@@ -317,22 +317,22 @@ const function FormatTypeArgument(Context: Context, Node: Tree.TypeArgument, Sha
 	return {Kind = "TypeArgument", Name = Name, Colon = Colon, Type = Helpers.Hangable(Context, Node.Type, Plain, Current, 1)}
 end
 
-const function FormatArray(Context: Context, Node: Tree.ArrayType, Shape: Shape): Tree.ArrayType
-	const HasComments = Trivia.HasTrailingComments(Node.Open, "All")
+local function FormatArray(Context: Context, Node: Tree.ArrayType, Shape: Shape): Tree.ArrayType
+	local HasComments = Trivia.HasTrailingComments(Node.Open, "All")
 		or Trivia.HasLeadingComments(Node.Close, "All")
 		or (Node.Access ~= nil and Trivia.TokenContainsComments(Node.Access))
 		or Trivia.ContainsComments(Node.Element)
-	const Inner = Space.IncrementAdditionalIndent(Shape)
+	local Inner = Space.IncrementAdditionalIndent(Shape)
 	-- Comments on the access modifier are laid out at the multiline element indent.
-	const Access = if Node.Access
+	local Access = if Node.Access
 		then Tokens.Format(Context, Node.Access, if HasComments then Inner else Space.Add(Shape, 2))
 		else nil
-	const AccessWidth = if Access then #Tree.Print(Trivia.Strip(Access)) + 1 else 0
-	const SingleLine = if HasComments
+	local AccessWidth = if Access then #Tree.Print(Trivia.Strip(Access)) + 1 else 0
+	local SingleLine = if HasComments
 		then nil
 		else Helpers.Hangable(Context, Node.Element, Plain, Space.Add(Shape, 2 + AccessWidth), 0)
-	const Kind: TableKind = if SingleLine and not Trivia.SpansMultipleLines(SingleLine) then "SingleLine" else "MultiLine"
-	const Open, Close = Rules.TableBraces(Context, Node.Open, Node.Close, Kind, Shape)
+	local Kind: TableKind = if SingleLine and not Trivia.SpansMultipleLines(SingleLine) then "SingleLine" else "MultiLine"
+	local Open, Close = Rules.TableBraces(Context, Node.Open, Node.Close, Kind, Shape)
 	local Element: Type
 	local Leading: {Trivia} = {}
 	local Trailing: {Trivia} = {}
@@ -349,7 +349,7 @@ const function FormatArray(Context: Context, Node: Tree.ArrayType, Shape: Shape)
 
 	if Access then
 		-- A line comment after the modifier must end before the element type.
-		const Separator = if Trivia.HasTrailingComments(Access, "Single")
+		local Separator = if Trivia.HasTrailingComments(Access, "Single")
 			then {Style.NewLine(), Style.Indent(Context, Inner)}
 			else {Style.Spaces(1)}
 
@@ -366,11 +366,11 @@ const function FormatArray(Context: Context, Node: Tree.ArrayType, Shape: Shape)
 	}
 end
 
-const function FormatCallback(Context: Context, Node: Tree.CallbackType, Shape: Shape): Tree.CallbackType
-	const Generics = if Node.Generics then Rules.GenericDeclaration(Context, Node.Generics, Shape) else nil
+local function FormatCallback(Context: Context, Node: Tree.CallbackType, Shape: Shape): Tree.CallbackType
+	local Generics = if Node.Generics then Rules.GenericDeclaration(Context, Node.Generics, Shape) else nil
 	local Current = if Generics then Space.TakeLastLine(Shape, Generics) else Shape
 	-- Measures the source text, as StyLua does: `(` `)` ` -> ` around the arguments, then the return type.
-	const Multiline = Trivia.HasTrailingComments(Node.Open, "All")
+	local Multiline = Trivia.HasTrailingComments(Node.Open, "All")
 		or Trivia.HasLeadingComments(Node.Close, "All")
 		or Trivia.ContainsComments(Node.Arguments)
 		or Space.OverBudget(
@@ -391,7 +391,7 @@ const function FormatCallback(Context: Context, Node: Tree.CallbackType, Shape: 
 		Current = Space.Add(Current, 2 + #Tree.Print(Arguments))
 	end
 
-	const Arrow = Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Arrow, "->", Current), true, true)
+	local Arrow = Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Arrow, "->", Current), true, true)
 
 	return {
 		Kind = "CallbackType",
@@ -405,11 +405,11 @@ const function FormatCallback(Context: Context, Node: Tree.CallbackType, Shape: 
 end
 
 -- A union or intersection on one line.
-const function FormatComposite(Context: Context, Node: Composite, Within: Within, Shape: Shape): Type
-	const Operator, Flag = OperatorOf(Node)
-	const Inner = Mark(Within, Flag)
-	const Items: {Type} = {}
-	const Separators: {Token} = {}
+local function FormatComposite(Context: Context, Node: Composite, Within: Within, Shape: Shape): Type
+	local Operator, Flag = OperatorOf(Node)
+	local Inner = Mark(Within, Flag)
+	local Items: {Type} = {}
+	local Separators: {Token} = {}
 	local Current = Shape
 	local Leading: Token? = nil
 
@@ -420,7 +420,7 @@ const function FormatComposite(Context: Context, Node: Composite, Within: Within
 
 	-- StyLua advances only by the operators, not by the members before them.
 	for Position, Item in Node.Types.Items do
-		const Separator = Node.Types.Separators[Position]
+		local Separator = Node.Types.Separators[Position]
 
 		if Separator then
 			table.insert(Items, Helpers.Type(Context, Item, Inner, Current))
@@ -435,18 +435,18 @@ const function FormatComposite(Context: Context, Node: Composite, Within: Within
 end
 
 -- A union or intersection with each operator starting a new line.
-const function HangComposite(Context: Context, Node: Composite, Within: Within, Shape: Shape, HangLevel: number): Type
-	const Operator, Flag = OperatorOf(Node)
-	const Inner = Mark(Within, Flag)
-	const Hanging = Space.AddIndentLevel(Shape, HangLevel)
-	const Items: {Type} = {}
-	const Separators: {Token} = {}
+local function HangComposite(Context: Context, Node: Composite, Within: Within, Shape: Shape, HangLevel: number): Type
+	local Operator, Flag = OperatorOf(Node)
+	local Inner = Mark(Within, Flag)
+	local Hanging = Space.AddIndentLevel(Shape, HangLevel)
+	local Items: {Type} = {}
+	local Separators: {Token} = {}
 
 	for Position, Item in Node.Types.Items do
-		const Separator = Node.Types.Separators[Position]
+		local Separator = Node.Types.Separators[Position]
 
 		if Separator then
-			const Source = if Position == 1 then Item else Trivia.WithLeading(Item, {})
+			local Source = if Position == 1 then Item else Trivia.WithLeading(Item, {})
 
 			table.insert(Items, Helpers.Type(Context, Source, Inner, if Position == 1 then Shape else Hanging))
 			table.insert(
@@ -461,14 +461,14 @@ const function HangComposite(Context: Context, Node: Composite, Within: Within, 
 		end
 	end
 
-	const Leading = if Node.LeadingOperator
+	local Leading = if Node.LeadingOperator
 		then Tokens.Spaced(Tokens.FormatSymbol(Context, Node.LeadingOperator, Operator, Shape), false, true)
 		else nil
 
 	return MakeComposite(Node, Leading, {Kind = "List", Items = Items, Separators = Separators})
 end
 
-const function FormatIndexKey(Context: Context, Node: Tree.IndexKey, Leading: {Trivia}, Shape: Shape): Tree.IndexKey
+local function FormatIndexKey(Context: Context, Node: Tree.IndexKey, Leading: {Trivia}, Shape: Shape): Tree.IndexKey
 	return {
 		Kind = "IndexKey",
 		Open = Trivia.AppendLeading(Tokens.Format(Context, Node.Open, Shape), Leading),
@@ -478,25 +478,25 @@ const function FormatIndexKey(Context: Context, Node: Tree.IndexKey, Leading: {T
 end
 
 -- A field of a table type, and the line comments after its value (moved by the table layout).
-const function FormatTypeField(
+local function FormatTypeField(
 	Context: Context,
 	Node: Tree.TypeField,
 	Kind: TableKind,
 	Shape: Shape
 ): (Tree.TypeField, {Trivia})
-	const Leading = if Kind == "MultiLine" then {Style.Indent(Context, Shape)} else {}
-	const Access = if Node.Access
+	local Leading = if Kind == "MultiLine" then {Style.Indent(Context, Shape)} else {}
+	local Access = if Node.Access
 		then Trivia.AppendTrailing(Trivia.AppendLeading(Tokens.Format(Context, Node.Access, Shape), Leading), {Style.Spaces(1)})
 		else nil
-	const AccessWidth = if Access then #Tree.Print(Trivia.StripLeading(Access)) + 1 else 0
-	const KeyLeading = if Access then {} else Leading
-	const Key: Token | Tree.IndexKey = if Node.Key.Kind == "IndexKey"
+	local AccessWidth = if Access then #Tree.Print(Trivia.StripLeading(Access)) + 1 else 0
+	local KeyLeading = if Access then {} else Leading
+	local Key: Token | Tree.IndexKey = if Node.Key.Kind == "IndexKey"
 		then FormatIndexKey(Context, Node.Key, KeyLeading, Shape)
 		else Trivia.AppendLeading(Tokens.Format(Context, Node.Key, Shape), KeyLeading)
-	const Colon = Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Colon, ":", Shape), false, true)
-	const ValueShape = Space.Add(Shape, AccessWidth + #Tree.Print(Trivia.StripLeading(Key)) + 2)
+	local Colon = Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Colon, ":", Shape), false, true)
+	local ValueShape = Space.Add(Shape, AccessWidth + #Tree.Print(Trivia.StripLeading(Key)) + 2)
 	local Value = Helpers.Type(Context, Node.Value, Plain, ValueShape)
-	const Comments = Trivia.TrailingComments(Value, "Single")
+	local Comments = Trivia.TrailingComments(Value, "Single")
 
 	if Kind == "MultiLine" then
 		if
@@ -513,11 +513,11 @@ const function FormatTypeField(
 	return {Kind = "TypeField", Access = Access, Key = Key, Colon = Colon, Value = Value}, Comments
 end
 
-const function FormatTable(Context: Context, Node: Tree.TableType, Shape: Shape): Tree.TableType
+local function FormatTable(Context: Context, Node: Tree.TableType, Shape: Shape): Tree.TableType
 	local HasComments = Trivia.HasTrailingComments(Node.Open, "All") or Trivia.HasLeadingComments(Node.Close, "All")
 
 	for Position, Field in Node.Fields.Items do
-		const Separator = Node.Fields.Separators[Position]
+		local Separator = Node.Fields.Separators[Position]
 
 		if (Separator ~= nil and Trivia.TokenContainsComments(Separator)) or Trivia.ContainsComments(Field) then
 			HasComments = true
@@ -526,7 +526,7 @@ const function FormatTable(Context: Context, Node: Tree.TableType, Shape: Shape)
 	end
 
 	-- Without comments, the source width between the braces decides; a new line after `{` keeps it multiline.
-	const Kind: TableKind = if HasComments
+	local Kind: TableKind = if HasComments
 		then "MultiLine"
 		elseif #Node.Fields.Items == 0 then "Empty"
 		elseif
@@ -536,23 +536,23 @@ const function FormatTable(Context: Context, Node: Tree.TableType, Shape: Shape)
 		else "SingleLine"
 
 	if Kind == "Empty" then
-		const Open, Close = Rules.TableBraces(Context, Node.Open, Node.Close, Kind, Shape)
+		local Open, Close = Rules.TableBraces(Context, Node.Open, Node.Close, Kind, Shape)
 
 		return {Kind = "TableType", Open = Open, Fields = {Kind = "List", Items = {}, Separators = {}}, Close = Close}
 	end
 
-	const Layout = if Kind == "SingleLine" then Rules.SingleLineTable else Rules.MultilineTable
-	const Open, Fields, Close = Layout(Context, Node.Open, Node.Fields, Node.Close, FormatTypeField, Shape)
+	local Layout = if Kind == "SingleLine" then Rules.SingleLineTable else Rules.MultilineTable
+	local Open, Fields, Close = Layout(Context, Node.Open, Node.Fields, Node.Close, FormatTypeField, Shape)
 
 	return {Kind = "TableType", Open = Open, Fields = Fields, Close = Close}
 end
 
-const function FormatTuple(Context: Context, Node: Tree.TupleType, Within: Within, Shape: Shape): Type
+local function FormatTuple(Context: Context, Node: Tree.TupleType, Within: Within, Shape: Shape): Type
 	local Multiline = Trivia.HasTrailingComments(Node.Open, "Single") or Trivia.HasLeadingComments(Node.Close, "Single")
 
 	for Position, Item in Node.Types.Items do
-		const Separator = Node.Types.Separators[Position]
-		const HasComments = if Separator
+		local Separator = Node.Types.Separators[Position]
+		local HasComments = if Separator
 			then Trivia.TokenContainsComments(Separator)
 			else Trivia.HasTrailingComments(Item, "All")
 
@@ -562,9 +562,9 @@ const function FormatTuple(Context: Context, Node: Tree.TupleType, Within: Withi
 		end
 	end
 
-	const SingleOpen = Tokens.Format(Context, Node.Open, Shape)
-	const SingleClose = Tokens.Format(Context, Node.Close, Shape)
-	const SingleTypes = Lists.Format(
+	local SingleOpen = Tokens.Format(Context, Node.Open, Shape)
+	local SingleClose = Tokens.Format(Context, Node.Close, Shape)
+	local SingleTypes = Lists.Format(
 		Context,
 		Node.Types,
 		Space.Add(Shape, 1),
@@ -574,7 +574,7 @@ const function FormatTuple(Context: Context, Node: Tree.TupleType, Within: Withi
 	)
 
 	if Multiline or Space.TestOverBudget(Space.Add(Shape, 2), SingleTypes) then
-		const Open, Types, Close = Lists.FormatContainedMultiline(
+		local Open, Types, Close = Lists.FormatContainedMultiline(
 			Context,
 			Node.Open,
 			Node.Types,
@@ -596,14 +596,14 @@ end
 
 -- The `=` and the type after it, in a type declaration or a generic default: hung after the `=` when the type
 -- has comments before it or does not fit, and at its operators when it can.
-const function FormatAssignedType(
+local function FormatAssignedType(
 	Context: Context,
 	Equal: Token,
 	Node: Type,
 	Within: Within,
 	Shape: Shape
 ): (Token, Type)
-	const Hanging = Space.IncrementAdditionalIndent(Space.Reset(Shape))
+	local Hanging = Space.IncrementAdditionalIndent(Space.Reset(Shape))
 
 	if Trivia.TokenContainsComments(Equal) or Trivia.HasLeadingComments(Node, "All") then
 		local Value: Type
@@ -618,7 +618,7 @@ const function FormatAssignedType(
 			end
 		end
 
-		const Leading: {Trivia} = {}
+		local Leading: {Trivia} = {}
 
 		for _, Comment in Trivia.LeadingComments(Node) do
 			table.insert(Leading, Style.Indent(Context, Hanging))
@@ -631,10 +631,10 @@ const function FormatAssignedType(
 		return Rules.HangEqualToken(Context, Equal, Shape, false), Trivia.WithLeading(Value, Leading)
 	end
 
-	const AfterEqual = Space.Add(Shape, 3)
-	const SingleLine = Helpers.Type(Context, Node, Within, Space.WithInfiniteWidth(Shape))
-	const Proper = Helpers.Type(Context, Node, Within, AfterEqual)
-	const MustHang = ShouldHang(Node, "All")
+	local AfterEqual = Space.Add(Shape, 3)
+	local SingleLine = Helpers.Type(Context, Node, Within, Space.WithInfiniteWidth(Shape))
+	local Proper = Helpers.Type(Context, Node, Within, AfterEqual)
+	local MustHang = ShouldHang(Node, "All")
 
 	if
 		CanHang(Node)
@@ -661,9 +661,9 @@ const function FormatAssignedType(
 	return Equal, Proper
 end
 
-const function FormatGenericParameter(Context: Context, Node: Tree.GenericParameter, Shape: Shape): Tree.GenericParameter
+local function FormatGenericParameter(Context: Context, Node: Tree.GenericParameter, Shape: Shape): Tree.GenericParameter
 	-- A pack's default may be a parenthesized single-type pack, so it keeps its parentheses.
-	const Within = if Node.Ellipsis then InGeneric else Plain
+	local Within = if Node.Ellipsis then InGeneric else Plain
 	local Equal: Token? = nil
 	local Default: Type? = nil
 
@@ -687,7 +687,7 @@ const function FormatGenericParameter(Context: Context, Node: Tree.GenericParame
 end
 
 -- A `type` declaration; Export is the formatted `export` token, if any.
-const function FormatTypeDeclaration(
+local function FormatTypeDeclaration(
 	Context: Context,
 	Node: Tree.TypeDeclaration,
 	Export: Token?,
@@ -710,7 +710,7 @@ const function FormatTypeDeclaration(
 		Current = Space.TakeLastLine(Current, Generics)
 	end
 
-	const AssignedEqual, Value = FormatAssignedType(
+	local AssignedEqual, Value = FormatAssignedType(
 		Context,
 		Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Equal, "=", Current), true, true),
 		Node.Value,
@@ -726,8 +726,8 @@ const function FormatTypeDeclaration(
 		or Trivia.HasLeadingComments(Equal, "All")
 	then
 		if Generics then
-			const NameComments = Trivia.SpacePrefixedComments(Joined(Name.Trailing, Generics.Open.Leading))
-			const ArrowComments = Trivia.SpacePrefixedComments(Joined(Generics.Close.Trailing, Equal.Leading))
+			local NameComments = Trivia.SpacePrefixedComments(Joined(Name.Trailing, Generics.Open.Leading))
+			local ArrowComments = Trivia.SpacePrefixedComments(Joined(Generics.Close.Trailing, Equal.Leading))
 
 			Generics = {
 				Kind = "GenericDeclaration",
@@ -755,15 +755,15 @@ const function FormatTypeDeclaration(
 end
 
 -- A `type function`; Export is the formatted `export` token, if any.
-const function FormatTypeFunction(Context: Context, Node: Tree.TypeFunction, Export: Token?, Shape: Shape): Tree.TypeFunction
+local function FormatTypeFunction(Context: Context, Node: Tree.TypeFunction, Export: Token?, Shape: Shape): Tree.TypeFunction
 	local TypeToken = Keyword(Context, Node.Type, Shape)
 
 	if not Export then
 		TypeToken = Trivia.AppendLeading(TypeToken, {Style.Indent(Context, Shape)})
 	end
 
-	const Name = Trivia.AppendTrailing(Tokens.Format(Context, Node.Name, Shape), {Style.DefinitionSpace(Context)})
-	const BodyShape = Space.Add(Shape, 14 + #Tree.Print(Trivia.Strip(Name)))
+	local Name = Trivia.AppendTrailing(Tokens.Format(Context, Node.Name, Shape), {Style.DefinitionSpace(Context)})
+	local BodyShape = Space.Add(Shape, 14 + #Tree.Print(Trivia.Strip(Name)))
 
 	return {
 		Kind = "TypeFunction",
@@ -776,22 +776,22 @@ const function FormatTypeFunction(Context: Context, Node: Tree.TypeFunction, Exp
 end
 
 -- The `export` keyword starting a line, and the shape after it.
-const function FormatExport(Context: Context, Export: Token, Shape: Shape): (Token, Shape)
-	const Start = Space.Reset(Shape)
+local function FormatExport(Context: Context, Export: Token, Shape: Shape): (Token, Shape)
+	local Start = Space.Reset(Shape)
 
 	return Trivia.AppendLeading(Keyword(Context, Export, Start), {Style.Indent(Context, Start)}), Space.Add(Start, 7)
 end
 
 -- An attribute inside `@[...]`: its name, then its arguments as written: `name(a, b)`, `name {table}`, `name "text"`.
-const function FormatAttributeEntry(Context: Context, Node: Tree.AttributeEntry, Shape: Shape): Tree.AttributeEntry
+local function FormatAttributeEntry(Context: Context, Node: Tree.AttributeEntry, Shape: Shape): Tree.AttributeEntry
 	local Name = Tokens.Format(Context, Node.Name, Shape)
-	const Args = Node.Args
+	local Args = Node.Args
 
 	if not Args then
 		return {Kind = "AttributeEntry", Name = Name}
 	end
 
-	const After = Space.Add(Shape, #Name.Text)
+	local After = Space.Add(Shape, #Name.Text)
 
 	if Args.Kind == "ArgumentList" then
 		return {
@@ -833,9 +833,9 @@ function Helpers.Type(Context: Context, Node: Type, Within: Within, Shape: Shape
 	elseif Node.Kind == "UnionType" or Node.Kind == "IntersectionType" then
 		return FormatComposite(Context, Node, Within, Shape)
 	elseif Node.Kind == "ModuleType" then
-		const Module = Tokens.Format(Context, Node.Module, Shape)
-		const TypeShape = Space.Add(Shape, #Tree.Print(Trivia.Strip(Module)) + 1)
-		const Inner = Node.Type
+		local Module = Tokens.Format(Context, Node.Module, Shape)
+		local TypeShape = Space.Add(Shape, #Tree.Print(Trivia.Strip(Module)) + 1)
+		local Inner = Node.Type
 
 		return {
 			Kind = "ModuleType",
@@ -854,8 +854,8 @@ function Helpers.Type(Context: Context, Node: Type, Within: Within, Shape: Shape
 	elseif Node.Kind == "TableType" then
 		return FormatTable(Context, Node, Shape)
 	elseif Node.Kind == "TypeofType" then
-		const Inner = Space.Add(Shape, 6)
-		const Typeof = Tokens.Format(Context, Node.Typeof, Shape)
+		local Inner = Space.Add(Shape, 6)
+		local Typeof = Tokens.Format(Context, Node.Typeof, Shape)
 
 		-- Comments inside the parentheses are laid out as a call argument's are (StyLua leaves them where they
 		-- fall, so its output moves them again).
@@ -865,20 +865,20 @@ function Helpers.Type(Context: Context, Node: Type, Within: Within, Shape: Shape
 			or Trivia.HasLeadingComments(Node.Inner, "All")
 			or Trivia.HasTrailingComments(Node.Inner, "All")
 		then
-			const Arguments = {
+			local Arguments = {
 				Kind = "ArgumentList",
 				Open = Node.Open,
 				Arguments = {Kind = "List", Items = {Node.Inner}, Separators = {}},
 				Close = Node.Close,
 			} :: Tree.ArgumentList
-			const Call = Rules.CallSuffix(Context, {Kind = "AnonymousCall", Args = Arguments}, Inner, true)
-			const Laid = (Call :: Tree.AnonymousCall).Args :: Tree.ArgumentList
+			local Call = Rules.CallSuffix(Context, {Kind = "AnonymousCall", Args = Arguments}, Inner, true)
+			local Laid = (Call :: Tree.AnonymousCall).Args :: Tree.ArgumentList
 			-- The line break a multiline list ends its last item with is a separator token; here it is trivia.
-			const Separator = Laid.Arguments.Separators[1]
+			local Separator = Laid.Arguments.Separators[1]
 			local Value = Laid.Arguments.Items[1]
 
 			if Separator then
-				const After = table.clone(Separator.Leading)
+				local After = table.clone(Separator.Leading)
 
 				table.insert(After, Style.Whitespace(Separator.Text))
 				table.move(Separator.Trailing, 1, #Separator.Trailing, #After + 1, After)
@@ -914,7 +914,7 @@ end
 
 function Helpers.Hangable(Context: Context, Node: Type, Within: Within, Shape: Shape, HangLevel: number): Type
 	if CanHang(Node) then
-		const SingleLine = Helpers.Type(Context, Node, Plain, Space.WithInfiniteWidth(Shape))
+		local SingleLine = Helpers.Type(Context, Node, Plain, Space.WithInfiniteWidth(Shape))
 
 		if ShouldHang(Node, "Single") or Space.TestOverBudget(Shape, Trivia.StripTrailing(SingleLine)) then
 			return Helpers.Hang(Context, Node, Within, Shape, HangLevel)
@@ -950,14 +950,14 @@ function Rules.TypeCast(Context: Context, Operator: Token, Node: Type, Shape: Sh
 end
 
 function Rules.GenericDeclaration(Context: Context, Node: Tree.GenericDeclaration, Shape: Shape): Tree.GenericDeclaration
-	const SingleParameters = Lists.Format(Context, Node.Parameters, Space.WithInfiniteWidth(Shape), FormatGenericParameter)
-	const Expand = Trivia.HasTrailingComments(Node.Open, "All")
+	local SingleParameters = Lists.Format(Context, Node.Parameters, Space.WithInfiniteWidth(Shape), FormatGenericParameter)
+	local Expand = Trivia.HasTrailingComments(Node.Open, "All")
 		or Trivia.HasLeadingComments(Node.Close, "All")
 		or Trivia.ContainsComments(Node.Parameters)
 		or Space.TestOverBudget(Space.Add(Shape, 2), SingleParameters)
 
 	if Expand then
-		const Open, Parameters, Close =
+		local Open, Parameters, Close =
 			Lists.FormatContainedMultiline(Context, Node.Open, Node.Parameters, Node.Close, FormatGenericParameter, Shape)
 
 		return {Kind = "GenericDeclaration", Open = Open, Parameters = Parameters, Close = Close}
@@ -986,7 +986,7 @@ end
 
 function Rules.TypeDeclaration(Context: Context, Node: Tree.TypeDeclaration, Shape: Shape): Tree.TypeDeclaration
 	if Node.Export then
-		const Export, After = FormatExport(Context, Node.Export, Shape)
+		local Export, After = FormatExport(Context, Node.Export, Shape)
 
 		return FormatTypeDeclaration(Context, Node, Export, After)
 	end
@@ -996,7 +996,7 @@ end
 
 function Rules.TypeFunction(Context: Context, Node: Tree.TypeFunction, Shape: Shape): Tree.TypeFunction
 	if Node.Export then
-		const Export, After = FormatExport(Context, Node.Export, Shape)
+		local Export, After = FormatExport(Context, Node.Export, Shape)
 
 		return FormatTypeFunction(Context, Node, Export, After)
 	end
@@ -1006,8 +1006,8 @@ end
 
 -- `local name: Type = ` before the condition of an `if`, `elseif` or `while`.
 function Rules.ConditionBinding(Context: Context, Node: Tree.ConditionBinding, Shape: Shape): Tree.ConditionBinding
-	const NameShape = Space.Add(Shape, Characters(Node.Keyword.Text) + 1)
-	const TypeShape = Space.Add(NameShape, Characters(Node.Name.Text))
+	local NameShape = Space.Add(Shape, Characters(Node.Keyword.Text) + 1)
+	local TypeShape = Space.Add(NameShape, Characters(Node.Name.Text))
 
 	return {
 		Kind = "ConditionBinding",
@@ -1020,18 +1020,18 @@ end
 
 -- The width in characters of the last line of `local name: Type =`, without comments.
 function Rules.ConditionBindingWidth(Node: Tree.ConditionBinding): number
-	const Annotation = if Node.Type then `: {Tree.Print(Trivia.Strip(Node.Type.Type))}` else ""
-	const Lines = Space.Lines(`{Node.Keyword.Text} {Node.Name.Text}{Annotation} =`)
-	const Last = Lines[#Lines]
+	local Annotation = if Node.Type then `: {Tree.Print(Trivia.Strip(Node.Type.Type))}` else ""
+	local Lines = Space.Lines(`{Node.Keyword.Text} {Node.Name.Text}{Annotation} =`)
+	local Last = Lines[#Lines]
 
 	return if Last then Characters(Last) else 0
 end
 
 -- `@name`, or `@[name, name(arguments)]` on one line.
 function Rules.Attribute(Context: Context, Node: Tree.Attribute, Shape: Shape): Tree.Attribute
-	const At = Tokens.FormatSymbol(Context, Node.At, "@", Shape)
+	local At = Tokens.FormatSymbol(Context, Node.At, "@", Shape)
 
-	if const Name = Node.Name then
+	if local Name = Node.Name then
 		return {Kind = "Attribute", At = At, Name = Tokens.Format(Context, Name, Shape)}
 	end
 

@@ -20,13 +20,13 @@
         separately so providers receive only the option subset they consume.
 ]]
 
-const DocumentRegistry = require("@Documents/Registry")
-const Lexer = require("@Documents/Lexer")
-const ConfigAliases = require("@Project/ConfigAliases")
-const SettingsStore = require("@Settings/Store")
-const SettingsSnapshot = require("@Settings/Snapshot")
-const NamePolicy = require("@Shared/NamePolicy")
-const ScriptContext = require("@Shared/ScriptContext")
+local DocumentRegistry = require("@Documents/Registry")
+local Lexer = require("@Documents/Lexer")
+local ConfigAliases = require("@Project/ConfigAliases")
+local SettingsStore = require("@Settings/Store")
+local SettingsSnapshot = require("@Settings/Snapshot")
+local NamePolicy = require("@Shared/NamePolicy")
+local ScriptContext = require("@Shared/ScriptContext")
 
 type Position = {
 	Line: number,
@@ -129,7 +129,7 @@ export type Result = {
 	ReferenceInlineDeclaration: boolean,
 }
 
-const ProviderBits = {
+local ProviderBits = {
 	Static = 1,
 	Service = 2,
 	Module = 4,
@@ -138,7 +138,7 @@ const ProviderBits = {
 }
 
 -- Explicit routes tie by union; inline routes only replace a strictly shorter match.
-const Routes = {
+local Routes = {
 	{Prefix = "Definition", Bit = ProviderBits.Definition, IsInline = false},
 	{Prefix = "Reference", Bit = ProviderBits.Reference, IsInline = false},
 	{Prefix = "Service", Bit = ProviderBits.Service, IsInline = false},
@@ -148,7 +148,7 @@ const Routes = {
 	{Prefix = "ReferenceInlineDeclaration", Bit = ProviderBits.Reference, IsInline = true},
 }
 
-const BoundaryBytes = {
+local BoundaryBytes = {
 	[9] = true, -- \t
 	[11] = true, -- \v
 	[12] = true, -- \f
@@ -177,21 +177,21 @@ const BoundaryBytes = {
 	[126] = true, -- ~
 }
 
-const SpaceByte = 32
-const TabByte = 9
-const DashByte = 45
-const DotByte = 46
-const ColonByte = 58
-const UnderscoreByte = 95
-const CloseParenthesisByte = 41
-const CloseBracketByte = 93
-const CloseBraceByte = 125
+local SpaceByte = 32
+local TabByte = 9
+local DashByte = 45
+local DotByte = 46
+local ColonByte = 58
+local UnderscoreByte = 95
+local CloseParenthesisByte = 41
+local CloseBracketByte = 93
+local CloseBraceByte = 125
 
-const function IsBoundaryByte(Byte: number?): boolean
+local function IsBoundaryByte(Byte: number?): boolean
 	return Byte == nil or BoundaryBytes[Byte] == true
 end
 
-const function IsMemberReceiverByte(Byte: number?): boolean
+local function IsMemberReceiverByte(Byte: number?): boolean
 	if not Byte then
 		return false
 	end
@@ -205,16 +205,16 @@ const function IsMemberReceiverByte(Byte: number?): boolean
 		or Byte == CloseBraceByte
 end
 
-const function ReadWord(Token: string): string
+local function ReadWord(Token: string): string
 	return string.match(Token, "([%w_]+)$") or ""
 end
 
 -- Whether the text before StartIndex, past spaces and tabs, ends in an expression that `:` or `.` at StartIndex would index.
-const function HasMemberReceiver(Prefix: string, StartIndex: number): boolean
+local function HasMemberReceiver(Prefix: string, StartIndex: number): boolean
 	local Index = StartIndex - 1
 
 	while Index >= 1 do
-		const Byte = string.byte(Prefix, Index)
+		local Byte = string.byte(Prefix, Index)
 
 		if Byte ~= SpaceByte and Byte ~= TabByte then
 			return IsMemberReceiverByte(Byte) and not NamePolicy.IsKeyword(ReadWord(string.sub(Prefix, 1, Index)))
@@ -226,7 +226,7 @@ const function HasMemberReceiver(Prefix: string, StartIndex: number): boolean
 	return false
 end
 
-const function HasTypeParameter(Items: {ResponseItem}?): boolean
+local function HasTypeParameter(Items: {ResponseItem}?): boolean
 	if not Items then
 		return false
 	end
@@ -240,7 +240,7 @@ const function HasTypeParameter(Items: {ResponseItem}?): boolean
 	return false
 end
 
-const function HasTypeSyntax(Prefix: string): boolean
+local function HasTypeSyntax(Prefix: string): boolean
 	return string.find(Prefix, "^%s*type%s+[%a_][%w_]*.-=") ~= nil
 		or string.find(Prefix, "^%s*export%s+type%s+[%a_][%w_]*.-=") ~= nil
 		or string.find(Prefix, "::", 1, true) ~= nil
@@ -251,13 +251,13 @@ const function HasTypeSyntax(Prefix: string): boolean
 end
 
 -- Whether a cursor after Text on Line is in code; Structure-less caches assume the line starts in code.
-const function IsCodeAfter(Cache: DocumentRegistry.Cache, Line: number, Text: string): boolean
+local function IsCodeAfter(Cache: DocumentRegistry.Cache, Line: number, Text: string): boolean
 	return if Cache.Structure then Cache.Structure:IsCodeAt(Line, Text) else Lexer.IsCodeAfter(Text)
 end
 
 -- Whether the word ending Prefix is indexed by a `.` or `:` before it, across whitespace and blank lines.
 -- The `..` operator is no index, and a type context reads `:` as an annotation.
-const function HasUnsafeIndexing(
+local function HasUnsafeIndexing(
 	Cache: DocumentRegistry.Cache,
 	Line: number,
 	Prefix: string,
@@ -278,7 +278,7 @@ const function HasUnsafeIndexing(
 		return false
 	end
 
-	const Byte = string.byte(Text, LastIndex)
+	local Byte = string.byte(Text, LastIndex)
 
 	if Byte == ColonByte then
 		return not IsTypeContext
@@ -288,22 +288,22 @@ const function HasUnsafeIndexing(
 end
 
 -- Prefix is the line text before the replaced token.
-const function IsGeneratedDeclaration(Prefix: string): boolean
+local function IsGeneratedDeclaration(Prefix: string): boolean
 	return not string.find(Prefix, "=", 1, true)
 		and (string.find(Prefix, "^%s*local%f[^%w_]") ~= nil or string.find(Prefix, "^%s*const%f[^%w_]") ~= nil)
 end
 
 -- Returns the text from the last occurrence of PrefixValue inside the whitespace-free token ending at the cursor.
-const function FindPrefixedToken(Prefix: string, PrefixValue: string): string?
+local function FindPrefixedToken(Prefix: string, PrefixValue: string): string?
 	if PrefixValue == "" then
 		return nil
 	end
 
-	const PrefixValueLength = #PrefixValue
+	local PrefixValueLength = #PrefixValue
 	local TokenStart = #Prefix
 
 	while TokenStart >= 1 do
-		const Byte = string.byte(Prefix, TokenStart)
+		local Byte = string.byte(Prefix, TokenStart)
 
 		if Byte == SpaceByte or (Byte >= 9 and Byte <= 13) then
 			break
@@ -314,7 +314,7 @@ const function FindPrefixedToken(Prefix: string, PrefixValue: string): string?
 
 	TokenStart += 1
 
-	const FirstPrefixByte = string.byte(PrefixValue, 1)
+	local FirstPrefixByte = string.byte(PrefixValue, 1)
 
 	for StartIndex = #Prefix - PrefixValueLength + 1, TokenStart, -1 do
 		if string.byte(Prefix, StartIndex) ~= FirstPrefixByte
@@ -323,8 +323,8 @@ const function FindPrefixedToken(Prefix: string, PrefixValue: string): string?
 			continue
 		end
 
-		const PreviousByte = if StartIndex > 1 then string.byte(Prefix, StartIndex - 1) else nil
-		const FollowsConcatenation = PreviousByte == DotByte and StartIndex > 2 and string.byte(Prefix, StartIndex - 2) == DotByte
+		local PreviousByte = if StartIndex > 1 then string.byte(Prefix, StartIndex - 1) else nil
+		local FollowsConcatenation = PreviousByte == DotByte and StartIndex > 2 and string.byte(Prefix, StartIndex - 2) == DotByte
 
 		if (IsBoundaryByte(PreviousByte) or FollowsConcatenation)
 			and not ((FirstPrefixByte == ColonByte or FirstPrefixByte == DotByte) and HasMemberReceiver(Prefix, StartIndex))
@@ -337,20 +337,20 @@ const function FindPrefixedToken(Prefix: string, PrefixValue: string): string?
 end
 
 -- Returns the winning provider mask, its token and prefix length, and the winning prefix.
-const function ReadRoute(Prefixes: Prefixes, Prefix: string): (number, string?, number, string?)
+local function ReadRoute(Prefixes: Prefixes, Prefix: string): (number, string?, number, string?)
 	local Mask = 0
 	local Token: string? = nil
 	local Length = 0
 	local Winner: string? = nil
 
 	for _, Route in Routes do
-		const Value = Prefixes[Route.Prefix]
+		local Value = Prefixes[Route.Prefix]
 
 		if not Value or #Value < Length then
 			continue
 		end
 
-		const Candidate = FindPrefixedToken(Prefix, Value)
+		local Candidate = FindPrefixedToken(Prefix, Value)
 
 		if not Candidate then
 			continue
@@ -368,7 +368,7 @@ const function ReadRoute(Prefixes: Prefixes, Prefix: string): (number, string?, 
 	return Mask, Token, Length, Winner
 end
 
-const function ReadDefaultProviders(Options: Options, IsTypeContext: boolean): number
+local function ReadDefaultProviders(Options: Options, IsTypeContext: boolean): number
 	if IsTypeContext then
 		return if Options.ModuleEnabled and Options.ModuleTypeAutocomplete then ProviderBits.Module else 0
 	end
@@ -394,7 +394,7 @@ const function ReadDefaultProviders(Options: Options, IsTypeContext: boolean): n
 	return Mask
 end
 
-const function BuildResult(
+local function BuildResult(
 	Request: Request,
 	Options: ProviderOptions,
 	SourceOptions: SourceOptions,
@@ -426,7 +426,7 @@ const function BuildResult(
 end
 
 -- Token is a directive, a nolint argument list, or an attribute that starts the line.
-const function BuildStaticResult(
+local function BuildStaticResult(
 	Token: string,
 	Request: Request,
 	Options: ProviderOptions,
@@ -440,7 +440,7 @@ const function BuildStaticResult(
 		Kind = "Directive"
 		SearchText = string.sub(Token, 4)
 
-		if const LintArguments = string.match(Token, "^%-%-!nolint[ \t]+(.*)") then
+		if local LintArguments = string.match(Token, "^%-%-!nolint[ \t]+(.*)") then
 			Kind = "Lint"
 			SearchText = LintArguments
 		elseif Token == "--!nolint" then
@@ -449,7 +449,7 @@ const function BuildStaticResult(
 		end
 	end
 
-	const Result = BuildResult(
+	local Result = BuildResult(
 		Request,
 		Options,
 		SourceOptions,
@@ -466,8 +466,8 @@ const function BuildStaticResult(
 	return Result
 end
 
-const function BuildSourceOptions(Settings: SettingsStore.Store, ScriptKind: ScriptContext.Kind): SourceOptions
-	const IsClient = ScriptKind == "Client"
+local function BuildSourceOptions(Settings: SettingsStore.Store, ScriptKind: ScriptContext.Kind): SourceOptions
+	local IsClient = ScriptKind == "Client"
 
 	return {
 		RequireMode = SettingsSnapshot.GetString(Settings, if IsClient then "ClientRequires" else "ServerRequires", "Dynamic"),
@@ -487,7 +487,7 @@ const function BuildSourceOptions(Settings: SettingsStore.Store, ScriptKind: Scr
 	}
 end
 
-const function BuildOptions(Settings: SettingsStore.Store): Options
+local function BuildOptions(Settings: SettingsStore.Store): Options
 	return {
 		Prefixes = {
 			Service = SettingsSnapshot.GetOptionalString(Settings, "ServicePrefix"),
@@ -513,7 +513,7 @@ const function BuildOptions(Settings: SettingsStore.Store): Options
 	}
 end
 
-const function Build(
+local function Build(
 	Settings: SettingsStore.Store,
 	Cache: DocumentRegistry.Cache,
 	Request: Request,
@@ -523,14 +523,14 @@ const function Build(
 		return nil
 	end
 
-	const Cursor = Request.Position
-	const Prefix = string.sub(Request.LineText, 1, Cursor.Character - 1)
-	const Options = ProvidedOptions or BuildOptions(Settings)
-	const SourceOptions = if ScriptContext.Read(Cache.Script) == "Client"
+	local Cursor = Request.Position
+	local Prefix = string.sub(Request.LineText, 1, Cursor.Character - 1)
+	local Options = ProvidedOptions or BuildOptions(Settings)
+	local SourceOptions = if ScriptContext.Read(Cache.Script) == "Client"
 		then Options.SourceOptions.Client
 		else Options.SourceOptions.Server
-	const IsTypeContext = HasTypeSyntax(Prefix) and HasTypeParameter(Request.ResponseItems)
-	const StaticStart = string.match(Prefix, "^%s*()@") or string.match(Prefix, "^%s*()%-%-!")
+	local IsTypeContext = HasTypeSyntax(Prefix) and HasTypeParameter(Request.ResponseItems)
+	local StaticStart = string.match(Prefix, "^%s*()@") or string.match(Prefix, "^%s*()%-%-!")
 
 	-- A static token starts the line in code; it is a comment itself when it is a directive.
 	if not IsCodeAfter(Cache, Cursor.Line, if StaticStart then string.sub(Prefix, 1, StaticStart - 1) else Prefix) then
@@ -539,17 +539,17 @@ const function Build(
 		return BuildStaticResult(string.sub(Prefix, StaticStart), Request, Options, SourceOptions, IsTypeContext)
 	end
 
-	const RouteMask, Token, TokenPrefixLength, RoutePrefix = ReadRoute(Options.Prefixes, Prefix)
-	const IsExplicit = Token ~= nil
-	const ProviderMask = if IsExplicit then RouteMask else ReadDefaultProviders(Options, IsTypeContext)
+	local RouteMask, Token, TokenPrefixLength, RoutePrefix = ReadRoute(Options.Prefixes, Prefix)
+	local IsExplicit = Token ~= nil
+	local ProviderMask = if IsExplicit then RouteMask else ReadDefaultProviders(Options, IsTypeContext)
 
 	if ProviderMask == 0 then
 		return nil
 	end
 
-	const Word = ReadWord(Prefix)
-	const ReplaceLength = if Token then #Token else #Word
-	const Result = BuildResult(
+	local Word = ReadWord(Prefix)
+	local ReplaceLength = if Token then #Token else #Word
+	local Result = BuildResult(
 		Request,
 		Options,
 		SourceOptions,
@@ -574,7 +574,7 @@ const function Build(
 	return Result
 end
 
-const function HasProvider(Mask: number, Kind: ProviderKind): boolean
+local function HasProvider(Mask: number, Kind: ProviderKind): boolean
 	return bit32.btest(Mask, ProviderBits[Kind])
 end
 

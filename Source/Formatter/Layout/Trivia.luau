@@ -21,9 +21,9 @@
         Comment searches take "Single", "Multiline" or "All".
 ]]
 
-const Style = require("./Style")
-const Space = require("./Space")
-const Tree = require("@Formatter/Syntax/Tree")
+local Style = require("./Style")
+local Space = require("./Space")
+local Tree = require("@Formatter/Syntax/Tree")
 
 type Context = Style.Context
 type Shape = Space.Shape
@@ -35,17 +35,17 @@ export type Search = "Single" | "Multiline" | "All"
 type Map = (Token) -> Token
 
 -- Kinds whose leading trivia sits after their attributes.
-const AttributedKinds = {
+local AttributedKinds = {
 	Function = "Function",
 	LocalFunction = "Keyword",
 	FunctionDeclaration = "Function",
 }
 
 -- The fields of a node kind searched for an edge token, in order from that edge.
-const function EdgeFields(Kind: string, Last: boolean): {string}
-	const Fields = Tree.Fields[Kind]
+local function EdgeFields(Kind: string, Last: boolean): {string}
+	local Fields = Tree.Fields[Kind]
 
-	const Start = AttributedKinds[Kind]
+	local Start = AttributedKinds[Kind]
 
 	if Last or not Start then
 		return Fields
@@ -54,17 +54,17 @@ const function EdgeFields(Kind: string, Last: boolean): {string}
 	return {Start, table.unpack(Fields, (table.find(Fields, Start) :: number) + 1)}
 end
 
-const EdgeCache: {[string]: {string}} = {}
+local EdgeCache: {[string]: {string}} = {}
 
-const function CachedEdgeFields(Kind: string, Last: boolean): {string}
-	const Key = if Last then `{Kind}>` else Kind
+local function CachedEdgeFields(Kind: string, Last: boolean): {string}
+	local Key = if Last then `{Kind}>` else Kind
 	local Fields = EdgeCache[Key]
 
 	if not Fields then
 		Fields = EdgeFields(Kind, Last)
 
 		if Last then
-			const Reversed: {string} = {}
+			local Reversed: {string} = {}
 
 			for Index = #Fields, 1, -1 do
 				table.insert(Reversed, Fields[Index])
@@ -80,24 +80,24 @@ const function CachedEdgeFields(Kind: string, Last: boolean): {string}
 end
 
 -- The token at an edge of Value: first (Last false) or last, by the rules above.
-const function EdgeToken(Value: unknown, Last: boolean): Token?
+local function EdgeToken(Value: unknown, Last: boolean): Token?
 	if type(Value) ~= "table" then
 		return nil
 	end
 
-	const Data = Value :: {[string]: unknown}
+	local Data = Value :: {[string]: unknown}
 
 	if Data.Leading ~= nil then
 		return Value :: Token
 	end
 
-	const Kind = Data.Kind :: string?
+	local Kind = Data.Kind :: string?
 
 	if Kind == nil then
-		const Items = Value :: {unknown}
+		local Items = Value :: {unknown}
 
 		for Position = if Last then #Items else 1, if Last then 1 else #Items, if Last then -1 else 1 do
-			const Found = EdgeToken(Items[Position], Last)
+			local Found = EdgeToken(Items[Position], Last)
 
 			if Found then
 				return Found
@@ -106,7 +106,7 @@ const function EdgeToken(Value: unknown, Last: boolean): Token?
 
 		return nil
 	elseif Kind == "List" then
-		const List = Value :: Tree.List<unknown>
+		local List = Value :: Tree.List<unknown>
 
 		if Last then
 			return EdgeToken(List.Items[#List.Items], true)
@@ -118,7 +118,7 @@ const function EdgeToken(Value: unknown, Last: boolean): Token?
 	end
 
 	for _, Field in CachedEdgeFields(Kind, Last) do
-		const Found = EdgeToken(Data[Field], Last)
+		local Found = EdgeToken(Data[Field], Last)
 
 		if Found then
 			return Found
@@ -129,27 +129,27 @@ const function EdgeToken(Value: unknown, Last: boolean): Token?
 end
 
 -- A copy of Value with its edge token replaced by Map(token), and whether Value had one.
-const function MapEdge(Value: unknown, Last: boolean, Map: Map): (unknown, boolean)
+local function MapEdge(Value: unknown, Last: boolean, Map: Map): (unknown, boolean)
 	if type(Value) ~= "table" then
 		return Value, false
 	end
 
-	const Data = Value :: {[string]: unknown}
+	local Data = Value :: {[string]: unknown}
 
 	if Data.Leading ~= nil then
 		return Map(Value :: Token), true
 	end
 
-	const Kind = Data.Kind :: string?
+	local Kind = Data.Kind :: string?
 
 	if Kind == nil then
-		const Items = Value :: {unknown}
+		local Items = Value :: {unknown}
 
 		for Position = if Last then #Items else 1, if Last then 1 else #Items, if Last then -1 else 1 do
-			const Mapped, Found = MapEdge(Items[Position], Last, Map)
+			local Mapped, Found = MapEdge(Items[Position], Last, Map)
 
 			if Found then
-				const Copy = table.clone(Items)
+				local Copy = table.clone(Items)
 
 				Copy[Position] = Mapped
 
@@ -159,30 +159,30 @@ const function MapEdge(Value: unknown, Last: boolean, Map: Map): (unknown, boole
 
 		return Value, false
 	elseif Kind == "List" then
-		const List = Value :: Tree.List<unknown>
-		const Position = if Last then #List.Items else 1
+		local List = Value :: Tree.List<unknown>
+		local Position = if Last then #List.Items else 1
 
 		if Position == 0 then
 			return Value, false
 		end
 
-		const Mapped, Found = MapEdge(List.Items[Position], Last, Map)
+		local Mapped, Found = MapEdge(List.Items[Position], Last, Map)
 
 		if not Found then
 			return Value, false
 		end
 
-		const Items = table.clone(List.Items)
+		local Items = table.clone(List.Items)
 
 		Items[Position] = Mapped
 
 		return {Kind = "List", Items = Items, Separators = List.Separators} :: Tree.List<unknown>, true
 	elseif Kind ~= "Block" then
 		for _, Field in CachedEdgeFields(Kind, Last) do
-			const Mapped, Found = MapEdge(Data[Field], Last, Map)
+			local Mapped, Found = MapEdge(Data[Field], Last, Map)
 
 			if Found then
-				const Copy = table.clone(Data)
+				local Copy = table.clone(Data)
 
 				Copy[Field] = Mapped
 
@@ -193,8 +193,8 @@ const function MapEdge(Value: unknown, Last: boolean, Map: Map): (unknown, boole
 		return Value, false
 	end
 
-	const Block = Value :: Tree.Block
-	const Copy = table.clone(Block)
+	local Block = Value :: Tree.Block
+	local Copy = table.clone(Block)
 
 	if Last then
 		if Copy.LastSemicolon then
@@ -207,13 +207,13 @@ const function MapEdge(Value: unknown, Last: boolean, Map: Map): (unknown, boole
 			return Copy, true
 		end
 
-		const Count = #Copy.Statements
+		local Count = #Copy.Statements
 
 		if Count == 0 then
 			return Block, false
 		end
 
-		const Semicolon = Copy.Semicolons[Count]
+		local Semicolon = Copy.Semicolons[Count]
 
 		if Semicolon then
 			Copy.Semicolons = table.clone(Copy.Semicolons)
@@ -242,8 +242,8 @@ end
 
 -- Updating
 
-const function WithTokenTrivia(Token: Token, Leading: {Trivia}?, Trailing: {Trivia}?): Token
-	const Copy = table.clone(Token)
+local function WithTokenTrivia(Token: Token, Leading: {Trivia}?, Trailing: {Trivia}?): Token
+	local Copy = table.clone(Token)
 
 	if Leading then
 		Copy.Leading = Leading
@@ -256,8 +256,8 @@ const function WithTokenTrivia(Token: Token, Leading: {Trivia}?, Trailing: {Triv
 	return Copy
 end
 
-const function Concat(First: {Trivia}, Second: {Trivia}): {Trivia}
-	const Result = table.clone(First)
+local function Concat(First: {Trivia}, Second: {Trivia}): {Trivia}
+	local Result = table.clone(First)
 
 	table.move(Second, 1, #Second, #Result + 1, Result)
 
@@ -265,66 +265,66 @@ const function Concat(First: {Trivia}, Second: {Trivia}): {Trivia}
 end
 
 -- Node with the leading trivia of its first token replaced by Trivia.
-const function WithLeading<T>(Node: T, Trivia: {Trivia}): T
+local function WithLeading<T>(Node: T, Trivia: {Trivia}): T
 	return (MapEdge(Node, false, function(Token: Token): Token
 		return WithTokenTrivia(Token, Trivia, nil)
 	end)) :: T
 end
 
 -- Node with the trailing trivia of its last token replaced by Trivia.
-const function WithTrailing<T>(Node: T, Trivia: {Trivia}): T
+local function WithTrailing<T>(Node: T, Trivia: {Trivia}): T
 	return (MapEdge(Node, true, function(Token: Token): Token
 		return WithTokenTrivia(Token, nil, Trivia)
 	end)) :: T
 end
 
 -- Node with Trivia added after the leading trivia of its first token.
-const function AppendLeading<T>(Node: T, Trivia: {Trivia}): T
+local function AppendLeading<T>(Node: T, Trivia: {Trivia}): T
 	return (MapEdge(Node, false, function(Token: Token): Token
 		return WithTokenTrivia(Token, Concat(Token.Leading, Trivia), nil)
 	end)) :: T
 end
 
 -- Node with Trivia added after the trailing trivia of its last token.
-const function AppendTrailing<T>(Node: T, Trivia: {Trivia}): T
+local function AppendTrailing<T>(Node: T, Trivia: {Trivia}): T
 	return (MapEdge(Node, true, function(Token: Token): Token
 		return WithTokenTrivia(Token, nil, Concat(Token.Trailing, Trivia))
 	end)) :: T
 end
 
-const function Strip<T>(Node: T): T
+local function Strip<T>(Node: T): T
 	return WithTrailing(WithLeading(Node, {}), {})
 end
 
-const function StripLeading<T>(Node: T): T
+local function StripLeading<T>(Node: T): T
 	return WithLeading(Node, {})
 end
 
-const function StripTrailing<T>(Node: T): T
+local function StripTrailing<T>(Node: T): T
 	return WithTrailing(Node, {})
 end
 
 -- Reading
 
 -- The leading trivia of Node's first token; the list is the token's own and must not be changed.
-const function Leading(Node: unknown): {Trivia}
-	const Token = EdgeToken(Node, false)
+local function Leading(Node: unknown): {Trivia}
+	local Token = EdgeToken(Node, false)
 
 	return if Token then Token.Leading else {}
 end
 
 -- The trailing trivia of Node's last token; the list is the token's own and must not be changed.
-const function Trailing(Node: unknown): {Trivia}
-	const Token = EdgeToken(Node, true)
+local function Trailing(Node: unknown): {Trivia}
+	local Token = EdgeToken(Node, true)
 
 	return if Token then Token.Trailing else {}
 end
 
-const function IsComment(Trivia: Trivia): boolean
+local function IsComment(Trivia: Trivia): boolean
 	return Trivia.Kind == "Comment" or Trivia.Kind == "BlockComment"
 end
 
-const function Matches(Trivia: Trivia, Search: Search): boolean
+local function Matches(Trivia: Trivia, Search: Search): boolean
 	if Search == "Single" then
 		return Trivia.Kind == "Comment"
 	elseif Search == "Multiline" then
@@ -334,16 +334,16 @@ const function Matches(Trivia: Trivia, Search: Search): boolean
 	return IsComment(Trivia)
 end
 
-const function IsWhitespace(Trivia: Trivia): boolean
+local function IsWhitespace(Trivia: Trivia): boolean
 	return Trivia.Kind == "Whitespace"
 end
 
 -- Whether Trivia is whitespace holding a new line.
-const function IsNewLine(Trivia: Trivia): boolean
+local function IsNewLine(Trivia: Trivia): boolean
 	return Trivia.Kind == "Whitespace" and string.find(Trivia.Text, "\n", 1, true) ~= nil
 end
 
-const function ContainsNewLine(List: {Trivia}): boolean
+local function ContainsNewLine(List: {Trivia}): boolean
 	for _, Item in List do
 		if IsNewLine(Item) then
 			return true
@@ -353,7 +353,7 @@ const function ContainsNewLine(List: {Trivia}): boolean
 	return false
 end
 
-const function ContainsMatch(List: {Trivia}, Search: Search): boolean
+local function ContainsMatch(List: {Trivia}, Search: Search): boolean
 	for _, Item in List do
 		if Matches(Item, Search) then
 			return true
@@ -364,8 +364,8 @@ const function ContainsMatch(List: {Trivia}, Search: Search): boolean
 end
 
 -- The comments of List, a single-line comment without a `\r` at its end.
-const function Comments(List: {Trivia}, Search: Search?): {Trivia}
-	const Result: {Trivia} = {}
+local function Comments(List: {Trivia}, Search: Search?): {Trivia}
+	local Result: {Trivia} = {}
 
 	for _, Item in List do
 		if Matches(Item, Search or "All") then
@@ -381,8 +381,8 @@ const function Comments(List: {Trivia}, Search: Search?): {Trivia}
 end
 
 -- The comments of List, each preceded by a space.
-const function SpacePrefixedComments(List: {Trivia}, Search: Search?): {Trivia}
-	const Result: {Trivia} = {}
+local function SpacePrefixedComments(List: {Trivia}, Search: Search?): {Trivia}
+	local Result: {Trivia} = {}
 
 	for _, Comment in Comments(List, Search) do
 		table.insert(Result, Style.Spaces(1))
@@ -392,47 +392,47 @@ const function SpacePrefixedComments(List: {Trivia}, Search: Search?): {Trivia}
 	return Result
 end
 
-const function HasLeadingComments(Node: unknown, Search: Search): boolean
+local function HasLeadingComments(Node: unknown, Search: Search): boolean
 	return ContainsMatch(Leading(Node), Search)
 end
 
-const function HasTrailingComments(Node: unknown, Search: Search): boolean
+local function HasTrailingComments(Node: unknown, Search: Search): boolean
 	return ContainsMatch(Trailing(Node), Search)
 end
 
-const function LeadingComments(Node: unknown): {Trivia}
+local function LeadingComments(Node: unknown): {Trivia}
 	return Comments(Leading(Node))
 end
 
 -- The trailing comments of Node matching Search (all by default), each preceded by a space.
-const function TrailingComments(Node: unknown, Search: Search?): {Trivia}
+local function TrailingComments(Node: unknown, Search: Search?): {Trivia}
 	return SpacePrefixedComments(Trailing(Node), Search)
 end
 
 -- Node without its leading trivia, and the comments in that trivia.
-const function TakeLeadingComments<T>(Node: T): (T, {Trivia})
+local function TakeLeadingComments<T>(Node: T): (T, {Trivia})
 	return WithLeading(Node, {}), LeadingComments(Node)
 end
 
 -- Node without its trailing trivia, and that trivia.
-const function TakeTrailingTrivia<T>(Node: T): (T, {Trivia})
+local function TakeTrailingTrivia<T>(Node: T): (T, {Trivia})
 	return WithTrailing(Node, {}), Trailing(Node)
 end
 
 -- Node without its trailing trivia, and the comments in that trivia, each preceded by a space.
-const function TakeTrailingComments<T>(Node: T): (T, {Trivia})
+local function TakeTrailingComments<T>(Node: T): (T, {Trivia})
 	return WithTrailing(Node, {}), TrailingComments(Node)
 end
 
-const function TokenContainsComments(Token: Token, Search: Search?): boolean
-	const Wanted = Search or "All"
+local function TokenContainsComments(Token: Token, Search: Search?): boolean
+	local Wanted = Search or "All"
 
 	return ContainsMatch(Token.Leading, Wanted) or ContainsMatch(Token.Trailing, Wanted)
 end
 
 -- Whether any token of Node has a comment matching Search (all by default) around it.
-const function ContainsComments(Node: unknown, Search: Search?): boolean
-	const Wanted = Search or "All"
+local function ContainsComments(Node: unknown, Search: Search?): boolean
+	local Wanted = Search or "All"
 
 	return Tree.Walk(Node, function(Token: Token): boolean?
 		return TokenContainsComments(Token, Wanted)
@@ -440,21 +440,21 @@ const function ContainsComments(Node: unknown, Search: Search?): boolean
 end
 
 -- Whether Value (a node or text) prints on more than one line.
-const function SpansMultipleLines(Value: unknown): boolean
+local function SpansMultipleLines(Value: unknown): boolean
 	return #Space.Lines(if type(Value) == "string" then Value else Tree.Print(Value)) > 1
 end
 
 -- Whether Node has comments inside it that would end up between its parts: StyLua's HasInlineComments, which
 -- only expressions answer.
-const function HasInlineComments(Node: unknown): boolean
+local function HasInlineComments(Node: unknown): boolean
 	if type(Node) ~= "table" then
 		return false
 	end
 
-	const Kind = (Node :: {[string]: unknown}).Kind
+	local Kind = (Node :: {[string]: unknown}).Kind
 
 	if Kind == "Binary" then
-		const Binary = Node :: Tree.Binary
+		local Binary = Node :: Tree.Binary
 
 		return TokenContainsComments(Binary.Operator, "Single")
 			or HasTrailingComments(Binary.Left, "Single")
@@ -462,11 +462,11 @@ const function HasInlineComments(Node: unknown): boolean
 			or HasInlineComments(Binary.Left)
 			or HasInlineComments(Binary.Right)
 	elseif Kind == "Unary" then
-		const Unary = Node :: Tree.Unary
+		local Unary = Node :: Tree.Unary
 
 		return TokenContainsComments(Unary.Operator) or HasInlineComments(Unary.Operand)
 	elseif Kind == "Parentheses" then
-		const Parentheses = Node :: Tree.Parentheses
+		local Parentheses = Node :: Tree.Parentheses
 
 		return ContainsMatch(Parentheses.Open.Trailing, "All")
 			or ContainsMatch(Parentheses.Close.Leading, "All")
@@ -479,13 +479,13 @@ const function HasInlineComments(Node: unknown): boolean
 end
 
 -- Whether a list should be laid out one item per line because of comments between its items.
-const function ListHasInlineComments(List: Tree.List<unknown>, IncludeLeading: boolean): boolean
+local function ListHasInlineComments(List: Tree.List<unknown>, IncludeLeading: boolean): boolean
 	for Position, Item in List.Items do
 		if Position < #List.Items and #TrailingComments(Item) > 0 then
 			return true
 		end
 
-		const Separator = List.Separators[Position]
+		local Separator = List.Separators[Position]
 
 		if
 			(Separator and TokenContainsComments(Separator))
@@ -500,8 +500,8 @@ const function ListHasInlineComments(List: Tree.List<unknown>, IncludeLeading: b
 end
 
 -- Node moved onto a new line indented for Shape, keeping the comments that led it, each on its own line.
-const function PrependNewLineIndent<T>(Context: Context, Node: T, Shape: Shape): T
-	const Result: {Trivia} = {}
+local function PrependNewLineIndent<T>(Context: Context, Node: T, Shape: Shape): T
+	local Result: {Trivia} = {}
 
 	for _, Item in Leading(Node) do
 		if IsComment(Item) then

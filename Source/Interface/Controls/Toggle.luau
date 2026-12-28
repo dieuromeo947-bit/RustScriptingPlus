@@ -12,15 +12,15 @@
         overshoot (Bounce, Back), all through style transitions on the "On" tag.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Style = require("@Interface/Style")
 
 export type Toggle = {
 	Instance: TextButton,
 	Set: (Value: boolean) -> (),
 }
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Toggle",
 		Properties = {Size = UDim2.fromOffset(28, 16), BackgroundTransparency = 0, BackgroundColor3 = "$Off", Text = ""},
@@ -54,11 +54,11 @@ const Rules = {
 } :: {Style.Rule}
 
 -- A switch showing Value; clicking flips it and reports the new value.
-const function Create(Value: boolean, OnChange: (Value: boolean) -> ()): Toggle
-	const Button = Builder.Create(Instance.new("TextButton"), "Toggle", {Builder.Create(Instance.new("Frame"), "Knob")})
+local function Create(Value: boolean, OnChange: (Value: boolean) -> ()): Toggle
+	local Button = Builder.Create(Instance.new("TextButton"), "Toggle", {Builder.Create(Instance.new("Frame"), "Knob")})
 	local Current = Value
 
-	const function Set(Next: boolean)
+	local function Set(Next: boolean)
 		Current = Next
 		Builder.SetTag(Button, "On", Next)
 	end

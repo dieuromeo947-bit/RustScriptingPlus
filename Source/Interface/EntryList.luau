@@ -17,12 +17,12 @@
         SaveLater coalesces saves while typing; Save, and Flush when the page closes, write any pending change at once.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Collapse = require("@Interface/Controls/Collapse")
-const Empty = require("@Interface/Controls/Empty")
-const Motion = require("@Interface/Motion")
-const Page = require("@Interface/Page")
-const Scroll = require("@Interface/Controls/Scroll")
+local Builder = require("@Interface/Builder")
+local Collapse = require("@Interface/Controls/Collapse")
+local Empty = require("@Interface/Controls/Empty")
+local Motion = require("@Interface/Motion")
+local Page = require("@Interface/Page")
+local Scroll = require("@Interface/Controls/Scroll")
 
 export type Options = {
 	Host: GuiObject,
@@ -50,18 +50,18 @@ export type EntryList = {
 	Flush: () -> (),
 }
 
-const SaveDelay = 0.5
+local SaveDelay = 0.5
 
-const function Create(Options: Options): EntryList
-	const Context = Options.Context
-	const Stack = Builder.Create(Instance.new("Frame"), "Stack")
-	const Nothing = Empty.Create(Options.NoItems, Options.Icon)
-	const Scrolling = Scroll.Create({Stack, Nothing.Instance})
-	const Area = Scrolling.Area
+local function Create(Options: Options): EntryList
+	local Context = Options.Context
+	local Stack = Builder.Create(Instance.new("Frame"), "Stack")
+	local Nothing = Empty.Create(Options.NoItems, Options.Icon)
+	local Scrolling = Scroll.Create({Stack, Nothing.Instance})
+	local Area = Scrolling.Area
 	local SaveStamp = 0
 	local SavePending = false
 
-	const function Summarize(Shown: number, Total: number, Used: number, Query: string)
+	local function Summarize(Shown: number, Total: number, Used: number, Query: string)
 		Nothing.Instance.Visible = Shown == 0
 		Nothing.Label.Text = if Query == "" then Options.NoItems else Empty.NoMatch
 		Context.SetCount(`{Shown}/{Total}`)
@@ -69,7 +69,7 @@ const function Create(Options: Options): EntryList
 		Context.RefreshBadges()
 	end
 
-	const function Enter(Wrapper: Collapse.Collapse, Target: GuiObject, Input: TextBox?)
+	local function Enter(Wrapper: Collapse.Collapse, Target: GuiObject, Input: TextBox?)
 		task.defer(function()
 			Wrapper.SetOpen(true)
 			Scroll.Reveal(Area, Target)
@@ -82,12 +82,12 @@ const function Create(Options: Options): EntryList
 		end)
 	end
 
-	const function Save()
+	local function Save()
 		SavePending = false
 		Options.Save()
 	end
 
-	const function Delete<T>(Items: {T}, Item: T, Wrapper: Collapse.Collapse, Gone: (() -> ())?)
+	local function Delete<T>(Items: {T}, Item: T, Wrapper: Collapse.Collapse, Gone: (() -> ())?)
 		table.remove(Items, table.find(Items, Item) :: number)
 		Save()
 		Wrapper.SetOpen(false)
@@ -100,11 +100,11 @@ const function Create(Options: Options): EntryList
 		end)
 	end
 
-	const function SaveLater()
+	local function SaveLater()
 		SaveStamp += 1
 		SavePending = true
 
-		const Stamp = SaveStamp
+		local Stamp = SaveStamp
 
 		task.delay(SaveDelay, function()
 			if SavePending and Stamp == SaveStamp then
@@ -113,7 +113,7 @@ const function Create(Options: Options): EntryList
 		end)
 	end
 
-	const function Flush()
+	local function Flush()
 		if SavePending then
 			Save()
 		end

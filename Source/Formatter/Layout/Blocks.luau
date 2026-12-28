@@ -17,13 +17,13 @@
         its `;` as a `local` does and a compound assignment as an assignment does (StyLua drops both).
 ]]
 
-const Lists = require("./Lists")
-const Rules = require("./Rules")
-const Space = require("./Space")
-const Style = require("./Style")
-const Tokens = require("./Tokens")
-const Tree = require("@Formatter/Syntax/Tree")
-const Trivia = require("./Trivia")
+local Lists = require("./Lists")
+local Rules = require("./Rules")
+local Space = require("./Space")
+local Style = require("./Style")
+local Tokens = require("./Tokens")
+local Tree = require("@Formatter/Syntax/Tree")
+local Trivia = require("./Trivia")
 
 type Context = Style.Context
 type Shape = Space.Shape
@@ -31,17 +31,17 @@ type Token = Tree.Token
 type Expression = Tree.Expression
 type List<T> = Tree.List<T>
 
-const function FormatReturn(Context: Context, Node: Tree.Return, Shape: Shape): Tree.Return
-	const Values = Node.Values
+local function FormatReturn(Context: Context, Node: Tree.Return, Shape: Shape): Tree.Return
+	local Values = Node.Values
 
 	if #Values.Items == 0 then
 		return {Kind = "Return", Return = Tokens.FormatSymbol(Context, Node.Return, "return", Shape), Values = Values}
 	end
 
 	-- 7 = "return "
-	const ValuesShape = Space.Add(Shape, 7)
-	const TokenHasComments = Trivia.HasTrailingComments(Node.Return, "Single")
-	const ContainsComments = TokenHasComments or Trivia.ListHasInlineComments(Values :: List<unknown>, true)
+	local ValuesShape = Space.Add(Shape, 7)
+	local TokenHasComments = Trivia.HasTrailingComments(Node.Return, "Single")
+	local ContainsComments = TokenHasComments or Trivia.ListHasInlineComments(Values :: List<unknown>, true)
 	local FunctionsOrTables = true
 
 	for _, Value in Values.Items do
@@ -61,15 +61,15 @@ const function FormatReturn(Context: Context, Node: Tree.Return, Shape: Shape): 
 		if FunctionsOrTables then
 			SingleLine = Lists.Format(Context, Values, ValuesShape, Rules.Expression)
 		else
-			const Measured = Lists.Format(Context, Values, Space.WithInfiniteWidth(ValuesShape), Rules.Expression)
+			local Measured = Lists.Format(Context, Values, Space.WithInfiniteWidth(ValuesShape), Rules.Expression)
 
 			SingleLine = Measured
 			Multiline = Space.OverBudget(Space.Add(ValuesShape, #Tree.Print(Trivia.StripTrailing(Measured))))
 		end
 	end
 
-	const CommentBeforeValues = TokenHasComments or Trivia.HasLeadingComments(Values.Items[1], "Single")
-	const Return = if CommentBeforeValues
+	local CommentBeforeValues = TokenHasComments or Trivia.HasLeadingComments(Values.Items[1], "Single")
+	local Return = if CommentBeforeValues
 		then Rules.HangEqualToken(Context, Tokens.FormatSymbol(Context, Node.Return, "return", ValuesShape), ValuesShape, false)
 		else Tokens.FormatSymbol(Context, Node.Return, "return ", Shape)
 
@@ -77,18 +77,18 @@ const function FormatReturn(Context: Context, Node: Tree.Return, Shape: Shape): 
 		return {Kind = "Return", Return = Return, Values = SingleLine :: List<Expression>}
 	elseif #Values.Items == 1 and not CommentBeforeValues then
 		-- The better of hanging the value and laying it out normally.
-		const Hanging = Rules.HangList(Context, Values, ValuesShape)
-		const HangingShape = Space.TakeFirstLine(ValuesShape, Trivia.Strip(Hanging))
-		const Normal = Lists.Format(Context, Values, ValuesShape, Rules.Expression)
-		const NormalShape = Space.TakeFirstLine(ValuesShape, Trivia.StripTrailing(Normal))
-		const Better = if Space.UsedWidth(HangingShape) < Space.UsedWidth(NormalShape) then Hanging else Normal
+		local Hanging = Rules.HangList(Context, Values, ValuesShape)
+		local HangingShape = Space.TakeFirstLine(ValuesShape, Trivia.Strip(Hanging))
+		local Normal = Lists.Format(Context, Values, ValuesShape, Rules.Expression)
+		local NormalShape = Space.TakeFirstLine(ValuesShape, Trivia.StripTrailing(Normal))
+		local Better = if Space.UsedWidth(HangingShape) < Space.UsedWidth(NormalShape) then Hanging else Normal
 
 		return {Kind = "Return", Return = Return, Values = Better}
 	end
 
-	const HangLevel = if FunctionsOrTables then nil else 1
-	const Multilined = Lists.FormatMultiline(Context, Values, ValuesShape, Rules.Expression, HangLevel)
-	const Items: {Expression} = {}
+	local HangLevel = if FunctionsOrTables then nil else 1
+	local Multilined = Lists.FormatMultiline(Context, Values, ValuesShape, Rules.Expression, HangLevel)
+	local Items: {Expression} = {}
 
 	for Index, Formatted in Multilined.Items do
 		local ItemShape = ValuesShape
@@ -105,15 +105,15 @@ const function FormatReturn(Context: Context, Node: Tree.Return, Shape: Shape): 
 			Trivia.HasInlineComments(Item)
 			or Space.OverBudget(Space.TakeFirstLine(ItemShape, Trivia.StripLeading(Item)))
 		then
-			const Hung = Rules.HangExpression(Context, Values.Items[Index], ItemShape, 1)
+			local Hung = Rules.HangExpression(Context, Values.Items[Index], ItemShape, 1)
 
 			Item = if Index == 1 then Hung else Trivia.PrependNewLineIndent(Context, Hung, ItemShape)
 		end
 
 		if CommentBeforeValues and Index == 1 then
 			-- The comments between `return` and the first value go on their own lines before it.
-			const Stripped, Comments = Trivia.TakeLeadingComments(Item)
-			const Leading: {Tree.Trivia} = {}
+			local Stripped, Comments = Trivia.TakeLeadingComments(Item)
+			local Leading: {Tree.Trivia} = {}
 
 			for _, Comment in Comments do
 				table.insert(Leading, Style.Indent(Context, ItemShape))
@@ -132,8 +132,8 @@ const function FormatReturn(Context: Context, Node: Tree.Return, Shape: Shape): 
 end
 
 -- Node without the new lines at the start of its leading trivia.
-const function WithoutLeadingNewLines<T>(Node: T): T
-	const Leading = Trivia.Leading(Node)
+local function WithoutLeadingNewLines<T>(Node: T): T
+	local Leading = Trivia.Leading(Node)
 	local First = 1
 
 	while Leading[First] and Trivia.IsNewLine(Leading[First]) do
@@ -144,10 +144,10 @@ const function WithoutLeadingNewLines<T>(Node: T): T
 end
 
 -- A statement without the blank lines before it; a `local function` with attributes starts at its first attribute.
-const function StatementWithoutLeadingNewLines(Statement: Tree.Statement): Tree.Statement
+local function StatementWithoutLeadingNewLines(Statement: Tree.Statement): Tree.Statement
 	if Statement.Kind == "LocalFunction" and #Statement.Attributes > 0 then
-		const Attributes = table.clone(Statement.Attributes)
-		const Copy = table.clone(Statement)
+		local Attributes = table.clone(Statement.Attributes)
+		local Copy = table.clone(Statement)
 
 		Attributes[1] = WithoutLeadingNewLines(Attributes[1])
 		Copy.Attributes = Attributes
@@ -158,7 +158,7 @@ const function StatementWithoutLeadingNewLines(Statement: Tree.Statement): Tree.
 	return WithoutLeadingNewLines(Statement)
 end
 
-const function EndsWithIdentifierOrParentheses(Node: Expression): boolean
+local function EndsWithIdentifierOrParentheses(Node: Expression): boolean
 	if Node.Kind == "Parentheses" or Node.Kind == "Call" or Node.Kind == "Name" or Node.Kind == "Index" then
 		return true
 	elseif Node.Kind == "Binary" then
@@ -173,9 +173,9 @@ const function EndsWithIdentifierOrParentheses(Node: Expression): boolean
 end
 
 -- Whether Statement ends where a following `(` would continue it.
-const function StatementEndsWithIdentifierOrParentheses(Statement: Tree.Statement): boolean
+local function StatementEndsWithIdentifierOrParentheses(Statement: Tree.Statement): boolean
 	if Statement.Kind == "Assignment" or Statement.Kind == "Local" then
-		const Values = Statement.Values.Items
+		local Values = Statement.Values.Items
 
 		return #Values > 0 and EndsWithIdentifierOrParentheses(Values[#Values])
 	elseif Statement.Kind == "CompoundAssignment" then
@@ -187,12 +187,12 @@ const function StatementEndsWithIdentifierOrParentheses(Statement: Tree.Statemen
 	return Statement.Kind == "Call"
 end
 
-const function StartsWithParentheses(Target: Expression): boolean
+local function StartsWithParentheses(Target: Expression): boolean
 	return Target.Kind == "Index" and Target.Prefix.Kind == "Parentheses"
 end
 
 -- Whether Statement needs a `;` so that Next, starting with `(`, does not continue it.
-const function RequiresSemicolon(Statement: Tree.Statement, Next: Tree.Statement?): boolean
+local function RequiresSemicolon(Statement: Tree.Statement, Next: Tree.Statement?): boolean
 	if not Next or not StatementEndsWithIdentifierOrParentheses(Statement) then
 		return false
 	elseif Next.Kind == "Call" then
@@ -208,13 +208,13 @@ end
 
 -- The trailing trivia of a statement whose `;` is dropped: its own, without the final new line, then the comments
 -- around the `;`, then the new line.
-const function WithoutSemicolon(Statement: {Tree.Trivia}, Semicolon: Token): {Tree.Trivia}
-	const Result = table.move(Statement, 1, #Statement - 1, 1, {})
-	const Around = table.clone(Semicolon.Leading)
+local function WithoutSemicolon(Statement: {Tree.Trivia}, Semicolon: Token): {Tree.Trivia}
+	local Result = table.move(Statement, 1, #Statement - 1, 1, {})
+	local Around = table.clone(Semicolon.Leading)
 
 	table.move(Semicolon.Trailing, 1, #Semicolon.Trailing, #Around + 1, Around)
 
-	const Comments = Trivia.SpacePrefixedComments(Around)
+	local Comments = Trivia.SpacePrefixedComments(Around)
 
 	table.move(Comments, 1, #Comments, #Result + 1, Result)
 	table.insert(Result, Style.NewLine())
@@ -237,21 +237,21 @@ function Rules.LastStatement(Context: Context, Node: Tree.LastStatement, Shape: 
 		return Node
 	end
 
-	const Formatted = Trivia.AppendLeading(Rules.LastStatementNoTrivia(Context, Node, Shape), {Style.Indent(Context, Shape)})
+	local Formatted = Trivia.AppendLeading(Rules.LastStatementNoTrivia(Context, Node, Shape), {Style.Indent(Context, Shape)})
 
 	return Trivia.AppendTrailing(Formatted, {Style.NewLine()})
 end
 
 function Rules.Block(Context: Context, Block: Tree.Block, Shape: Shape): Tree.Block
-	const Statements: {Tree.Statement} = {}
-	const Semicolons: {[number]: Token} = {}
+	local Statements: {Tree.Statement} = {}
+	local Semicolons: {[number]: Token} = {}
 	local Current = Context
 	local RemoveLeadingNewLines = not Style.PreserveBlockNewlineGaps(Context)
 
 	for Index, Source in Block.Statements do
 		Current = Style.Toggle(Current, Source)
 
-		const StatementShape = Space.Reset(Shape)
+		local StatementShape = Space.Reset(Shape)
 		local Statement = Rules.Statement(Current, Source, StatementShape)
 
 		if RemoveLeadingNewLines then
@@ -262,11 +262,11 @@ function Rules.Block(Context: Context, Block: Tree.Block, Shape: Shape): Tree.Bl
 			RemoveLeadingNewLines = false
 		end
 
-		const Semicolon = Block.Semicolons[Index]
+		local Semicolon = Block.Semicolons[Index]
 
 		if RequiresSemicolon(Statement, Block.Statements[Index + 1]) then
-			const Stripped, Moved = Trivia.TakeTrailingTrivia(Statement)
-			const Token = if Semicolon
+			local Stripped, Moved = Trivia.TakeTrailingTrivia(Statement)
+			local Token = if Semicolon
 				then Tokens.FormatSymbol(Current, Semicolon, ";", StatementShape)
 				else Tokens.Symbol(";")
 

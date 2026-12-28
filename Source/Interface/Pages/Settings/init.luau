@@ -21,21 +21,21 @@
         Rows follow the settings store, so values changed elsewhere (reset, another page) show at once.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Collapse = require("@Interface/Controls/Collapse")
-const Empty = require("@Interface/Controls/Empty")
-const InfoPanel = require("@self/InfoPanel")
-const Layout = require("@self/Layout")
-const Menu = require("@Interface/Controls/Menu")
-const Page = require("@Interface/Page")
-const Schema = require("@Settings/Schema")
-const Scroll = require("@Interface/Controls/Scroll")
-const Section = require("@Interface/Controls/Section")
-const Style = require("@Interface/Style")
-const Text = require("@Interface/Text")
-const Toggle = require("@Interface/Controls/Toggle")
-const ValidatedInput = require("@Interface/Controls/ValidatedInput")
-const ValueRow = require("@Interface/Controls/ValueRow")
+local Builder = require("@Interface/Builder")
+local Collapse = require("@Interface/Controls/Collapse")
+local Empty = require("@Interface/Controls/Empty")
+local InfoPanel = require("@self/InfoPanel")
+local Layout = require("@self/Layout")
+local Menu = require("@Interface/Controls/Menu")
+local Page = require("@Interface/Page")
+local Schema = require("@Settings/Schema")
+local Scroll = require("@Interface/Controls/Scroll")
+local Section = require("@Interface/Controls/Section")
+local Style = require("@Interface/Style")
+local Text = require("@Interface/Text")
+local Toggle = require("@Interface/Controls/Toggle")
+local ValidatedInput = require("@Interface/Controls/ValidatedInput")
+local ValueRow = require("@Interface/Controls/ValueRow")
 
 type Row = {
 	Entry: Schema.Entry,
@@ -62,9 +62,9 @@ type Cell = {
 	Focus: (() -> ())?,
 }
 
-const NumberProblem = "Use a whole number."
+local NumberProblem = "Use a whole number."
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".SettingsPage",
 		Rules = {
@@ -172,13 +172,13 @@ const Rules = {
 
 table.move(InfoPanel.Rules, 1, #InfoPanel.Rules, #Rules + 1, Rules)
 
-const function ValidateNumber(Source: string): string
+local function ValidateNumber(Source: string): string
 	return if Source == "" or string.match(Source, "^%d+$") then "" else NumberProblem
 end
 
 -- The note above a page's cards, showing Text (rich text).
-const function BuildNote(Text: string): Frame
-	const Label = Builder.Create(Instance.new("TextLabel"), "PageNoteText")
+local function BuildNote(Text: string): Frame
+	local Label = Builder.Create(Instance.new("TextLabel"), "PageNoteText")
 
 	Label.Text = Text
 
@@ -186,24 +186,24 @@ const function BuildNote(Text: string): Frame
 end
 
 -- A page showing Data's sections; the cards' open states live as long as the tab.
-const function Create(Data: Layout.Page): Page.Page
-	const Open: {[Layout.Section]: boolean} = {}
+local function Create(Data: Layout.Page): Page.Page
+	local Open: {[Layout.Section]: boolean} = {}
 
 	for _, Group in Data.Sections do
 		Open[Group] = true
 	end
 
-	const function Mount(Host: GuiObject, Context: Page.Context): Page.Controller
-		const Settings = Context.Settings
-		const Info = InfoPanel.Create(Settings)
-		const Nothing = Empty.Create(Empty.NoMatch)
-		const Note = if Data.Note then BuildNote(Data.Note) else nil
-		const Stack = Builder.Create(Instance.new("Frame"), "Stack")
-		const Scrolling = Scroll.Create({Stack})
-		const Area = Scrolling.Area
-		const Rows: {Row} = {}
-		const RowsByKey: {[string]: Row} = {}
-		const Cards: {Card} = {}
+	local function Mount(Host: GuiObject, Context: Page.Context): Page.Controller
+		local Settings = Context.Settings
+		local Info = InfoPanel.Create(Settings)
+		local Nothing = Empty.Create(Empty.NoMatch)
+		local Note = if Data.Note then BuildNote(Data.Note) else nil
+		local Stack = Builder.Create(Instance.new("Frame"), "Stack")
+		local Scrolling = Scroll.Create({Stack})
+		local Area = Scrolling.Area
+		local Rows: {Row} = {}
+		local RowsByKey: {[string]: Row} = {}
+		local Cards: {Card} = {}
 		local Selected: Row? = nil
 		local Query = ""
 		local Claimed = false
@@ -211,17 +211,17 @@ const function Create(Data: Layout.Page): Page.Page
 		-- Attached first, so the cards are built in place instead of moved there afterwards.
 		Builder.Create(Host, "SettingsPage", {Scrolling.Instance, Info.Instance})
 
-		const function MarkChanged(Row: Row)
+		local function MarkChanged(Row: Row)
 			Builder.SetTag(Row.Instance, "Changed", Settings:Get(Row.Entry.Key) ~= Row.Entry.Default)
 		end
 
 		-- Selection change hides the description unless it belongs to the newly selected row.
-		const function Select(Row: Row?)
+		local function Select(Row: Row?)
 			if Selected == Row then
 				return
 			end
 
-			if const Previous = Selected then
+			if local Previous = Selected then
 				Builder.SetTag(Previous.Instance, "Selected", false)
 			end
 
@@ -236,24 +236,24 @@ const function Create(Data: Layout.Page): Page.Page
 			end
 		end
 
-		const function BuildToggle(Entry: Schema.Entry, OnSelect: () -> ()): Cell
-			const Switch = Toggle.Create(Settings:Get(Entry.Key) == true, function(Next: boolean)
+		local function BuildToggle(Entry: Schema.Entry, OnSelect: () -> ()): Cell
+			local Switch = Toggle.Create(Settings:Get(Entry.Key) == true, function(Next: boolean)
 				OnSelect()
 				Settings:Set(Entry.Key, Next)
 			end)
 
-			const function Sync()
+			local function Sync()
 				Switch.Set(Settings:Get(Entry.Key) == true)
 			end
 
 			return {Control = Builder.Create(Instance.new("Frame"), "ToggleCell", {Switch.Instance}), Sync = Sync}
 		end
 
-		const function BuildSelect(Entry: Schema.Entry, OnSelect: () -> ()): Cell
-			const Label = Builder.Create(Instance.new("TextLabel"), "SelectLabel")
-			const Button = Builder.Create(Instance.new("TextButton"), "ValueSelect", {Label, Builder.TurningIcon("Dropdown", "SelectArrow")})
+		local function BuildSelect(Entry: Schema.Entry, OnSelect: () -> ()): Cell
+			local Label = Builder.Create(Instance.new("TextLabel"), "SelectLabel")
+			local Button = Builder.Create(Instance.new("TextButton"), "ValueSelect", {Label, Builder.TurningIcon("Dropdown", "SelectArrow")})
 
-			const function Sync()
+			local function Sync()
 				Label.Text = InfoPanel.OptionLabel(Entry, Settings:Get(Entry.Key))
 			end
 
@@ -268,21 +268,21 @@ const function Create(Data: Layout.Page): Page.Page
 		end
 
 		-- Text and numbers: empty while equal to the default (the placeholder shows it); focus fills it in to edit.
-		const function BuildInput(Entry: Schema.Entry, OnSelect: () -> ()): Cell
-			const DefaultText = if Entry.Default == nil then "" else tostring(Entry.Default)
-			const IsNumber = Entry.Kind == "Number"
+		local function BuildInput(Entry: Schema.Entry, OnSelect: () -> ()): Cell
+			local DefaultText = if Entry.Default == nil then "" else tostring(Entry.Default)
+			local IsNumber = Entry.Kind == "Number"
 
-			const function Shown(): string
-				const Current = Settings:Get(Entry.Key)
+			local function Shown(): string
+				local Current = Settings:Get(Entry.Key)
 
 				return if Current == Entry.Default or Current == nil then "" else tostring(Current)
 			end
 
-			const function Commit(Source: string)
+			local function Commit(Source: string)
 				Settings:Set(Entry.Key, if Source == "" then Entry.Default elseif IsNumber then tonumber(Source) else Source)
 			end
 
-			const Input = ValidatedInput.Create({
+			local Input = ValidatedInput.Create({
 				Value = Shown(),
 				Placeholder = if DefaultText == "" then "none" else DefaultText,
 				Tags = "ValueInput",
@@ -290,13 +290,13 @@ const function Create(Data: Layout.Page): Page.Page
 				OnCommit = Commit,
 			})
 
-			const function Sync()
+			local function Sync()
 				if not Input:IsFocused() and not Input:HasTag("Invalid") then
 					Input.Text = Shown()
 				end
 			end
 
-			const function Focus()
+			local function Focus()
 				Input:CaptureFocus()
 			end
 
@@ -317,22 +317,22 @@ const function Create(Data: Layout.Page): Page.Page
 			return {Control = Input, Sync = Sync, Focus = Focus}
 		end
 
-		const function BuildRow(Key: string): Row
-			const Entry = assert(Schema.Get(Key), `Unknown setting {Key}`)
+		local function BuildRow(Key: string): Row
+			local Entry = assert(Schema.Get(Key), `Unknown setting {Key}`)
 			local Built: Row? = nil
 
-			const function OnSelect()
+			local function OnSelect()
 				Claimed = true
 				Select(Built)
 			end
 
-			const Value: Cell = if Entry.Kind == "Boolean"
+			local Value: Cell = if Entry.Kind == "Boolean"
 				then BuildToggle(Entry, OnSelect)
 				elseif Entry.Kind == "Select" then BuildSelect(Entry, OnSelect)
 				else BuildInput(Entry, OnSelect)
-			const InfoButton = Builder.Create(Instance.new("TextButton"), "InfoButton", {Builder.Icon("Info")})
-			const View = ValueRow.Create({Label = Entry.Label, Value = Value.Control, Changeable = true, Extras = {InfoButton}})
-			const Row = {
+			local InfoButton = Builder.Create(Instance.new("TextButton"), "InfoButton", {Builder.Icon("Info")})
+			local View = ValueRow.Create({Label = Entry.Label, Value = Value.Control, Changeable = true, Extras = {InfoButton}})
+			local Row = {
 				Entry = Entry,
 				Instance = View.Instance,
 				Text = View.Text,
@@ -352,7 +352,7 @@ const function Create(Data: Layout.Page): Page.Page
 			end)
 			View.Label.InputBegan:Connect(function(Input: InputObject)
 				if Input.UserInputType == Enum.UserInputType.MouseButton1 then
-					if const Focus = Row.Focus then
+					if local Focus = Row.Focus then
 						Focus()
 					end
 				end
@@ -368,7 +368,7 @@ const function Create(Data: Layout.Page): Page.Page
 		end
 
 		-- A card is expanded by its saved state, or while searching by whether it has matches.
-		const function IsExpanded(Card: Card): boolean
+		local function IsExpanded(Card: Card): boolean
 			if Query == "" then
 				return Open[Card.Section]
 			end
@@ -376,13 +376,13 @@ const function Create(Data: Layout.Page): Page.Page
 			return if Card.SearchOpen ~= nil then Card.SearchOpen else Card.Matches > 0
 		end
 
-		const function Render()
-			const Searching = Query ~= ""
+		local function Render()
+			local Searching = Query ~= ""
 			local Matching = 0
 
 			for _, Card in Cards do
 				for _, Row in Card.Rows do
-					const Visible = not Searching or Row.Match
+					local Visible = not Searching or Row.Match
 
 					Row.Shell.SetOpen(Visible)
 
@@ -406,7 +406,7 @@ const function Create(Data: Layout.Page): Page.Page
 			Context.SetCount(`{Matching}/{#Rows}`)
 		end
 
-		const function Filter(Next: string)
+		local function Filter(Next: string)
 			Query = Next
 
 			for _, Card in Cards do
@@ -425,13 +425,13 @@ const function Create(Data: Layout.Page): Page.Page
 		end
 
 		for Index, Group in Data.Sections do
-			const Name = Builder.Create(Instance.new("TextLabel"), "Name")
-			const Badge = Builder.Create(Instance.new("TextLabel"), "Badge")
-			const CardRows: {Row} = {}
-			const Shells: {Instance} = {}
+			local Name = Builder.Create(Instance.new("TextLabel"), "Name")
+			local Badge = Builder.Create(Instance.new("TextLabel"), "Badge")
+			local CardRows: {Row} = {}
+			local Shells: {Instance} = {}
 
 			for _, Key in Group.Keys do
-				const Row = BuildRow(Key)
+				local Row = BuildRow(Key)
 
 				table.insert(CardRows, Row)
 				table.insert(Shells, Row.Shell.Instance)
@@ -441,8 +441,8 @@ const function Create(Data: Layout.Page): Page.Page
 
 			local Built: Card? = nil
 
-			const function OnToggle()
-				if const Card = Built then
+			local function OnToggle()
+				if local Card = Built then
 					if Query == "" then
 						Open[Group] = not Open[Group]
 					else
@@ -453,8 +453,8 @@ const function Create(Data: Layout.Page): Page.Page
 				end
 			end
 
-			const View = Section.Create({Header = {Name, Badge}, Rows = Shells, Open = Open[Group], OnToggle = OnToggle})
-			const Card = {Section = Group, View = View, Badge = Badge, Rows = CardRows, Matches = 0, SearchOpen = nil} :: Card
+			local View = Section.Create({Header = {Name, Badge}, Rows = Shells, Open = Open[Group], OnToggle = OnToggle})
+			local Card = {Section = Group, View = View, Badge = Badge, Rows = CardRows, Matches = 0, SearchOpen = nil} :: Card
 
 			Built = Card
 			View.Instance.LayoutOrder = Index
@@ -480,15 +480,15 @@ const function Create(Data: Layout.Page): Page.Page
 			end
 		end)
 
-		const Connection = Settings:OnChanged(function(Key: string)
-			if const Row = RowsByKey[Key] then
+		local Connection = Settings:OnChanged(function(Key: string)
+			if local Row = RowsByKey[Key] then
 				Row.Sync()
 				MarkChanged(Row)
 				Info.Refresh(Row.Entry)
 			end
 		end)
 
-		const function Destroy()
+		local function Destroy()
 			Connection:Disconnect()
 		end
 

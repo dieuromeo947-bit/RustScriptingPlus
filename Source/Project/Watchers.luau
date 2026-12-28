@@ -24,7 +24,7 @@
         Subscribes to descendant, ancestry, name, custom-name attribute, and configured-tag signals.
 ]]
 
-const ReferenceTree = require("./ReferenceTree")
+local ReferenceTree = require("./ReferenceTree")
 
 export type TagSource = {
 	GetInstanceAddedSignal: (TagSource, string) -> RBXScriptSignal,
@@ -78,7 +78,7 @@ type ControllerData = Controller & {
 	TagSource: TagSource,
 }
 
-const function NewGroupState(): GroupState
+local function NewGroupState(): GroupState
 	return {
 		Dirty = false,
 		Full = false,
@@ -86,9 +86,9 @@ const function NewGroupState(): GroupState
 	}
 end
 
-const function MarkChanged(Data: ControllerData, Group: ObjectGroup, Object: Instance)
-	const State = Data.Groups[Group]
-	const WasDirty = State.Dirty
+local function MarkChanged(Data: ControllerData, Group: ObjectGroup, Object: Instance)
+	local State = Data.Groups[Group]
+	local WasDirty = State.Dirty
 
 	State.Dirty = true
 
@@ -101,7 +101,7 @@ const function MarkChanged(Data: ControllerData, Group: ObjectGroup, Object: Ins
 	end
 end
 
-const function MarkSubtreeChanged(Data: ControllerData, Object: Instance)
+local function MarkSubtreeChanged(Data: ControllerData, Object: Instance)
 	MarkChanged(Data, "Modules", Object)
 	MarkChanged(Data, "References", Object)
 
@@ -111,7 +111,7 @@ const function MarkSubtreeChanged(Data: ControllerData, Object: Instance)
 	end
 end
 
-const function ClearTagBinding(Data: ControllerData)
+local function ClearTagBinding(Data: ControllerData)
 	for _, Connection in Data.TagConnections do
 		Connection:Disconnect()
 	end
@@ -119,17 +119,17 @@ const function ClearTagBinding(Data: ControllerData)
 	table.clear(Data.TagConnections)
 end
 
-const function DisconnectWatch(Watch: NameWatch)
+local function DisconnectWatch(Watch: NameWatch)
 	Watch.NameConnection:Disconnect()
 	Watch.AttributeConnection:Disconnect()
 end
 
 -- Connects the object's name and attribute signals with both counts at zero.
-const function NewWatch(Data: ControllerData, Object: Instance): NameWatch
+local function NewWatch(Data: ControllerData, Object: Instance): NameWatch
 	local Watch: NameWatch
 
 	-- One handler serves both signals: a Name change passes nothing, an attribute change passes its name.
-	const function OnChanged(Attribute: string?)
+	local function OnChanged(Attribute: string?)
 		if Attribute == nil then
 			-- A name is part of the path of every module and reference below the object.
 			if Watch.Modules > 0 then
@@ -143,7 +143,7 @@ const function NewWatch(Data: ControllerData, Object: Instance): NameWatch
 			end
 
 			if Watch.References > 0 then
-				const Descendants: {Instance} = {}
+				local Descendants: {Instance} = {}
 
 				ReferenceTree.Collect(Object, Descendants)
 				MarkChanged(Data, "References", Object)
@@ -176,8 +176,8 @@ const function NewWatch(Data: ControllerData, Object: Instance): NameWatch
 end
 
 -- Adds one watcher of the group to the object; returns whether it is the group's first on the object.
-const function WatchName(Data: ControllerData, Object: Instance, Group: ObjectGroup): boolean
-	const Watch = Data.NameWatches[Object] or NewWatch(Data, Object)
+local function WatchName(Data: ControllerData, Object: Instance, Group: ObjectGroup): boolean
+	local Watch = Data.NameWatches[Object] or NewWatch(Data, Object)
 
 	if Group == "Modules" then
 		Watch.Modules += 1
@@ -191,8 +191,8 @@ const function WatchName(Data: ControllerData, Object: Instance, Group: ObjectGr
 end
 
 -- Removes one watcher of the group from the object; returns whether it was the group's last on the object.
-const function UnwatchName(Data: ControllerData, Object: Instance, Group: ObjectGroup): boolean
-	const Watch = Data.NameWatches[Object]
+local function UnwatchName(Data: ControllerData, Object: Instance, Group: ObjectGroup): boolean
+	local Watch = Data.NameWatches[Object]
 
 	if not Watch then
 		return false
@@ -227,7 +227,7 @@ const function UnwatchName(Data: ControllerData, Object: Instance, Group: Object
 end
 
 -- Watches the module and, up to the first one already watched, the objects between it and the root.
-const function WatchModulePath(Data: ControllerData, Root: Instance, Object: Instance)
+local function WatchModulePath(Data: ControllerData, Root: Instance, Object: Instance)
 	local Current: Instance? = Object
 
 	while Current and Current ~= Root and WatchName(Data, Current, "Modules") do
@@ -236,7 +236,7 @@ const function WatchModulePath(Data: ControllerData, Root: Instance, Object: Ins
 end
 
 -- Releases the module and, while they lose their last watched child, the objects between it and the root.
-const function UnwatchModulePath(Data: ControllerData, Root: Instance, Object: Instance)
+local function UnwatchModulePath(Data: ControllerData, Root: Instance, Object: Instance)
 	local Current: Instance? = Object
 
 	while Current and Current ~= Root and UnwatchName(Data, Current, "Modules") do
@@ -244,7 +244,7 @@ const function UnwatchModulePath(Data: ControllerData, Root: Instance, Object: I
 	end
 end
 
-const function WatchRootSubtree(Data: ControllerData, Root: Instance, Groups: RootGroups)
+local function WatchRootSubtree(Data: ControllerData, Root: Instance, Groups: RootGroups)
 	if Groups.Modules then
 		WatchName(Data, Root, "Modules")
 
@@ -254,7 +254,7 @@ const function WatchRootSubtree(Data: ControllerData, Root: Instance, Groups: Ro
 	end
 
 	if Groups.References then
-		const References: {Instance} = {}
+		local References: {Instance} = {}
 
 		ReferenceTree.Collect(Root, References)
 		WatchName(Data, Root, "References")
@@ -265,7 +265,7 @@ const function WatchRootSubtree(Data: ControllerData, Root: Instance, Groups: Ro
 	end
 end
 
-const function WatchAndMark(Data: ControllerData, Root: Instance, Object: Instance, Groups: RootGroups)
+local function WatchAndMark(Data: ControllerData, Root: Instance, Object: Instance, Groups: RootGroups)
 	if Groups.Modules and Object:IsA("ModuleScript") then
 		WatchModulePath(Data, Root, Object)
 		MarkChanged(Data, "Modules", Object)
@@ -277,7 +277,7 @@ const function WatchAndMark(Data: ControllerData, Root: Instance, Object: Instan
 	end
 end
 
-const function MarkAndUnwatch(Data: ControllerData, Root: Instance, Object: Instance, Groups: RootGroups)
+local function MarkAndUnwatch(Data: ControllerData, Root: Instance, Object: Instance, Groups: RootGroups)
 	if Groups.Modules and Object:IsA("ModuleScript") then
 		MarkChanged(Data, "Modules", Object)
 		UnwatchModulePath(Data, Root, Object)
@@ -289,7 +289,7 @@ const function MarkAndUnwatch(Data: ControllerData, Root: Instance, Object: Inst
 	end
 end
 
-const function BindRoot(Data: ControllerData, Root: Instance, Groups: RootGroups)
+local function BindRoot(Data: ControllerData, Root: Instance, Groups: RootGroups)
 	WatchRootSubtree(Data, Root, Groups)
 
 	Data.Connections[#Data.Connections + 1] = Root.DescendantAdded:Connect(function(Object: Instance)
@@ -301,7 +301,7 @@ const function BindRoot(Data: ControllerData, Root: Instance, Groups: RootGroups
 	end)
 end
 
-const function ClearBindings(Data: ControllerData)
+local function ClearBindings(Data: ControllerData)
 	for _, Connection in Data.Connections do
 		Connection:Disconnect()
 	end
@@ -315,24 +315,24 @@ const function ClearBindings(Data: ControllerData)
 	table.clear(Data.NameWatches)
 end
 
-const function IsDirty(self: Controller, Group: DirtyGroup): boolean
+local function IsDirty(self: Controller, Group: DirtyGroup): boolean
 	return (self :: ControllerData).Groups[Group].Dirty
 end
 
-const function IsFullDirty(self: Controller, Group: DirtyGroup): boolean
+local function IsFullDirty(self: Controller, Group: DirtyGroup): boolean
 	return (self :: ControllerData).Groups[Group].Full
 end
 
-const function HasDirty(self: Controller): boolean
-	const Groups = (self :: ControllerData).Groups
+local function HasDirty(self: Controller): boolean
+	local Groups = (self :: ControllerData).Groups
 
 	return Groups.Modules.Dirty or Groups.References.Dirty or Groups.Definitions.Dirty
 end
 
-const function MarkDirty(self: Controller, Group: DirtyGroup)
-	const Data = self :: ControllerData
-	const State = Data.Groups[Group]
-	const WasDirty = State.Dirty
+local function MarkDirty(self: Controller, Group: DirtyGroup)
+	local Data = self :: ControllerData
+	local State = Data.Groups[Group]
+	local WasDirty = State.Dirty
 
 	State.Dirty = true
 	State.Full = true
@@ -343,17 +343,17 @@ const function MarkDirty(self: Controller, Group: DirtyGroup)
 	end
 end
 
-const function ClearDirty(self: Controller, Group: DirtyGroup)
-	const State = (self :: ControllerData).Groups[Group]
+local function ClearDirty(self: Controller, Group: DirtyGroup)
+	local State = (self :: ControllerData).Groups[Group]
 
 	State.Dirty = false
 	State.Full = false
 	table.clear(State.Changes)
 end
 
-const function ConsumeChanges(self: Controller, Group: DirtyGroup): {Instance}
-	const Changes = (self :: ControllerData).Groups[Group].Changes
-	const Output: {Instance} = {}
+local function ConsumeChanges(self: Controller, Group: DirtyGroup): {Instance}
+	local Changes = (self :: ControllerData).Groups[Group].Changes
+	local Output: {Instance} = {}
 
 	for Object in Changes do
 		Output[#Output + 1] = Object
@@ -364,8 +364,8 @@ const function ConsumeChanges(self: Controller, Group: DirtyGroup): {Instance}
 	return Output
 end
 
-const function BindTag(self: Controller, Tag: string)
-	const Data = self :: ControllerData
+local function BindTag(self: Controller, Tag: string)
+	local Data = self :: ControllerData
 
 	if Data.Tag == Tag then
 		return
@@ -378,7 +378,7 @@ const function BindTag(self: Controller, Tag: string)
 		return
 	end
 
-	const function OnTagChanged(Object: Instance)
+	local function OnTagChanged(Object: Instance)
 		MarkSubtreeChanged(Data, Object)
 	end
 
@@ -386,13 +386,13 @@ const function BindTag(self: Controller, Tag: string)
 	Data.TagConnections[#Data.TagConnections + 1] = Data.TagSource:GetInstanceRemovedSignal(Tag):Connect(OnTagChanged)
 end
 
-const function BindAttribute(self: Controller, Attribute: string)
+local function BindAttribute(self: Controller, Attribute: string)
 	(self :: ControllerData).Attribute = Attribute
 end
 
-const function BindRoots(self: Controller, ModuleRoots: {Instance}, ReferenceRoots: {Instance})
-	const Data = self :: ControllerData
-	const Roots: {[Instance]: RootGroups} = {}
+local function BindRoots(self: Controller, ModuleRoots: {Instance}, ReferenceRoots: {Instance})
+	local Data = self :: ControllerData
+	local Roots: {[Instance]: RootGroups} = {}
 
 	ClearBindings(Data)
 
@@ -401,7 +401,7 @@ const function BindRoots(self: Controller, ModuleRoots: {Instance}, ReferenceRoo
 	end
 
 	for _, Root in ReferenceRoots do
-		if const Groups = Roots[Root] then
+		if local Groups = Roots[Root] then
 			Groups.References = true
 		else
 			Roots[Root] = {Modules = false, References = true}
@@ -413,8 +413,8 @@ const function BindRoots(self: Controller, ModuleRoots: {Instance}, ReferenceRoo
 	end
 end
 
-const function Destroy(self: Controller)
-	const Data = self :: ControllerData
+local function Destroy(self: Controller)
+	local Data = self :: ControllerData
 
 	ClearBindings(Data)
 	ClearTagBinding(Data)
@@ -428,7 +428,7 @@ const function Destroy(self: Controller)
 	Data.OnDirty = nil
 end
 
-const function Build(Source: TagSource?, OnDirty: (() -> ())?): Controller
+local function Build(Source: TagSource?, OnDirty: (() -> ())?): Controller
 	return {
 		Groups = {
 			Modules = NewGroupState(),

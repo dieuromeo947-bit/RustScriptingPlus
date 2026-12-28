@@ -21,14 +21,14 @@
           the same output.
 ]]
 
-const Build = require("./Build")
-const Tree = require("@Formatter/Syntax/Tree")
-const Walk = require("./Walk")
+local Build = require("./Build")
+local Tree = require("@Formatter/Syntax/Tree")
+local Walk = require("./Walk")
 
 type Expression = Tree.Expression
 
 -- The operands of an unparenthesized `..` chain, in order.
-const function Operands(Node: Expression, Into: {Expression})
+local function Operands(Node: Expression, Into: {Expression})
 	if Node.Kind == "Binary" and Node.Operator.Text == ".." then
 		Operands(Node.Left, Into)
 		Operands(Node.Right, Into)
@@ -37,27 +37,27 @@ const function Operands(Node: Expression, Into: {Expression})
 	end
 end
 
-const function IsString(Node: Expression): boolean
+local function IsString(Node: Expression): boolean
 	return Node.Kind == "Literal" and Node.Token.Kind == "String"
 end
 
 -- A quoted literal's text inside backticks, or nil when it cannot be.
-const function LiteralText(Node: Tree.Literal): string?
-	const Source = Node.Token.Text
+local function LiteralText(Node: Tree.Literal): string?
+	local Source = Node.Token.Text
 
 	if string.byte(Source, 1) == 91 then
 		return nil
 	end
 
-	const Text = string.sub(Source, 2, -2)
-	const Parts: {string} = {}
+	local Text = string.sub(Source, 2, -2)
+	local Parts: {string} = {}
 	local Index = 1
 
 	while Index <= #Text do
-		const Character = string.sub(Text, Index, Index)
+		local Character = string.sub(Text, Index, Index)
 
 		if Character == "\\" then
-			const Escaped = string.sub(Text, Index + 1, Index + 1)
+			local Escaped = string.sub(Text, Index + 1, Index + 1)
 
 			if Escaped == "u" then
 				return nil
@@ -77,24 +77,24 @@ const function LiteralText(Node: Tree.Literal): string?
 	return table.concat(Parts)
 end
 
-const function VisitConcatenation(State: nil, Node: unknown): unknown
-	const Binary = Node :: Tree.Binary
+local function VisitConcatenation(State: nil, Node: unknown): unknown
+	local Binary = Node :: Tree.Binary
 
 	if Binary.Operator.Text ~= ".." or Build.HasComments(Binary, false, false) then
 		return Node
 	end
 
-	const Chain: {Expression} = {}
+	local Chain: {Expression} = {}
 
 	Operands(Binary, Chain)
 
-	const Parts: {string} = {}
+	local Parts: {string} = {}
 	local Literals = 0
 	local Values = 0
 
 	for _, Operand in Chain do
 		if IsString(Operand) then
-			const Text = LiteralText(Operand :: Tree.Literal)
+			local Text = LiteralText(Operand :: Tree.Literal)
 
 			if Text == nil then
 				return Node
@@ -117,7 +117,7 @@ const function VisitConcatenation(State: nil, Node: unknown): unknown
 	return Build.Transplant(Build.Expression(`\`{table.concat(Parts)}\``), Binary, Binary)
 end
 
-const function Interpolation(Ast: Tree.Ast): Tree.Ast
+local function Interpolation(Ast: Tree.Ast): Tree.Ast
 	return Walk(Ast, {Binary = VisitConcatenation} :: Walk.Hooks<nil>, nil) :: Tree.Ast
 end
 

@@ -15,28 +15,28 @@
         Invalid or unsupported persisted values fall back to the schema default.
 ]]
 
-const Schema = require("./Schema")
+local Schema = require("./Schema")
 
-const LegacyCaseValues = {
+local LegacyCaseValues = {
 	PascalCase = "Pascal",
 	["camelCase"] = "Camel",
 	["snake_case"] = "Snake",
 }
 
-const LegacySectionOrderValues = {
+local LegacySectionOrderValues = {
 	DefinitionsEarly = "Definitions Early",
 	ReferencesEarly = "References Early",
 	ModulesEarly = "Modules Early",
 }
 
-const LegacyCaseKeys = {
+local LegacyCaseKeys = {
 	ServiceCase = true,
 	ModuleCase = true,
 	InstanceCase = true,
 	DefinitionCase = true,
 }
 
-const PersistedCaseValues = {
+local PersistedCaseValues = {
 	Pascal = "PascalCase",
 	Camel = "camelCase",
 	Snake = "snake_case",
@@ -46,7 +46,7 @@ export type RawSettings = {[string]: Schema.Variant}
 
 export type MigratedSettings = {[string]: Schema.Value}
 
-const function IsOption(Entry: Schema.Entry, Value: string): boolean
+local function IsOption(Entry: Schema.Entry, Value: string): boolean
 	if not Entry.Options then
 		return false
 	end
@@ -60,7 +60,7 @@ const function IsOption(Entry: Schema.Entry, Value: string): boolean
 	return false
 end
 
-const function Normalize(Entry: Schema.Entry, Value: Schema.Variant): Schema.Value
+local function Normalize(Entry: Schema.Entry, Value: Schema.Variant): Schema.Value
 	if Value == nil then
 		return Entry.Default
 	elseif Entry.Kind == "Boolean" then
@@ -71,7 +71,7 @@ const function Normalize(Entry: Schema.Entry, Value: Schema.Variant): Schema.Val
 		-- Empty text means unset when the entry has no default, so it is stored as the default.
 		return if type(Value) == "string" and (Value ~= "" or Entry.Default ~= nil) then Value else Entry.Default
 	elseif type(Value) == "string" then
-		const CanonicalValue = LegacyCaseValues[Value] or LegacySectionOrderValues[Value] or Value
+		local CanonicalValue = LegacyCaseValues[Value] or LegacySectionOrderValues[Value] or Value
 
 		return if IsOption(Entry, CanonicalValue) then CanonicalValue else Entry.Default
 	end
@@ -79,7 +79,7 @@ const function Normalize(Entry: Schema.Entry, Value: Schema.Variant): Schema.Val
 	return Entry.Default
 end
 
-const function SerializeValue(Key: string, Value: Schema.Value): Schema.Variant
+local function SerializeValue(Key: string, Value: Schema.Value): Schema.Variant
 	if LegacyCaseKeys[Key] and type(Value) == "string" then
 		return PersistedCaseValues[Value] or Value
 	end
@@ -87,8 +87,8 @@ const function SerializeValue(Key: string, Value: Schema.Value): Schema.Variant
 	return Value
 end
 
-const function Migrate(RawSettings: RawSettings?): MigratedSettings
-	const Migrated: MigratedSettings = {}
+local function Migrate(RawSettings: RawSettings?): MigratedSettings
+	local Migrated: MigratedSettings = {}
 
 	for _, Entry in Schema.Entries do
 		Migrated[Entry.Key] = Normalize(Entry, if RawSettings then RawSettings[Entry.Key] else nil)
@@ -98,8 +98,8 @@ const function Migrate(RawSettings: RawSettings?): MigratedSettings
 end
 
 -- The values in their saved form.
-const function Serialize(Values: MigratedSettings): RawSettings
-	const Serialized: RawSettings = {}
+local function Serialize(Values: MigratedSettings): RawSettings
+	local Serialized: RawSettings = {}
 
 	for Key, Value in Values do
 		Serialized[Key] = SerializeValue(Key, Value)
@@ -111,8 +111,8 @@ end
 -- The saved settings with Exported written over them. Every setting and list key is the store's, so it is taken
 -- from Exported (absent there means absent: a setting whose saved form is nil, or a list back on its defaults);
 -- keys only the saved settings know are kept.
-const function Merge(RawSettings: RawSettings?, Exported: RawSettings): RawSettings
-	const Merged: RawSettings = if RawSettings then table.clone(RawSettings) else {}
+local function Merge(RawSettings: RawSettings?, Exported: RawSettings): RawSettings
+	local Merged: RawSettings = if RawSettings then table.clone(RawSettings) else {}
 
 	for _, Entry in Schema.Entries do
 		Merged[Entry.Key] = nil

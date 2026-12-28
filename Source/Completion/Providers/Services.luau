@@ -15,19 +15,19 @@
         Service records and their import aliases are precomputed once per case mode, then sorted per sort order.
 ]]
 
-const EditPlan = require("@Completion/EditPlan")
-const ImportPlan = require("@Completion/ImportPlan")
-const ImportSource = require("@Completion/ImportSource")
-const CompletionItems = require("@Completion/Items")
-const CompletionSession = require("@Completion/Session")
+local EditPlan = require("@Completion/EditPlan")
+local ImportPlan = require("@Completion/ImportPlan")
+local ImportSource = require("@Completion/ImportSource")
+local CompletionItems = require("@Completion/Items")
+local CompletionSession = require("@Completion/Session")
 
-const DocumentRegistry = require("@Documents/Registry")
-const Entries = require("@Settings/Entries")
-const SettingsSnapshot = require("@Settings/Snapshot")
-const Dictionary = require("@Shared/Dictionary")
-const NamePolicy = require("@Shared/NamePolicy")
-const MatchesQuery = require("@Shared/Search")
-const ScriptContext = require("@Shared/ScriptContext")
+local DocumentRegistry = require("@Documents/Registry")
+local Entries = require("@Settings/Entries")
+local SettingsSnapshot = require("@Settings/Snapshot")
+local Dictionary = require("@Shared/Dictionary")
+local NamePolicy = require("@Shared/NamePolicy")
+local MatchesQuery = require("@Shared/Search")
+local ScriptContext = require("@Shared/ScriptContext")
 
 type ServiceRecord = {
 	ServiceName: string,
@@ -37,19 +37,19 @@ type ServiceRecord = {
 	LocalKeys: {[string]: string},
 }
 
-const DefaultDetail = "Roblox service."
+local DefaultDetail = "Roblox service."
 
-const CaseModes = {"Automatic", "Pascal", "Camel", "Snake"}
+local CaseModes = {"Automatic", "Pascal", "Camel", "Snake"}
 
-const Records: {ServiceRecord} = {}
+local Records: {ServiceRecord} = {}
 
 for Name, Info in Dictionary.Services do
-	const LocalNames: {[string]: string} = {}
-	const LocalKeys: {[string]: string} = {}
+	local LocalNames: {[string]: string} = {}
+	local LocalKeys: {[string]: string} = {}
 
 	for _, Mode in CaseModes do
 		-- The Workspace service may take the `workspace` global's name: both stand for the same instance.
-		const LocalName = if Name == "Workspace" and (Mode == "Camel" or Mode == "Snake")
+		local LocalName = if Name == "Workspace" and (Mode == "Camel" or Mode == "Snake")
 			then "workspace"
 			else NamePolicy.ToImportAlias(Name, Mode) or Name
 
@@ -71,11 +71,11 @@ table.sort(Records, function(Left: ServiceRecord, Right: ServiceRecord): boolean
 end)
 
 -- Direction orders names by length, shortest first when positive.
-const function SortByLength(Direction: number): {ServiceRecord}
-	const Sorted = table.clone(Records)
+local function SortByLength(Direction: number): {ServiceRecord}
+	local Sorted = table.clone(Records)
 
 	table.sort(Sorted, function(Left: ServiceRecord, Right: ServiceRecord): boolean
-		const LengthDifference = #Left.ServiceName - #Right.ServiceName
+		local LengthDifference = #Left.ServiceName - #Right.ServiceName
 
 		if LengthDifference ~= 0 then
 			return LengthDifference * Direction < 0
@@ -87,23 +87,23 @@ const function SortByLength(Direction: number): {ServiceRecord}
 	return Sorted
 end
 
-const SortedRecords = {
+local SortedRecords = {
 	Alphabetical = Records,
 	Ascending = SortByLength(1),
 	Descending = SortByLength(-1),
 }
 
-const function IsPluginDebugContext(Script: LuaSourceContainer?): boolean
+local function IsPluginDebugContext(Script: LuaSourceContainer?): boolean
 	if ScriptContext.Read(Script) == "Plugin" then
 		return true
 	end
 
-	const Service = game:FindService("PluginDebugService")
+	local Service = game:FindService("PluginDebugService")
 
 	return Script ~= nil and Service ~= nil and Script:IsDescendantOf(Service)
 end
 
-const function CanUse(Entry: Entries.CustomServiceEntry, Cache: DocumentRegistry.Cache): boolean
+local function CanUse(Entry: Entries.CustomServiceEntry, Cache: DocumentRegistry.Cache): boolean
 	if Entry.ServiceKey == "plugindebugservice" then
 		return Entry.ShowsOnPlugin and IsPluginDebugContext(Cache.Script)
 	end
@@ -111,14 +111,14 @@ const function CanUse(Entry: Entries.CustomServiceEntry, Cache: DocumentRegistry
 	return ScriptContext.IsVisible(Entry, Cache.Script, Cache.IsCommandBar)
 end
 
-const function AppendService(
+local function AppendService(
 	Session: CompletionSession.Session,
 	ServiceName: string,
 	LocalName: string,
 	Tags: {Enum.CompletionItemTag}?
 )
-	const Cache = Session.Cache
-	const Context = Session.Context
+	local Cache = Session.Cache
+	local Context = Session.Context
 
 	if not Session:CanAdd(ServiceName, LocalName) then
 		return
@@ -133,8 +133,8 @@ const function AppendService(
 		return
 	end
 
-	const IsInline = Context.ServiceInline or Context.ServiceInlineDeclaration
-	const Edit = if IsInline
+	local IsInline = Context.ServiceInline or Context.ServiceInlineDeclaration
+	local Edit = if IsInline
 		then ImportPlan.BuildServiceEdit({
 			Settings = Session.Settings,
 			Cache = Cache,
@@ -143,7 +143,7 @@ const function AppendService(
 			LocalName = LocalName,
 		})
 		else EditPlan.BuildReplaceEdit(Context, LocalName)
-	const Info = Dictionary.Services[ServiceName]
+	local Info = Dictionary.Services[ServiceName]
 
 	Session:Append(
 		CompletionItems.FromService(
@@ -160,12 +160,12 @@ const function AppendService(
 	)
 end
 
-const function Provide(Session: CompletionSession.Session)
-	const Settings = Session.Settings
-	const Context = Session.Context
-	const CustomNames: {[string]: boolean} = {}
-	const OrderedRecords = SortedRecords[Context.Options.ServiceSort]
-	const ServiceCase = NamePolicy.NormalizeCaseMode(SettingsSnapshot.GetString(Settings, "ServiceCase", "Automatic"))
+local function Provide(Session: CompletionSession.Session)
+	local Settings = Session.Settings
+	local Context = Session.Context
+	local CustomNames: {[string]: boolean} = {}
+	local OrderedRecords = SortedRecords[Context.Options.ServiceSort]
+	local ServiceCase = NamePolicy.NormalizeCaseMode(SettingsSnapshot.GetString(Settings, "ServiceCase", "Automatic"))
 
 	for _, Entry in Settings.CustomServices do
 		if Session:IsFull() then

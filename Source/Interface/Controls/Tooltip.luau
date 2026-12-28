@@ -15,15 +15,15 @@
         One tip label is shared by every object; an object's text lives in an attribute so it can change while shown.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Overlay = require("./Overlay")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Overlay = require("./Overlay")
+local Style = require("@Interface/Style")
 
-const ShowDelay = 0.5
-const Gap = 4
-const TextAttribute = "Tooltip"
+local ShowDelay = 0.5
+local Gap = 4
+local TextAttribute = "Tooltip"
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Tooltip",
 		Properties = {
@@ -49,7 +49,7 @@ local Label: TextLabel? = nil
 local Owner: GuiObject? = nil
 local Stamp = 0
 
-const function Hide()
+local function Hide()
 	Stamp += 1
 	Owner = nil
 
@@ -58,19 +58,19 @@ const function Hide()
 	end
 end
 
-const function Show(Object: GuiObject)
-	const Text = Object:GetAttribute(TextAttribute)
+local function Show(Object: GuiObject)
+	local Text = Object:GetAttribute(TextAttribute)
 
 	if type(Text) ~= "string" or Text == "" then
 		return
 	end
 
-	const Layer = Overlay.GetLayer()
-	const Tip = if Label and Label.Parent == Layer then Label else Builder.Create(Instance.new("TextLabel"), "Tooltip")
-	const Offset = Overlay.Offset(Object)
-	const Size = Object.AbsoluteSize
-	const Right = Offset.X + Size.X / 2 > Layer.AbsoluteSize.X / 2
-	const Below = Offset.Y + Size.Y / 2 < Layer.AbsoluteSize.Y / 2
+	local Layer = Overlay.GetLayer()
+	local Tip = if Label and Label.Parent == Layer then Label else Builder.Create(Instance.new("TextLabel"), "Tooltip")
+	local Offset = Overlay.Offset(Object)
+	local Size = Object.AbsoluteSize
+	local Right = Offset.X + Size.X / 2 > Layer.AbsoluteSize.X / 2
+	local Below = Offset.Y + Size.Y / 2 < Layer.AbsoluteSize.Y / 2
 
 	Label = Tip
 	Tip.Text = Text
@@ -81,7 +81,7 @@ const function Show(Object: GuiObject)
 end
 
 -- Changes Object's tip, including while it is shown; an empty text shows none.
-const function SetText(Object: GuiObject, Text: string)
+local function SetText(Object: GuiObject, Text: string)
 	Object:SetAttribute(TextAttribute, Text)
 
 	if Owner == Object and Label and Label.Visible then
@@ -93,12 +93,12 @@ const function SetText(Object: GuiObject, Text: string)
 	end
 end
 
-const function Attach(Object: GuiObject, Text: string)
+local function Attach(Object: GuiObject, Text: string)
 	SetText(Object, Text)
 	Object.MouseEnter:Connect(function()
 		Hide()
 
-		const Current = Stamp
+		local Current = Stamp
 
 		Owner = Object
 		task.delay(ShowDelay, function()

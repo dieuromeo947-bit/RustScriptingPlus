@@ -12,15 +12,15 @@
         swaps through the theme's image tokens; a disabled checkbox is dimmed and ignores clicks.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Style = require("@Interface/Style")
 
 export type Checkbox = {
 	Instance: TextButton,
 	Set: (Value: boolean) -> (),
 }
 
-const Rules = {
+local Rules = {
 	-- A row of checkboxes filling a value cell.
 	{
 		Selector = ".Checks",
@@ -71,12 +71,12 @@ const Rules = {
 	},
 } :: {Style.Rule}
 
-const function Create(Label: string, Value: boolean, OnChange: (Value: boolean) -> (), Disabled: boolean?): Checkbox
-	const Text = Builder.Create(Instance.new("TextLabel"), "Label")
-	const Button = Builder.Create(Instance.new("TextButton"), "Check", {Builder.Create(Instance.new("ImageLabel"), "Box"), Text})
+local function Create(Label: string, Value: boolean, OnChange: (Value: boolean) -> (), Disabled: boolean?): Checkbox
+	local Text = Builder.Create(Instance.new("TextLabel"), "Label")
+	local Button = Builder.Create(Instance.new("TextButton"), "Check", {Builder.Create(Instance.new("ImageLabel"), "Box"), Text})
 	local Current = Value
 
-	const function Set(Next: boolean)
+	local function Set(Next: boolean)
 		Current = Next
 		Builder.SetTag(Button, "On", Next)
 	end

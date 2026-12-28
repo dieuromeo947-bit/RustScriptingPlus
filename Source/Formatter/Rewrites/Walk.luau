@@ -17,22 +17,22 @@
         - Tokens are leaves; hooks never see them.
 ]]
 
-const Tree = require("@Formatter/Syntax/Tree")
+local Tree = require("@Formatter/Syntax/Tree")
 
 export type Hooks<State> = {[string]: (State, unknown) -> unknown}
 
 type Fields = {[unknown]: unknown}
 
-const function Walk<State>(Value: unknown, Hooks: Hooks<State>, State: State): unknown
+local function Walk<State>(Value: unknown, Hooks: Hooks<State>, State: State): unknown
 	if type(Value) ~= "table" or Tree.IsToken(Value) then
 		return Value
 	end
 
 	local Node = Value :: Fields
-	const Kind = Node.Kind
+	local Kind = Node.Kind
 
 	if type(Kind) == "string" then
-		const Hook = Hooks[Kind]
+		local Hook = Hooks[Kind]
 
 		if Hook then
 			Node = Hook(State, Node) :: Fields
@@ -46,7 +46,7 @@ const function Walk<State>(Value: unknown, Hooks: Hooks<State>, State: State): u
 			continue
 		end
 
-		const Rewritten = Walk(Field, Hooks, State)
+		local Rewritten = Walk(Field, Hooks, State)
 
 		if Rewritten ~= Field then
 			if Copy == nil then

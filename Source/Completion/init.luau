@@ -18,19 +18,19 @@
         Returns the original Roblox response when context, cache, or provider output is unavailable.
 ]]
 
-const CompletionContext = require("@self/Context")
-const EditPlan = require("@self/EditPlan")
-const CompletionItems = require("@self/Items")
-const ImportPlan = require("@self/ImportPlan")
-const GetProvider = require("@self/Router")
-const CompletionSession = require("@self/Session")
+local CompletionContext = require("@self/Context")
+local EditPlan = require("@self/EditPlan")
+local CompletionItems = require("@self/Items")
+local ImportPlan = require("@self/ImportPlan")
+local GetProvider = require("@self/Router")
+local CompletionSession = require("@self/Session")
 
-const DocumentRegistry = require("@Documents/Registry")
-const SettingsStore = require("@Settings/Store")
-const ProjectIndex = require("@Project/Index")
-const NamePolicy = require("@Shared/NamePolicy")
+local DocumentRegistry = require("@Documents/Registry")
+local SettingsStore = require("@Settings/Store")
+local ProjectIndex = require("@Project/Index")
+local NamePolicy = require("@Shared/NamePolicy")
 
-const ProviderOrder = {
+local ProviderOrder = {
 	"Static",
 	"Service",
 	"Module",
@@ -69,19 +69,19 @@ type RuntimeData = Runtime & {
 	Options: CompletionContext.Options,
 }
 
-const function HasResponseItems(Items: {CompletionContext.ResponseItem}?): boolean
+local function HasResponseItems(Items: {CompletionContext.ResponseItem}?): boolean
 	if not Items then
 		return false
 	end
 
-	const Count = #Items
+	local Count = #Items
 
 	return Count > 1 or (Count == 1 and Items[1].kind ~= Enum.CompletionItemKind.Keyword)
 end
 
 -- Passive completion stays quiet unless the host offered items and the cursor follows a non-keyword word;
 -- `continue` counts as a keyword here though it is a valid name.
-const function IsSuppressed(Context: CompletionContext.Result, HostItems: {CompletionContext.ResponseItem}?): boolean
+local function IsSuppressed(Context: CompletionContext.Result, HostItems: {CompletionContext.ResponseItem}?): boolean
 	if not Context.IsExplicit
 		and (
 			not HasResponseItems(HostItems)
@@ -96,12 +96,12 @@ const function IsSuppressed(Context: CompletionContext.Result, HostItems: {Compl
 end
 
 -- The request context moved to just after Text, which the accepted item inserted over the typed word.
-const function BuildPendingContext(
+local function BuildPendingContext(
 	Cache: DocumentRegistry.Cache,
 	RequestContext: CompletionContext.Result,
 	Text: string
 ): CompletionContext.Result
-	const Context = table.clone(RequestContext)
+	local Context = table.clone(RequestContext)
 
 	Context.Position = {
 		Line = RequestContext.Position.Line,
@@ -115,7 +115,7 @@ const function BuildPendingContext(
 end
 
 -- Context locates the text the edit replaces: the typed word, or the accepted item text once it was inserted.
-const function BuildPendingEdit(
+local function BuildPendingEdit(
 	Settings: SettingsStore.Store,
 	Cache: DocumentRegistry.Cache,
 	Context: CompletionContext.Result,
@@ -146,7 +146,7 @@ const function BuildPendingEdit(
 	})
 end
 
-const function GetPendingIdentity(Pending: CompletionItems.Pending): string
+local function GetPendingIdentity(Pending: CompletionItems.Pending): string
 	if Pending.Kind == "PendingService" then
 		return `Service:{Pending.ServiceName}:{Pending.LocalName or Pending.ServiceName}`
 	end
@@ -154,14 +154,14 @@ const function GetPendingIdentity(Pending: CompletionItems.Pending): string
 	return Pending.Identity
 end
 
-const function RunProviders(
+local function RunProviders(
 	Settings: SettingsStore.Store,
 	Project: ProjectIndex.Index,
 	Cache: DocumentRegistry.Cache,
 	Context: CompletionContext.Result,
 	HostItems: {CompletionContext.ResponseItem}?
 ): {CompletionItems.Item}
-	const Session = CompletionSession(Settings, Project, Cache, Context, if Context.IsExplicit then nil else HostItems)
+	local Session = CompletionSession(Settings, Project, Cache, Context, if Context.IsExplicit then nil else HostItems)
 
 	for _, ProviderKind in ProviderOrder do
 		if Session:IsFull() then
@@ -176,7 +176,7 @@ const function RunProviders(
 			continue
 		end
 
-		if const Provider = GetProvider(Project, ProviderKind) then
+		if local Provider = GetProvider(Project, ProviderKind) then
 			Provider(Session)
 		end
 	end
@@ -186,21 +186,21 @@ end
 
 -- Queues each insert text that maps to one pending import. Items whose insert text is shared by different imports
 -- cannot be resolved later, so they are returned as ambiguous and finish their edit immediately.
-const function GroupPending(Output: {CompletionItems.Item}): (PendingGroups, {[CompletionItems.Pending]: boolean}?)
-	const Groups: PendingGroups = {}
+local function GroupPending(Output: {CompletionItems.Item}): (PendingGroups, {[CompletionItems.Pending]: boolean}?)
+	local Groups: PendingGroups = {}
 	local AmbiguousTexts: {[string]: boolean}? = nil
 	local AmbiguousPending: {[CompletionItems.Pending]: boolean}? = nil
 
 	for _, Item in Output do
-		const Pending = Item.Pending
-		const Edit = Item.textEdit
+		local Pending = Item.Pending
+		local Edit = Item.textEdit
 
 		if not Pending or not Edit then
 			continue
 		end
 
-		const Text = Edit.newText
-		const Existing = Groups[Text]
+		local Text = Edit.newText
+		local Existing = Groups[Text]
 
 		if AmbiguousTexts and AmbiguousTexts[Text] then
 			AmbiguousPending = AmbiguousPending or {}
@@ -220,7 +220,7 @@ const function GroupPending(Output: {CompletionItems.Item}): (PendingGroups, {[C
 	return Groups, AmbiguousPending
 end
 
-const function Complete(
+local function Complete(
 	self: Runtime,
 	Cache: DocumentRegistry.Cache,
 	Request: CompletionContext.Request,
@@ -228,8 +228,8 @@ const function Complete(
 	ProjectOverride: ProjectIndex.Index?,
 	QueuePending: QueuePending?
 ): AutocompleteResponse
-	const Data = self :: RuntimeData
-	const Context = CompletionContext.Build(Data.Settings, Cache, {
+	local Data = self :: RuntimeData
+	local Context = CompletionContext.Build(Data.Settings, Cache, {
 		Position = Request.Position,
 		LineText = Request.LineText,
 		ResponseItems = Response.items,
@@ -239,7 +239,7 @@ const function Complete(
 		return Response
 	end
 
-	const Output = RunProviders(Data.Settings, ProjectOverride or Data.Project, Cache, Context, Response.items)
+	local Output = RunProviders(Data.Settings, ProjectOverride or Data.Project, Cache, Context, Response.items)
 
 	if #Output == 0 then
 		return Response
@@ -256,18 +256,18 @@ const function Complete(
 		table.clear(Response.items)
 	end
 
-	const ResponseItems: {CompletionContext.ResponseItem} = Response.items or {}
+	local ResponseItems: {CompletionContext.ResponseItem} = Response.items or {}
 
 	Response.items = ResponseItems
 
 	for _, Item in Output do
-		const Pending = Item.Pending
+		local Pending = Item.Pending
 
 		if not Pending then
 			continue
 		end
 
-		const Edit = Item.textEdit
+		local Edit = Item.textEdit
 
 		if Edit and (not QueuePending or (AmbiguousPending and AmbiguousPending[Pending])) then
 			Item.textEdit = BuildPendingEdit(Data.Settings, Cache, Context, Pending)
@@ -285,25 +285,25 @@ const function Complete(
 	return Response
 end
 
-const function RefreshSettings(self: Runtime, Settings: SettingsStore.Store)
-	const Data = self :: RuntimeData
+local function RefreshSettings(self: Runtime, Settings: SettingsStore.Store)
+	local Data = self :: RuntimeData
 
 	Data.Settings = Settings
 	Data.Options = CompletionContext.BuildOptions(Settings)
 end
 
-const function ApplyPending(
+local function ApplyPending(
 	self: Runtime,
 	Cache: DocumentRegistry.Cache,
 	RequestContext: CompletionContext.Result,
 	Text: string,
 	Pending: CompletionItems.Pending
 ): EditPlan.TextEdit?
-	const Data = self :: RuntimeData
-	const Edit = BuildPendingEdit(Data.Settings, Cache, BuildPendingContext(Cache, RequestContext, Text), Pending)
-	const Line = RequestContext.Position.Line
-	const StartCharacter = RequestContext.Position.Character - RequestContext.ReplaceLength
-	const Range = Edit.replace
+	local Data = self :: RuntimeData
+	local Edit = BuildPendingEdit(Data.Settings, Cache, BuildPendingContext(Cache, RequestContext, Text), Pending)
+	local Line = RequestContext.Position.Line
+	local StartCharacter = RequestContext.Position.Character - RequestContext.ReplaceLength
+	local Range = Edit.replace
 
 	if Edit.newText == Text
 		and Range.start.line == Line
@@ -317,7 +317,7 @@ const function ApplyPending(
 	return Edit
 end
 
-const function Build(Settings: SettingsStore.Store, Project: ProjectIndex.Index): Runtime
+local function Build(Settings: SettingsStore.Store, Project: ProjectIndex.Index): Runtime
 	return {
 		Settings = Settings,
 		Project = Project,

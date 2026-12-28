@@ -18,10 +18,10 @@
         "Focused" tag while focused. One message label is shared by every input, since only the focused one shows it.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Overlay = require("./Overlay")
-const Style = require("@Interface/Style")
-const Text = require("@Interface/Text")
+local Builder = require("@Interface/Builder")
+local Overlay = require("./Overlay")
+local Style = require("@Interface/Style")
+local Text = require("@Interface/Text")
 
 export type Options = {
 	Value: string,
@@ -31,10 +31,10 @@ export type Options = {
 	OnCommit: (Text: string) -> (),
 }
 
-const MessageGap = 4
-const MessageMinWidth = 220
+local MessageGap = 4
+local MessageMinWidth = 220
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".ValueInput",
 		Properties = {Size = UDim2.fromScale(1, 1), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = "$Strong", TextTruncate = Enum.TextTruncate.AtEnd},
@@ -75,14 +75,14 @@ local Message: TextLabel? = nil
 local Follow: RBXScriptConnection? = nil
 
 -- The shared message label, recreated when the overlay layer it lived in was replaced.
-const function GetMessage(): TextLabel
-	if const Existing = Message then
+local function GetMessage(): TextLabel
+	if local Existing = Message then
 		if Existing.Parent then
 			return Existing
 		end
 	end
 
-	const Label = Builder.Create(Instance.new("TextLabel"), "FieldMessage")
+	local Label = Builder.Create(Instance.new("TextLabel"), "FieldMessage")
 
 	Label.Parent = Overlay.GetLayer()
 	Message = Label
@@ -90,32 +90,32 @@ const function GetMessage(): TextLabel
 	return Label
 end
 
-const function PlaceMessage(Label: TextLabel, Input: TextBox)
-	const Offset = Overlay.Offset(Input)
+local function PlaceMessage(Label: TextLabel, Input: TextBox)
+	local Offset = Overlay.Offset(Input)
 
 	Label.Position = UDim2.fromOffset(Offset.X, Offset.Y + Input.AbsoluteSize.Y + MessageGap)
 end
 
-const function HideMessage()
-	if const Connection = Follow then
+local function HideMessage()
+	if local Connection = Follow then
 		Connection:Disconnect()
 		Follow = nil
 	end
 
-	if const Label = Message then
+	if local Label = Message then
 		Label.Visible = false
 	end
 end
 
-const function ShowMessage(Input: TextBox, Problem: string)
+local function ShowMessage(Input: TextBox, Problem: string)
 	if Problem == "" then
 		HideMessage()
 
 		return
 	end
 
-	const Label = GetMessage()
-	const Constraint = Label:FindFirstChildOfClass("UISizeConstraint") or Instance.new("UISizeConstraint")
+	local Label = GetMessage()
+	local Constraint = Label:FindFirstChildOfClass("UISizeConstraint") or Instance.new("UISizeConstraint")
 
 	Constraint.MaxSize = Vector2.new(math.max(Input.AbsoluteSize.X, MessageMinWidth), math.huge)
 	Constraint.Parent = Label
@@ -130,12 +130,12 @@ const function ShowMessage(Input: TextBox, Problem: string)
 	end
 end
 
-const function Create(Options: Options): TextBox
-	const Input = Builder.Create(Instance.new("TextBox"), Options.Tags)
-	const Validate = Options.Validate
+local function Create(Options: Options): TextBox
+	local Input = Builder.Create(Instance.new("TextBox"), Options.Tags)
+	local Validate = Options.Validate
 
-	const function Check(): boolean
-		const Problem = if Validate then Validate(Input.Text) else ""
+	local function Check(): boolean
+		local Problem = if Validate then Validate(Input.Text) else ""
 
 		Builder.SetTag(Input, "Invalid", Problem ~= "")
 

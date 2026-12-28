@@ -18,14 +18,14 @@
         like an `if` one (StyLua leaves it as written).
 ]]
 
-const Lists = require("./Lists")
-const Rules = require("./Rules")
-const Shapes = require("./Shapes")
-const Space = require("./Space")
-const Style = require("./Style")
-const Tokens = require("./Tokens")
-const Tree = require("@Formatter/Syntax/Tree")
-const Trivia = require("./Trivia")
+local Lists = require("./Lists")
+local Rules = require("./Rules")
+local Shapes = require("./Shapes")
+local Space = require("./Space")
+local Style = require("./Style")
+local Tokens = require("./Tokens")
+local Tree = require("@Formatter/Syntax/Tree")
+local Trivia = require("./Trivia")
 
 type Context = Style.Context
 type Shape = Space.Shape
@@ -41,21 +41,21 @@ type Header = {
 	Close: Token,
 }
 
-const function RemoveConditionParentheses(Node: Expression): Expression
+local function RemoveConditionParentheses(Node: Expression): Expression
 	if Node.Kind ~= "Parentheses" then
 		return Node
 	end
 
-	const Comments = Trivia.TrailingComments(Node)
+	local Comments = Trivia.TrailingComments(Node)
 
 	return Trivia.AppendTrailing(Node.Inner, Comments)
 end
 
-const function FormatDo(Context: Context, Node: Tree.Do, Shape: Shape): Tree.Do
-	const Leading = {Style.Indent(Context, Shape)}
-	const Trailing = {Style.NewLine()}
-	const Do = Tokens.FormatSymbol(Context, Node.Do, "do", Shape)
-	const End = Tokens.FormatEnd(Context, Node.End, true, Shape)
+local function FormatDo(Context: Context, Node: Tree.Do, Shape: Shape): Tree.Do
+	local Leading = {Style.Indent(Context, Shape)}
+	local Trailing = {Style.NewLine()}
+	local Do = Tokens.FormatSymbol(Context, Node.Do, "do", Shape)
+	local End = Tokens.FormatEnd(Context, Node.End, true, Shape)
 
 	return {
 		Kind = "Do",
@@ -67,12 +67,12 @@ end
 
 -- Whether a generic for stays on one line around its single value: a call with one table as its argument, and no
 -- comments around it.
-const function HugsGenericFor(Values: List<Expression>): boolean
+local function HugsGenericFor(Values: List<Expression>): boolean
 	if #Values.Items ~= 1 then
 		return false
 	end
 
-	const Value = Values.Items[1]
+	local Value = Values.Items[1]
 
 	if Trivia.HasLeadingComments(Value, "All") or Trivia.HasTrailingComments(Value, "All") then
 		return false
@@ -80,14 +80,14 @@ const function HugsGenericFor(Values: List<Expression>): boolean
 		return false
 	end
 
-	const Suffix = Value.Suffixes[1]
+	local Suffix = Value.Suffixes[1]
 
 	if Suffix.Kind ~= "AnonymousCall" then
 		return false
 	elseif Suffix.Args.Kind == "Table" then
 		return true
 	elseif Suffix.Args.Kind == "ArgumentList" then
-		const Arguments = Suffix.Args.Arguments.Items
+		local Arguments = Suffix.Args.Arguments.Items
 
 		return #Arguments == 1 and Arguments[1].Kind == "Table"
 	end
@@ -95,36 +95,36 @@ const function HugsGenericFor(Values: List<Expression>): boolean
 	return false
 end
 
-const function FormatGenericFor(Context: Context, Node: Tree.GenericFor, Shape: Shape): Tree.GenericFor
-	const Leading = {Style.Indent(Context, Shape)}
-	const NamesShape = Space.Add(Shape, 4)
+local function FormatGenericFor(Context: Context, Node: Tree.GenericFor, Shape: Shape): Tree.GenericFor
+	local Leading = {Style.Indent(Context, Shape)}
+	local NamesShape = Space.Add(Shape, 4)
 
 	-- StyLua keeps the loop names and their types apart, so the names are measured without the types.
-	const Names = {Kind = "List", Items = {}, Separators = Node.Names.Separators} :: List<Token>
-	const Types: {[number]: Tree.TypeSpecifier} = {}
+	local Names = {Kind = "List", Items = {}, Separators = Node.Names.Separators} :: List<Token>
+	local Types: {[number]: Tree.TypeSpecifier} = {}
 	local TypesWidth = 0
 
 	for Index, Parameter in Node.Names.Items do
 		Names.Items[Index] = Parameter.Name
 
 		if Parameter.Type then
-			const Type = Rules.TypeSpecifier(Context, Parameter.Type, NamesShape)
+			local Type = Rules.TypeSpecifier(Context, Parameter.Type, NamesShape)
 
 			Types[Index] = Type
 			TypesWidth += #Tree.Print(Type)
 		end
 	end
 
-	const SingleLineNames = Lists.Format(Context, Names, NamesShape, Tokens.Format)
-	const SingleLineShape = Space.Add(Space.TakeFirstLine(NamesShape, SingleLineNames), TypesWidth)
-	const NamesMultiline = Trivia.ContainsComments(Names)
+	local SingleLineNames = Lists.Format(Context, Names, NamesShape, Tokens.Format)
+	local SingleLineShape = Space.Add(Space.TakeFirstLine(NamesShape, SingleLineNames), TypesWidth)
+	local NamesMultiline = Trivia.ContainsComments(Names)
 		or Trivia.SpansMultipleLines(SingleLineNames)
 		or Space.OverBudget(SingleLineShape)
 
 	local FormattedNames = SingleLineNames
 
 	if NamesMultiline then
-		const MultilineShape = Space.IncrementAdditionalIndent(Space.Reset(NamesShape))
+		local MultilineShape = Space.IncrementAdditionalIndent(Space.Reset(NamesShape))
 
 		FormattedNames = Trivia.AppendLeading(
 			Lists.FormatMultiline(Context, Names, MultilineShape, Tokens.Format, nil),
@@ -132,22 +132,22 @@ const function FormatGenericFor(Context: Context, Node: Tree.GenericFor, Shape: 
 		)
 	end
 
-	const Parameters = {Kind = "List", Items = {}, Separators = FormattedNames.Separators} :: List<Tree.Parameter>
+	local Parameters = {Kind = "List", Items = {}, Separators = FormattedNames.Separators} :: List<Tree.Parameter>
 
 	for Index, Name in FormattedNames.Items do
 		Parameters.Items[Index] = {Kind = "Parameter", Name = Name, Type = Types[Index]}
 	end
 
-	const InShape = if NamesMultiline then Space.Add(Space.Reset(NamesShape), 3) else Space.Add(SingleLineShape, 4)
-	const SingleLineValues = Lists.Format(Context, Node.Values, InShape, Rules.Expression)
-	const ValuesMultiline = (
+	local InShape = if NamesMultiline then Space.Add(Space.Reset(NamesShape), 3) else Space.Add(SingleLineShape, 4)
+	local SingleLineValues = Lists.Format(Context, Node.Values, InShape, Rules.Expression)
+	local ValuesMultiline = (
 		Trivia.HasTrailingComments(Node.In, "All")
 		or Trivia.ContainsComments(Node.Values)
 		or Trivia.SpansMultipleLines(SingleLineValues)
 		or Space.OverBudget(Space.TakeFirstLine(InShape, SingleLineValues))
 	) and not HugsGenericFor(Node.Values)
 
-	const NewLineIndent = {Style.NewLine(), Style.Indent(Context, InShape)}
+	local NewLineIndent = {Style.NewLine(), Style.Indent(Context, InShape)}
 	local In: Token
 
 	if NamesMultiline then
@@ -160,7 +160,7 @@ const function FormatGenericFor(Context: Context, Node: Tree.GenericFor, Shape: 
 	local Do: Token
 
 	if ValuesMultiline then
-		const MultilineShape = Space.IncrementAdditionalIndent(Space.Reset(InShape))
+		local MultilineShape = Space.IncrementAdditionalIndent(Space.Reset(InShape))
 
 		Values = Trivia.PrependNewLineIndent(
 			Context,
@@ -172,8 +172,8 @@ const function FormatGenericFor(Context: Context, Node: Tree.GenericFor, Shape: 
 		Do = Tokens.FormatSymbol(Context, Node.Do, " do", InShape)
 	end
 
-	const For = Tokens.FormatSymbol(Context, Node.For, if NamesMultiline then "for" else "for ", NamesShape)
-	const End = Tokens.FormatEnd(Context, Node.End, true, InShape)
+	local For = Tokens.FormatSymbol(Context, Node.For, if NamesMultiline then "for" else "for ", NamesShape)
+	local End = Tokens.FormatEnd(Context, Node.End, true, InShape)
 
 	return {
 		Kind = "GenericFor",
@@ -189,11 +189,11 @@ end
 
 -- Whether comments before an `elseif` or `else` were written deeper than Shape's indent, so they stay one level
 -- deeper, with the block they follow.
-const function ShouldIndentFurther(Leading: {Tree.Trivia}, Shape: Shape): boolean
-	const Level = Shape.Block + Shape.Additional
+local function ShouldIndentFurther(Leading: {Tree.Trivia}, Shape: Shape): boolean
+	local Level = Shape.Block + Shape.Additional
 
 	for Index, Item in Leading do
-		const Next = Leading[Index + 1]
+		local Next = Leading[Index + 1]
 
 		if not Next or Item.Kind ~= "Whitespace" or not Trivia.IsComment(Next) then
 			continue
@@ -203,7 +203,7 @@ const function ShouldIndentFurther(Leading: {Tree.Trivia}, Shape: Shape): boolea
 		local Spaces = 0
 
 		for Position = #Item.Text, 1, -1 do
-			const Byte = string.byte(Item.Text, Position)
+			local Byte = string.byte(Item.Text, Position)
 
 			if Byte == 10 or Byte == 13 then
 				break
@@ -224,7 +224,7 @@ end
 
 -- A multiline binding: a new line after `=` when the condition hangs below it, and the binding moved onto its own
 -- line when the keyword before it has comments.
-const function HangBinding(
+local function HangBinding(
 	Context: Context,
 	Binding: Tree.ConditionBinding,
 	Shape: Shape,
@@ -239,7 +239,7 @@ const function HangBinding(
 			else Trivia.WithTrailing(Equal, {Style.NewLine()})
 	end
 
-	const Keyword = if KeywordHasComments
+	local Keyword = if KeywordHasComments
 		then Trivia.AppendLeading(
 			Binding.Keyword,
 			{Style.Indent(Context, Space.IncrementAdditionalIndent(Space.Reset(Shape)))}
@@ -251,7 +251,7 @@ end
 
 -- The keyword, binding, condition and closing `then`/`do` of an `if`, `elseif` or `while` laid out multiline: the
 -- condition hangs below the keyword, or below the binding, which stays on the keyword line.
-const function FormatMultilineCondition(
+local function FormatMultilineCondition(
 	Context: Context,
 	Keyword: Token,
 	Binding: Tree.ConditionBinding?,
@@ -261,12 +261,12 @@ const function FormatMultilineCondition(
 	Shape: Shape,
 	HangCondition: boolean
 ): Header
-	const KeywordHasComments = Trivia.HasTrailingComments(Keyword, "All")
-	const HungBinding = if Binding then HangBinding(Context, Binding, Shape, HangCondition, KeywordHasComments) else nil
+	local KeywordHasComments = Trivia.HasTrailingComments(Keyword, "All")
+	local HungBinding = if Binding then HangBinding(Context, Binding, Shape, HangCondition, KeywordHasComments) else nil
 	local FormattedCondition: Expression
 
 	if HangCondition then
-		const HangShape = Space.IncrementAdditionalIndent(Space.Reset(Shape))
+		local HangShape = Space.IncrementAdditionalIndent(Space.Reset(Shape))
 
 		FormattedCondition = Trivia.AppendLeading(
 			Rules.HangExpressionTrailingNewLine(Context, Condition, HangShape, nil),
@@ -284,20 +284,20 @@ const function FormatMultilineCondition(
 	}
 end
 
-const function FormatElseIf(Context: Context, Node: Tree.ElseIf, Shape: Shape): Tree.ElseIf
-	const LineShape = Space.Reset(Shape)
-	const Condition = RemoveConditionParentheses(Node.Condition)
-	const BindingHasComments = Node.Binding ~= nil and Trivia.ContainsComments(Node.Binding)
-	const Binding = if Node.Binding then Rules.ConditionBinding(Context, Node.Binding, LineShape) else nil
-	const BindingWidth = if Binding then Rules.ConditionBindingWidth(Binding) else 0
-	const ElseIf = Tokens.FormatEnd(Context, Node.ElseIf, ShouldIndentFurther(Node.ElseIf.Leading, LineShape), LineShape)
-	const SingleLineCondition = Rules.Expression(Context, Condition, Space.Add(LineShape, 7 + BindingWidth))
+local function FormatElseIf(Context: Context, Node: Tree.ElseIf, Shape: Shape): Tree.ElseIf
+	local LineShape = Space.Reset(Shape)
+	local Condition = RemoveConditionParentheses(Node.Condition)
+	local BindingHasComments = Node.Binding ~= nil and Trivia.ContainsComments(Node.Binding)
+	local Binding = if Node.Binding then Rules.ConditionBinding(Context, Node.Binding, LineShape) else nil
+	local BindingWidth = if Binding then Rules.ConditionBindingWidth(Binding) else 0
+	local ElseIf = Tokens.FormatEnd(Context, Node.ElseIf, ShouldIndentFurther(Node.ElseIf.Leading, LineShape), LineShape)
+	local SingleLineCondition = Rules.Expression(Context, Condition, Space.Add(LineShape, 7 + BindingWidth))
 
 	-- 7 = "elseif ", 5 = " then"
-	const SingleLineShape = Space.Add(LineShape, 12 + BindingWidth + #Tree.Print(Trivia.Strip(SingleLineCondition)))
-	const ConditionHasComments = BindingHasComments or Trivia.ContainsComments(Condition)
-	const ElseIfHasComments = Trivia.HasTrailingComments(Node.ElseIf, "All")
-	const Multiline = Space.OverBudget(SingleLineShape)
+	local SingleLineShape = Space.Add(LineShape, 12 + BindingWidth + #Tree.Print(Trivia.Strip(SingleLineCondition)))
+	local ConditionHasComments = BindingHasComments or Trivia.ContainsComments(Condition)
+	local ElseIfHasComments = Trivia.HasTrailingComments(Node.ElseIf, "All")
+	local Multiline = Space.OverBudget(SingleLineShape)
 		or ElseIfHasComments
 		or Trivia.HasLeadingComments(Node.Then, "All")
 		or ConditionHasComments
@@ -315,7 +315,7 @@ const function FormatElseIf(Context: Context, Node: Tree.ElseIf, Shape: Shape): 
 			Keyword = Trivia.AppendTrailing(ElseIf, {Style.NewLine()})
 		end
 
-		const HangCondition = not Binding or Space.OverBudget(SingleLineShape) or ConditionHasComments
+		local HangCondition = not Binding or Space.OverBudget(SingleLineShape) or ConditionHasComments
 
 		Formatted = FormatMultilineCondition(
 			Context,
@@ -340,7 +340,7 @@ const function FormatElseIf(Context: Context, Node: Tree.ElseIf, Shape: Shape): 
 end
 
 -- An `if` guard: `if condition then return value end`, with no `elseif` or `else` and no comments inside.
-const function IsIfGuard(Node: Tree.If): boolean
+local function IsIfGuard(Node: Tree.If): boolean
 	return #Node.ElseIfs == 0
 		and Node.ElseBody == nil
 		and Shapes.IsBlockSimple(Node.Body)
@@ -349,22 +349,22 @@ const function IsIfGuard(Node: Tree.If): boolean
 end
 
 -- An `if` guard on one line, with its single statement between single spaces.
-const function CollapseIf(
+local function CollapseIf(
 	Context: Context,
 	Node: Tree.If,
 	Head: Header,
 	Shape: Shape,
 	SingleLineShape: Shape
 ): Tree.If
-	const Spaced = {Style.Spaces(1)}
-	const Body = {Kind = "Block", Statements = {}, Semicolons = {}} :: Tree.Block
+	local Spaced = {Style.Spaces(1)}
+	local Body = {Kind = "Block", Statements = {}, Semicolons = {}} :: Tree.Block
 
 	if Node.Body.Statements[1] then
-		const Statement = Rules.StatementNoTrivia(Context, Node.Body.Statements[1], SingleLineShape)
+		local Statement = Rules.StatementNoTrivia(Context, Node.Body.Statements[1], SingleLineShape)
 
 		Body.Statements[1] = Trivia.WithTrailing(Trivia.WithLeading(Statement, Spaced), Spaced)
 	elseif Node.Body.Last then
-		const Last = Rules.LastStatementNoTrivia(Context, Node.Body.Last, SingleLineShape)
+		local Last = Rules.LastStatementNoTrivia(Context, Node.Body.Last, SingleLineShape)
 
 		Body.Last = Trivia.WithTrailing(Trivia.WithLeading(Last, Spaced), Spaced)
 	end
@@ -381,20 +381,20 @@ const function CollapseIf(
 	}
 end
 
-const function FormatIf(Context: Context, Node: Tree.If, Shape: Shape): Tree.If
-	const Leading = {Style.Indent(Context, Shape)}
-	const Trailing = {Style.NewLine()}
-	const Condition = RemoveConditionParentheses(Node.Condition)
-	const BindingHasComments = Node.Binding ~= nil and Trivia.ContainsComments(Node.Binding)
-	const Binding = if Node.Binding then Rules.ConditionBinding(Context, Node.Binding, Shape) else nil
-	const BindingWidth = if Binding then Rules.ConditionBindingWidth(Binding) else 0
+local function FormatIf(Context: Context, Node: Tree.If, Shape: Shape): Tree.If
+	local Leading = {Style.Indent(Context, Shape)}
+	local Trailing = {Style.NewLine()}
+	local Condition = RemoveConditionParentheses(Node.Condition)
+	local BindingHasComments = Node.Binding ~= nil and Trivia.ContainsComments(Node.Binding)
+	local Binding = if Node.Binding then Rules.ConditionBinding(Context, Node.Binding, Shape) else nil
+	local BindingWidth = if Binding then Rules.ConditionBindingWidth(Binding) else 0
 
 	-- 3 = "if ", 5 = " then"
-	const SingleLineCondition = Rules.Expression(Context, Condition, Space.Add(Shape, 8 + BindingWidth))
-	const SingleLineShape = Space.Add(Shape, 8 + BindingWidth + #Tree.Print(Trivia.Strip(SingleLineCondition)))
-	const ConditionHasComments = BindingHasComments or Trivia.ContainsComments(Condition)
-	const IfHasComments = Trivia.HasTrailingComments(Node.If, "All")
-	const Multiline = Space.OverBudget(SingleLineShape)
+	local SingleLineCondition = Rules.Expression(Context, Condition, Space.Add(Shape, 8 + BindingWidth))
+	local SingleLineShape = Space.Add(Shape, 8 + BindingWidth + #Tree.Print(Trivia.Strip(SingleLineCondition)))
+	local ConditionHasComments = BindingHasComments or Trivia.ContainsComments(Condition)
+	local IfHasComments = Trivia.HasTrailingComments(Node.If, "All")
+	local Multiline = Space.OverBudget(SingleLineShape)
 		or IfHasComments
 		or Trivia.HasLeadingComments(Node.Then, "All")
 		or ConditionHasComments
@@ -407,7 +407,7 @@ const function FormatIf(Context: Context, Node: Tree.If, Shape: Shape): Tree.If
 	} :: Header
 
 	if not Multiline and IsIfGuard(Node) and Style.CollapseSimpleConditional(Context, Node) then
-		const Collapsed = CollapseIf(Context, Node, Head, Shape, SingleLineShape)
+		local Collapsed = CollapseIf(Context, Node, Head, Shape, SingleLineShape)
 
 		if not Space.OverBudget(Space.Add(Shape, #Tree.Print(Trivia.Strip(Collapsed)))) then
 			return Collapsed
@@ -421,7 +421,7 @@ const function FormatIf(Context: Context, Node: Tree.If, Shape: Shape): Tree.If
 			Keyword = Trivia.AppendTrailing(Tokens.FormatSymbol(Context, Node.If, "if", Shape), Trailing)
 		end
 
-		const HangCondition = not Binding or Space.OverBudget(SingleLineShape) or ConditionHasComments
+		local HangCondition = not Binding or Space.OverBudget(SingleLineShape) or ConditionHasComments
 
 		Head = FormatMultilineCondition(
 			Context,
@@ -435,8 +435,8 @@ const function FormatIf(Context: Context, Node: Tree.If, Shape: Shape): Tree.If
 		)
 	end
 
-	const BlockShape = Space.IncrementBlockIndent(Space.Reset(Shape))
-	const ElseIfs: {Tree.ElseIf} = {}
+	local BlockShape = Space.IncrementBlockIndent(Space.Reset(Shape))
+	local ElseIfs: {Tree.ElseIf} = {}
 
 	for _, ElseIf in Node.ElseIfs do
 		table.insert(ElseIfs, FormatElseIf(Context, ElseIf, Shape))
@@ -446,13 +446,13 @@ const function FormatIf(Context: Context, Node: Tree.If, Shape: Shape): Tree.If
 	local ElseBody: Tree.Block? = nil
 
 	if Node.Else and Node.ElseBody then
-		const Formatted = Tokens.FormatEnd(Context, Node.Else, ShouldIndentFurther(Node.Else.Leading, Shape), Shape)
+		local Formatted = Tokens.FormatEnd(Context, Node.Else, ShouldIndentFurther(Node.Else.Leading, Shape), Shape)
 
 		Else = Trivia.AppendTrailing(Trivia.AppendLeading(Formatted, Leading), Trailing)
 		ElseBody = Rules.Block(Context, Node.ElseBody, BlockShape)
 	end
 
-	const End = Tokens.FormatEnd(Context, Node.End, true, Shape)
+	local End = Tokens.FormatEnd(Context, Node.End, true, Shape)
 
 	return {
 		Kind = "If",
@@ -468,13 +468,13 @@ const function FormatIf(Context: Context, Node: Tree.If, Shape: Shape): Tree.If
 	}
 end
 
-const function FormatNumericFor(Context: Context, Node: Tree.NumericFor, Shape: Shape): Tree.NumericFor
-	const Leading = {Style.Indent(Context, Shape)}
-	const Trailing = {Style.NewLine()}
-	const Index = Node.Index
-	const For = Tokens.FormatSymbol(Context, Node.For, "for ", Shape)
-	const Do = Tokens.FormatSymbol(Context, Node.Do, " do", Shape)
-	const End = Tokens.FormatEnd(Context, Node.End, true, Shape)
+local function FormatNumericFor(Context: Context, Node: Tree.NumericFor, Shape: Shape): Tree.NumericFor
+	local Leading = {Style.Indent(Context, Shape)}
+	local Trailing = {Style.NewLine()}
+	local Index = Node.Index
+	local For = Tokens.FormatSymbol(Context, Node.For, "for ", Shape)
+	local Do = Tokens.FormatSymbol(Context, Node.Do, " do", Shape)
+	local End = Tokens.FormatEnd(Context, Node.End, true, Shape)
 
 	return {
 		Kind = "NumericFor",
@@ -496,16 +496,16 @@ const function FormatNumericFor(Context: Context, Node: Tree.NumericFor, Shape: 
 	}
 end
 
-const function FormatRepeat(Context: Context, Node: Tree.Repeat, Shape: Shape): Tree.Repeat
-	const Leading = {Style.Indent(Context, Shape)}
-	const Trailing = {Style.NewLine()}
-	const Repeat = Tokens.FormatSymbol(Context, Node.Repeat, "repeat", Shape)
-	const Until = Tokens.FormatSymbol(Context, Node.Until, "until ", Shape)
-	const Condition = RemoveConditionParentheses(Node.Condition)
+local function FormatRepeat(Context: Context, Node: Tree.Repeat, Shape: Shape): Tree.Repeat
+	local Leading = {Style.Indent(Context, Shape)}
+	local Trailing = {Style.NewLine()}
+	local Repeat = Tokens.FormatSymbol(Context, Node.Repeat, "repeat", Shape)
+	local Until = Tokens.FormatSymbol(Context, Node.Until, "until ", Shape)
+	local Condition = RemoveConditionParentheses(Node.Condition)
 
 	-- 6 = "until "
-	const ConditionShape = Space.Add(Shape, 6)
-	const Multiline = Space.OverBudget(Space.Add(ConditionShape, #Tree.Print(Trivia.Strip(Condition))))
+	local ConditionShape = Space.Add(Shape, 6)
+	local Multiline = Space.OverBudget(Space.Add(ConditionShape, #Tree.Print(Trivia.Strip(Condition))))
 		or Trivia.HasInlineComments(Condition)
 
 	return {
@@ -524,20 +524,20 @@ const function FormatRepeat(Context: Context, Node: Tree.Repeat, Shape: Shape): 
 	}
 end
 
-const function FormatWhile(Context: Context, Node: Tree.While, Shape: Shape): Tree.While
-	const Leading = {Style.Indent(Context, Shape)}
-	const Trailing = {Style.NewLine()}
-	const Condition = RemoveConditionParentheses(Node.Condition)
-	const BindingHasComments = Node.Binding ~= nil and Trivia.ContainsComments(Node.Binding)
-	const Binding = if Node.Binding then Rules.ConditionBinding(Context, Node.Binding, Shape) else nil
-	const BindingWidth = if Binding then Rules.ConditionBindingWidth(Binding) else 0
+local function FormatWhile(Context: Context, Node: Tree.While, Shape: Shape): Tree.While
+	local Leading = {Style.Indent(Context, Shape)}
+	local Trailing = {Style.NewLine()}
+	local Condition = RemoveConditionParentheses(Node.Condition)
+	local BindingHasComments = Node.Binding ~= nil and Trivia.ContainsComments(Node.Binding)
+	local Binding = if Node.Binding then Rules.ConditionBinding(Context, Node.Binding, Shape) else nil
+	local BindingWidth = if Binding then Rules.ConditionBindingWidth(Binding) else 0
 
 	-- 6 = "while ", 3 = " do"
-	const SingleLineCondition = Rules.Expression(Context, Condition, Space.Add(Shape, 6 + BindingWidth))
-	const SingleLineShape = Space.Add(Shape, 9 + BindingWidth + #Tree.Print(Trivia.Strip(SingleLineCondition)))
-	const ConditionHasComments = BindingHasComments or Trivia.ContainsComments(Condition)
-	const WhileHasComments = Trivia.HasTrailingComments(Node.While, "All")
-	const Multiline = Space.OverBudget(SingleLineShape)
+	local SingleLineCondition = Rules.Expression(Context, Condition, Space.Add(Shape, 6 + BindingWidth))
+	local SingleLineShape = Space.Add(Shape, 9 + BindingWidth + #Tree.Print(Trivia.Strip(SingleLineCondition)))
+	local ConditionHasComments = BindingHasComments or Trivia.ContainsComments(Condition)
+	local WhileHasComments = Trivia.HasTrailingComments(Node.While, "All")
+	local Multiline = Space.OverBudget(SingleLineShape)
 		or WhileHasComments
 		or Trivia.HasLeadingComments(Node.Do, "All")
 		or ConditionHasComments
@@ -556,7 +556,7 @@ const function FormatWhile(Context: Context, Node: Tree.While, Shape: Shape): Tr
 			Keyword = Trivia.AppendTrailing(Tokens.FormatSymbol(Context, Node.While, "while", Shape), Trailing)
 		end
 
-		const HangCondition = not Binding or Space.OverBudget(SingleLineShape) or ConditionHasComments
+		local HangCondition = not Binding or Space.OverBudget(SingleLineShape) or ConditionHasComments
 
 		Head = FormatMultilineCondition(
 			Context,
@@ -570,7 +570,7 @@ const function FormatWhile(Context: Context, Node: Tree.While, Shape: Shape): Tr
 		)
 	end
 
-	const End = Tokens.FormatEnd(Context, Node.End, true, Shape)
+	local End = Tokens.FormatEnd(Context, Node.End, true, Shape)
 
 	return {
 		Kind = "While",
@@ -597,7 +597,7 @@ function Rules.Statement(Context: Context, Node: Tree.Statement, Shape: Shape): 
 	elseif Node.Kind == "CompoundAssignment" then
 		return Rules.CompoundAssignment(Context, Node, Shape)
 	elseif Node.Kind == "Call" then
-		const Call = Trivia.AppendLeading(Rules.Call(Context, Node, Shape), {Style.Indent(Context, Shape)})
+		local Call = Trivia.AppendLeading(Rules.Call(Context, Node, Shape), {Style.Indent(Context, Shape)})
 
 		return Trivia.AppendTrailing(Call, {Style.NewLine()})
 	elseif Node.Kind == "Do" then

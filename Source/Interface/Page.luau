@@ -12,7 +12,7 @@
         services a page may use (search count, toolbar actions, the Create button, sidebar badges, settings).
 ]]
 
-const SettingsStore = require("@Settings/Store")
+local SettingsStore = require("@Settings/Store")
 
 export type Context = {
 	Settings: SettingsStore.Store,

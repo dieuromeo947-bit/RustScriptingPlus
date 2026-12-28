@@ -21,9 +21,9 @@
         Once fully closed the clip is hidden, so list layouts skip it (no gap left behind for closed content).
 ]]
 
-const Builder = require("@Interface/Builder")
-const Motion = require("@Interface/Motion")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Motion = require("@Interface/Motion")
+local Style = require("@Interface/Style")
 
 export type Collapse = {
 	Instance: Frame,
@@ -31,15 +31,15 @@ export type Collapse = {
 }
 
 -- Marks an instance whose collapses size at once.
-const SettlingAttribute = "CollapseSettling"
+local SettlingAttribute = "CollapseSettling"
 
-const Rules = {
+local Rules = {
 	{Selector = ".Collapse", Properties = {ClipsDescendants = true}},
 	{Selector = ".CollapseContent", Priority = 0, Properties = {Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y}},
 } :: {Style.Rule}
 
 -- Whether Node is inside an instance being settled.
-const function IsSettling(Node: Instance): boolean
+local function IsSettling(Node: Instance): boolean
 	local Current = Node.Parent
 
 	while Current do
@@ -54,26 +54,26 @@ const function IsSettling(Node: Instance): boolean
 end
 
 -- Lets the collapses inside Host size at once for Seconds, while it is shown and lays itself out.
-const function Settle(Host: Instance, Seconds: number)
+local function Settle(Host: Instance, Seconds: number)
 	Host:SetAttribute(SettlingAttribute, true)
 	task.delay(Seconds, function()
 		Host:SetAttribute(SettlingAttribute, nil)
 	end)
 end
 
-const function Create(Content: GuiObject, Open: boolean): Collapse
-	const Clip = Builder.Create(Instance.new("Frame"), "Collapse", {Builder.Create(Content, "CollapseContent")})
-	const Height = Motion.Channel(Clip, Motion.Smooth)
+local function Create(Content: GuiObject, Open: boolean): Collapse
+	local Clip = Builder.Create(Instance.new("Frame"), "Collapse", {Builder.Create(Content, "CollapseContent")})
+	local Height = Motion.Channel(Clip, Motion.Smooth)
 	local IsOpen = Open
 	-- Until the first measurement or SetOpen.
 	local Fresh = true
 	local Stamp = 0
 
-	const function Target(): UDim2
+	local function Target(): UDim2
 		return UDim2.new(1, 0, 0, if IsOpen then Content.AbsoluteSize.Y else 0)
 	end
 
-	const function SetOpen(Next: boolean)
+	local function SetOpen(Next: boolean)
 		if Next == IsOpen then
 			return
 		end
@@ -82,7 +82,7 @@ const function Create(Content: GuiObject, Open: boolean): Collapse
 		Fresh = false
 		Stamp += 1
 
-		const Current = Stamp
+		local Current = Stamp
 
 		if Next then
 			Clip.Visible = true

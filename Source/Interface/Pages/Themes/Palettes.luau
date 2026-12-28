@@ -21,7 +21,7 @@ type OrderEntry = {
 	Children: {{Name: string, Dark: boolean}}?,
 }
 
-const Families = {
+local Families = {
 	Catppuccin = {
 		Latte = {
 			["Text Color"] = "#4c4f69",
@@ -2286,7 +2286,7 @@ const Families = {
 	}
 }
 
-const Order = {
+local Order = {
 	{
 		Name = "Catppuccin",
 		Children = {

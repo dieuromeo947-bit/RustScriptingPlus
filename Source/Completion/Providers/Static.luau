@@ -12,13 +12,13 @@
         and quick access and snippet completions while typing ordinary code.
 ]]
 
-const CompletionContext = require("@Completion/Context")
-const CompletionItems = require("@Completion/Items")
-const CompletionSession = require("@Completion/Session")
+local CompletionContext = require("@Completion/Context")
+local CompletionItems = require("@Completion/Items")
+local CompletionSession = require("@Completion/Session")
 
-const Dictionary = require("@Shared/Dictionary")
-const MatchesQuery = require("@Shared/Search")
-const ScriptContext = require("@Shared/ScriptContext")
+local Dictionary = require("@Shared/Dictionary")
+local MatchesQuery = require("@Shared/Search")
+local ScriptContext = require("@Shared/ScriptContext")
 
 type StaticRecord = {
 	Label: string,
@@ -28,16 +28,16 @@ type StaticRecord = {
 	Kind: CompletionContext.StaticKind,
 }
 
-const Records: {StaticRecord} = {}
-const QuickTags = {
+local Records: {StaticRecord} = {}
+local QuickTags = {
 	Enum.CompletionItemTag.AddParens,
 	Enum.CompletionItemTag.PutCursorInParens,
 }
-const QuickNoParameterTags = {
+local QuickNoParameterTags = {
 	Enum.CompletionItemTag.AddParens,
 }
 
-const function AddRecords(
+local function AddRecords(
 	Source: {[string]: string},
 	InsertPrefix: string,
 	Kind: CompletionContext.StaticKind,
@@ -62,13 +62,13 @@ table.sort(Records, function(Left: StaticRecord, Right: StaticRecord): boolean
 	return Left.Label < Right.Label
 end)
 
-const function Provide(Session: CompletionSession.Session)
-	const Settings = Session.Settings
-	const Cache = Session.Cache
-	const Context = Session.Context
-	const WordLength = #Context.Word
+local function Provide(Session: CompletionSession.Session)
+	local Settings = Session.Settings
+	local Cache = Session.Cache
+	local Context = Session.Context
+	local WordLength = #Context.Word
 
-	if const StaticKind = Context.StaticKind then
+	if local StaticKind = Context.StaticKind then
 		for _, Record in Records do
 			if Session:IsFull() then
 				break
