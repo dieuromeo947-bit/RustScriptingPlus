@@ -16,10 +16,10 @@
         Colors the mockup draws translucent are pre-blended over Surface, since Color3 has no alpha.
 ]]
 
-const SansFamily = "rbxasset://fonts/families/SourceSansPro.json"
-const MonoFamily = "rbxasset://fonts/families/Inconsolata.json"
-const EditorFamily = "rbxasset://fonts/families/RobotoMono.json"
-const Utility = "rbxasset://studio_svg_textures/Shared/Utility"
+local SansFamily = "rbxasset://fonts/families/SourceSansPro.json"
+local MonoFamily = "rbxasset://fonts/families/Inconsolata.json"
+local EditorFamily = "rbxasset://fonts/families/RobotoMono.json"
+local Utility = "rbxasset://studio_svg_textures/Shared/Utility"
 
 -- Theme colors.
 export type Palette = {[string]: Color3}

@@ -17,9 +17,9 @@
         whose labels are long.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Section = require("./Section")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Section = require("./Section")
+local Style = require("@Interface/Style")
 
 export type Options = {
 	Rows: {Instance},
@@ -39,9 +39,9 @@ export type EntryCard = {
 	SetOpen: (Open: boolean) -> (),
 }
 
-const LabelWidth = 120
+local LabelWidth = 120
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".EntryCard",
 		Priority = 2,
@@ -96,11 +96,11 @@ const Rules = {
 	},
 } :: {Style.Rule}
 
-const function Create(Options: Options): EntryCard
-	const Name = Builder.Create(Instance.new("TextLabel"), "EntryName")
-	const Detail = Builder.Create(Instance.new("TextLabel"), "EntryDetail")
-	const Tag = Builder.Create(Instance.new("TextLabel"), "EntryTag")
-	const Card = Section.Create({
+local function Create(Options: Options): EntryCard
+	local Name = Builder.Create(Instance.new("TextLabel"), "EntryName")
+	local Detail = Builder.Create(Instance.new("TextLabel"), "EntryDetail")
+	local Tag = Builder.Create(Instance.new("TextLabel"), "EntryTag")
+	local Card = Section.Create({
 		Header = {Name, Detail, Tag, table.unpack(Options.Actions)},
 		Rows = Options.Rows,
 		Open = Options.Open,

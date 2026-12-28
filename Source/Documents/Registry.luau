@@ -23,13 +23,13 @@
         changes arrive in any other order. Each change is narrowed to the lines it alters before it is applied.
 ]]
 
-const DocumentStructure = require("./Structure")
-const Buffer = require("./Buffer")
-const Limits = require("./Limits")
-const NarrowChange = require("./NarrowChange")
-const SettingsDefinitions = require("@Settings/Definitions")
-const SettingsStore = require("@Settings/Store")
-const StringPath = require("@Shared/StringPath")
+local DocumentStructure = require("./Structure")
+local Buffer = require("./Buffer")
+local Limits = require("./Limits")
+local NarrowChange = require("./NarrowChange")
+local SettingsDefinitions = require("@Settings/Definitions")
+local SettingsStore = require("@Settings/Store")
+local StringPath = require("@Shared/StringPath")
 
 export type Cache = {
 	Document: ScriptDocument,
@@ -67,7 +67,7 @@ type RegistryData = Registry & {
 	DefinitionCatalog: SettingsDefinitions.Catalog,
 }
 
-const function DisconnectPath(Cache: CacheData)
+local function DisconnectPath(Cache: CacheData)
 	for _, Connection in Cache.PathConnections do
 		Connection:Disconnect()
 	end
@@ -76,15 +76,15 @@ const function DisconnectPath(Cache: CacheData)
 end
 
 -- Rebuilds ScriptPath and keeps it current while the script is renamed or reparented.
-const function BindPath(Cache: CacheData)
+local function BindPath(Cache: CacheData)
 	DisconnectPath(Cache)
 	Cache.ScriptPath = StringPath.BuildInstancePath(Cache.Script)
 
-	const function Refresh()
+	local function Refresh()
 		Cache.ScriptPath = StringPath.BuildInstancePath(Cache.Script)
 	end
 
-	const function Rebind()
+	local function Rebind()
 		BindPath(Cache)
 	end
 
@@ -100,23 +100,23 @@ const function BindPath(Cache: CacheData)
 	end
 end
 
-const function RemoveCache(Data: RegistryData, Cache: CacheData)
+local function RemoveCache(Data: RegistryData, Cache: CacheData)
 	DisconnectPath(Cache)
 
-	if const Script = Cache.Script then
+	if local Script = Cache.Script then
 		Data.Scripts[Script] = nil
 	end
 end
 
-const function StoreCache(Data: RegistryData, Cache: CacheData)
+local function StoreCache(Data: RegistryData, Cache: CacheData)
 	Data.Documents[Cache.Document] = Cache
 
-	if const Script = Cache.Script then
+	if local Script = Cache.Script then
 		Data.Scripts[Script] = Cache
 	end
 end
 
-const function BuildCache(
+local function BuildCache(
 	Document: ScriptDocument,
 	Script: LuaSourceContainer?,
 	IsCommandBar: boolean,
@@ -125,8 +125,8 @@ const function BuildCache(
 	Policy: Limits.Policy,
 	DefinitionCatalog: SettingsDefinitions.Catalog
 ): CacheData
-	const Data = Buffer(Text, Policy)
-	const Cache = {
+	local Data = Buffer(Text, Policy)
+	local Cache = {
 		Document = Document,
 		Script = Script,
 		IsCommandBar = IsCommandBar,
@@ -142,21 +142,21 @@ const function BuildCache(
 	return Cache
 end
 
-const function Open(
+local function Open(
 	self: RegistryData,
 	Document: ScriptDocument,
 	Script: LuaSourceContainer?,
 	IsCommandBar: boolean,
 	Text: string
 ): Cache
-	if const Existing = self.Documents[Document] then
+	if local Existing = self.Documents[Document] then
 		RemoveCache(self, Existing)
 	end
 
-	const Cache = BuildCache(Document, Script, IsCommandBar, Text, 1, self.Policy, self.DefinitionCatalog)
+	local Cache = BuildCache(Document, Script, IsCommandBar, Text, 1, self.Policy, self.DefinitionCatalog)
 
 	if Script then
-		const Previous = self.Scripts[Script]
+		local Previous = self.Scripts[Script]
 
 		if Previous and Previous.Document ~= Document then
 			RemoveCache(self, Previous)
@@ -170,10 +170,10 @@ const function Open(
 end
 
 -- Whether each change ends at or before the start of the one listed before it.
-const function IsLastFirst(Changes: Changes): boolean
+local function IsLastFirst(Changes: Changes): boolean
 	for Index = 2, #Changes do
-		const Previous = Changes[Index - 1].range.start
-		const End = Changes[Index].range["end"]
+		local Previous = Changes[Index - 1].range.start
+		local End = Changes[Index].range["end"]
 
 		if End.line > Previous.line or End.line == Previous.line and End.character > Previous.character then
 			return false
@@ -183,14 +183,14 @@ const function IsLastFirst(Changes: Changes): boolean
 	return true
 end
 
-const function ApplyChanges(
+local function ApplyChanges(
 	self: RegistryData,
 	Document: ScriptDocument,
 	Changes: Changes,
 	Text: string,
 	OnUpdated: ((Cache) -> ())?
 ): Cache?
-	const Existing = self.Documents[Document]
+	local Existing = self.Documents[Document]
 
 	if not Existing then
 		return nil
@@ -201,13 +201,13 @@ const function ApplyChanges(
 	if IsLastFirst(Changes) then
 		for _, ReportedChange in Changes do
 			for _, Change in NarrowChange(Cache.Text.Lines, ReportedChange) do
-				const Lines = Cache.Text.Lines
-				const OldLineText = Lines[Change.range.start.line] or ""
-				const OldLineCount = #Lines
+				local Lines = Cache.Text.Lines
+				local OldLineText = Lines[Change.range.start.line] or ""
+				local OldLineCount = #Lines
 
 				Cache.Text:ApplyChange(Change)
 
-				if const Structure = Cache.Structure then
+				if local Structure = Cache.Structure then
 					if not pcall(Structure.ApplyChange, Structure, Cache.Text, Change, OldLineCount, OldLineText) then
 						Cache.Structure = nil
 					end
@@ -236,24 +236,24 @@ const function ApplyChanges(
 	return Cache
 end
 
-const function Close(self: RegistryData, Document: ScriptDocument)
-	if const Cache = self.Documents[Document] then
+local function Close(self: RegistryData, Document: ScriptDocument)
+	if local Cache = self.Documents[Document] then
 		RemoveCache(self, Cache)
 		self.Documents[Document] = nil
 	end
 end
 
-const function Get(self: RegistryData, Document: ScriptDocument): Cache?
+local function Get(self: RegistryData, Document: ScriptDocument): Cache?
 	return self.Documents[Document]
 end
 
-const function GetByScript(self: RegistryData, Script: LuaSourceContainer): Cache?
+local function GetByScript(self: RegistryData, Script: LuaSourceContainer): Cache?
 	return self.Scripts[Script]
 end
 
-const function ApplySettings(self: RegistryData, Settings: SettingsStore.Store)
-	const Policy = Limits.ReadPolicy(Settings)
-	const CatalogChanged = Settings.Definitions ~= self.DefinitionCatalog
+local function ApplySettings(self: RegistryData, Settings: SettingsStore.Store)
+	local Policy = Limits.ReadPolicy(Settings)
+	local CatalogChanged = Settings.Definitions ~= self.DefinitionCatalog
 
 	if Policy.MaxCharacters == self.Policy.MaxCharacters and Policy.MaxLines == self.Policy.MaxLines and not CatalogChanged then
 		return
@@ -273,7 +273,7 @@ const function ApplySettings(self: RegistryData, Settings: SettingsStore.Store)
 	end
 end
 
-const function Destroy(self: RegistryData)
+local function Destroy(self: RegistryData)
 	for _, Cache in self.Documents do
 		DisconnectPath(Cache)
 	end
@@ -282,7 +282,7 @@ const function Destroy(self: RegistryData)
 	table.clear(self.Scripts)
 end
 
-const function Build(Settings: SettingsStore.Store): Registry
+local function Build(Settings: SettingsStore.Store): Registry
 	return {
 		Documents = {},
 		Scripts = {},

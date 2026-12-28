@@ -33,36 +33,36 @@ type AdapterData = Adapter & {
 	ServerStorage: Instance,
 }
 
-const function GetChildren(self: Adapter): {Instance}
-	if const Source = (self :: AdapterData).Source then
+local function GetChildren(self: Adapter): {Instance}
+	if local Source = (self :: AdapterData).Source then
 		return Source.Children
 	end
 
 	return game:GetChildren()
 end
 
-const function FindService(self: Adapter, Name: string): Instance?
-	if const Source = (self :: AdapterData).Source then
+local function FindService(self: Adapter, Name: string): Instance?
+	if local Source = (self :: AdapterData).Source then
 		return Source.Services[Name]
 	end
 
 	return game:FindService(Name)
 end
 
-const function GetServerScriptService(self: Adapter): Instance
+local function GetServerScriptService(self: Adapter): Instance
 	return (self :: AdapterData).ServerScriptService
 end
 
-const function GetReplicatedStorage(self: Adapter): Instance
+local function GetReplicatedStorage(self: Adapter): Instance
 	return (self :: AdapterData).ReplicatedStorage
 end
 
-const function GetServerStorage(self: Adapter): Instance
+local function GetServerStorage(self: Adapter): Instance
 	return (self :: AdapterData).ServerStorage
 end
 
-const function Build(Source: Source?): Adapter
-	const Services = if Source then Source.Services else nil
+local function Build(Source: Source?): Adapter
+	local Services = if Source then Source.Services else nil
 
 	return {
 		Source = Source,

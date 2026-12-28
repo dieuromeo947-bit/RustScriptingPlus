@@ -23,8 +23,8 @@
         The mutually recursive rules live in Rules, so each can call the others whatever their order.
 ]]
 
-const Lexer = require("./Lexer")
-const Tree = require("./Tree")
+local Lexer = require("./Lexer")
+local Tree = require("./Tree")
 
 type Token = Tree.Token
 type Block = Tree.Block
@@ -53,9 +53,9 @@ type Rules = {
 	Table: (Open: Token) -> Tree.Table,
 }
 
-const MaximumDepth = 64
+local MaximumDepth = 64
 
-const BinaryPrecedence = {
+local BinaryPrecedence = {
 	["^"] = 12,
 	["*"] = 10,
 	["/"] = 10,
@@ -74,9 +74,9 @@ const BinaryPrecedence = {
 	["or"] = 1,
 }
 
-const UnaryPrecedence = 11
+local UnaryPrecedence = 11
 
-const CompoundOperators = {
+local CompoundOperators = {
 	["+="] = true,
 	["-="] = true,
 	["*="] = true,
@@ -87,45 +87,45 @@ const CompoundOperators = {
 	["..="] = true,
 }
 
-const function NewList<T>(): List<T>
+local function NewList<T>(): List<T>
 	return {Kind = "List", Items = {}, Separators = {}}
 end
 
-const function IsSymbol(Token: Token?, Text: string): boolean
+local function IsSymbol(Token: Token?, Text: string): boolean
 	return Token ~= nil and Token.Kind == "Symbol" and Token.Text == Text
 end
 
-const function IsIdentifier(Token: Token?, Text: string?): boolean
+local function IsIdentifier(Token: Token?, Text: string?): boolean
 	return Token ~= nil and Token.Kind == "Identifier" and (Text == nil or Token.Text == Text)
 end
 
-const function IsCallSuffix(Suffix: Suffix?): boolean
+local function IsCallSuffix(Suffix: Suffix?): boolean
 	return Suffix ~= nil and (Suffix.Kind == "AnonymousCall" or Suffix.Kind == "MethodCall")
 end
 
-const function Parse(Source: string): Tree.Ast
-	const Tokens = Lexer.Tokenize(Source)
-	const Rules = {} :: Rules
+local function Parse(Source: string): Tree.Ast
+	local Tokens = Lexer.Tokenize(Source)
+	local Rules = {} :: Rules
 	local Position = 1
 	local Depth = 0
 
-	const function Refuse(Token: Token, Problem: string): never
-		const Line, Column = Lexer.Locate(Source, Token.Start)
-		const Shown = if Token.Kind == "Eof" then "end of file" else `\`{Token.Text}\``
+	local function Refuse(Token: Token, Problem: string): never
+		local Line, Column = Lexer.Locate(Source, Token.Start)
+		local Shown = if Token.Kind == "Eof" then "end of file" else `\`{Token.Text}\``
 
 		error(`{Line}:{Column}: {Problem} (found {Shown})`, 0)
 	end
 
-	const function Current(): Token
+	local function Current(): Token
 		return Tokens[Position]
 	end
 
-	const function Peek(): Token?
+	local function Peek(): Token?
 		return Tokens[Position + 1]
 	end
 
-	const function Consume(): Token
-		const Token = Tokens[Position]
+	local function Consume(): Token
+		local Token = Tokens[Position]
 
 		if Token.Kind ~= "Eof" then
 			Position += 1
@@ -134,12 +134,12 @@ const function Parse(Source: string): Tree.Ast
 		return Token
 	end
 
-	const function ConsumeIf(Text: string): Token?
+	local function ConsumeIf(Text: string): Token?
 		return if IsSymbol(Current(), Text) then Consume() else nil
 	end
 
-	const function Require(Text: string, Problem: string): Token
-		const Token = Current()
+	local function Require(Text: string, Problem: string): Token
+		local Token = Current()
 
 		if not IsSymbol(Token, Text) then
 			Refuse(Token, Problem)
@@ -148,8 +148,8 @@ const function Parse(Source: string): Tree.Ast
 		return Consume()
 	end
 
-	const function RequireIdentifier(Problem: string): Token
-		const Token = Current()
+	local function RequireIdentifier(Problem: string): Token
+		local Token = Current()
 
 		if Token.Kind ~= "Identifier" then
 			Refuse(Token, Problem)
@@ -159,7 +159,7 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	-- Value, refusing at At when there is none.
-	const function Expect<T>(Value: T?, At: Token, Problem: string): T
+	local function Expect<T>(Value: T?, At: Token, Problem: string): T
 		if Value == nil then
 			return Refuse(At, Problem)
 		end
@@ -167,7 +167,7 @@ const function Parse(Source: string): Tree.Ast
 		return Value
 	end
 
-	const function Enter()
+	local function Enter()
 		if Depth >= MaximumDepth then
 			Refuse(Current(), "exceeded allowed recursion depth")
 		end
@@ -175,20 +175,20 @@ const function Parse(Source: string): Tree.Ast
 		Depth += 1
 	end
 
-	const function Leave()
+	local function Leave()
 		Depth -= 1
 	end
 
-	const function RequireExpression(Problem: string, At: Token): Expression
+	local function RequireExpression(Problem: string, At: Token): Expression
 		return Expect(Rules.Expression(), At, Problem)
 	end
 
 	-- One or more items separated by `,`; nil when there is none.
-	const function ParseSeparated<T>(ParseItem: () -> T?): List<T>?
-		const Items = NewList<<T>>()
+	local function ParseSeparated<T>(ParseItem: () -> T?): List<T>?
+		local Items = NewList<<T>>()
 
 		while true do
-			const Item = ParseItem()
+			local Item = ParseItem()
 
 			if Item == nil then
 				break
@@ -196,7 +196,7 @@ const function Parse(Source: string): Tree.Ast
 
 			table.insert(Items.Items, Item)
 
-			const Comma = ConsumeIf(",")
+			local Comma = ConsumeIf(",")
 
 			if not Comma then
 				break
@@ -214,32 +214,32 @@ const function Parse(Source: string): Tree.Ast
 		return Items
 	end
 
-	const function ParseExpressionList(): List<Expression>?
+	local function ParseExpressionList(): List<Expression>?
 		return ParseSeparated(Rules.Expression)
 	end
 
-	const function NestedBlock(): Block
+	local function NestedBlock(): Block
 		Enter()
 
-		const Body = Rules.Block()
+		local Body = Rules.Block()
 
 		Leave()
 
 		return Body
 	end
 
-	const function BlockWithEnd(Problem: string): (Block, Token)
-		const Body = NestedBlock()
+	local function BlockWithEnd(Problem: string): (Block, Token)
+		local Body = NestedBlock()
 
 		return Body, Require("end", Problem)
 	end
 
 	-- Types
 
-	const function NestedSimpleType(AllowPack: boolean): Type?
+	local function NestedSimpleType(AllowPack: boolean): Type?
 		Enter()
 
-		const Simple = Rules.SimpleType(AllowPack)
+		local Simple = Rules.SimpleType(AllowPack)
 
 		Leave()
 
@@ -247,12 +247,12 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	-- Unions, intersections and optionals after Simple, or after a leading `|` or `&` when Simple is nil.
-	const function ParseTypeSuffix(Simple: Type?): Type
+	local function ParseTypeSuffix(Simple: Type?): Type
 		local IsUnion = false
 		local IsIntersection = false
 		local LeadingOperator: Token? = nil
 		local Next = Simple
-		const Types = NewList<<Type>>()
+		local Types = NewList<<Type>>()
 
 		if Simple == nil then
 			IsUnion = IsSymbol(Current(), "|")
@@ -261,8 +261,8 @@ const function Parse(Source: string): Tree.Ast
 		end
 
 		while true do
-			const Item = if Next then Next else Expect(NestedSimpleType(false), Current(), "expected a type")
-			const Token = Current()
+			local Item = if Next then Next else Expect(NestedSimpleType(false), Current(), "expected a type")
+			local Token = Current()
 
 			Next = nil
 
@@ -274,7 +274,7 @@ const function Parse(Source: string): Tree.Ast
 				Next = {Kind = "OptionalType", Base = Item, Question = Consume()} :: Tree.OptionalType
 				IsUnion = true
 			elseif IsSymbol(Token, "|") or IsSymbol(Token, "&") then
-				const Union = Token.Text == "|"
+				local Union = Token.Text == "|"
 
 				if (Union and IsIntersection) or (not Union and IsUnion) then
 					Refuse(Token, "cannot mix union and intersection types")
@@ -307,12 +307,12 @@ const function Parse(Source: string): Tree.Ast
 		return ParseTypeSuffix(Expect(NestedSimpleType(false), Current(), "expected a type"))
 	end
 
-	const function ParseTypeOrPack(): Type
+	local function ParseTypeOrPack(): Type
 		if IsSymbol(Current(), "|") or IsSymbol(Current(), "&") then
 			return ParseTypeSuffix(nil)
 		end
 
-		const Simple = Expect(NestedSimpleType(true), Current(), "expected a type")
+		local Simple = Expect(NestedSimpleType(true), Current(), "expected a type")
 
 		if Simple.Kind == "TupleType" and #Simple.Types.Items ~= 1 then
 			return Simple
@@ -321,15 +321,15 @@ const function Parse(Source: string): Tree.Ast
 		return ParseTypeSuffix(Simple)
 	end
 
-	const function ParseTypePack(): Type?
-		const Token = Current()
+	local function ParseTypePack(): Type?
+		local Token = Current()
 
 		if IsSymbol(Token, "...") then
-			const Ellipsis = Consume()
+			local Ellipsis = Consume()
 
 			return {Kind = "VariadicType", Ellipsis = Ellipsis, Type = Rules.Type()}
 		elseif Token.Kind == "Identifier" and IsSymbol(Peek(), "...") then
-			const Name = Consume()
+			local Name = Consume()
 
 			return {Kind = "GenericPackType", Name = Name, Ellipsis = Consume()}
 		end
@@ -337,28 +337,28 @@ const function Parse(Source: string): Tree.Ast
 		return nil
 	end
 
-	const function ParseReturnType(): Type
+	local function ParseReturnType(): Type
 		return ParseTypePack() or ParseTypeOrPack()
 	end
 
-	const function ParseTypeSpecifier(Punctuation: Token): TypeSpecifier
+	local function ParseTypeSpecifier(Punctuation: Token): TypeSpecifier
 		return {Kind = "TypeSpecifier", Punctuation = Punctuation, Type = Rules.Type()}
 	end
 
 	-- `<T, U...>` declared by a function or type; WithDefaults allows `= Default` (type declarations).
-	const function ParseGenericDeclaration(WithDefaults: boolean): GenericDeclaration?
-		const Open = ConsumeIf("<")
+	local function ParseGenericDeclaration(WithDefaults: boolean): GenericDeclaration?
+		local Open = ConsumeIf("<")
 
 		if not Open then
 			return nil
 		end
 
-		const Parameters = NewList<<Tree.GenericParameter>>()
+		local Parameters = NewList<<Tree.GenericParameter>>()
 		local SeenPack = false
 		local SeenDefault = false
 
 		while true do
-			const Name = RequireIdentifier("expected a generic type name")
+			local Name = RequireIdentifier("expected a generic type name")
 			local Ellipsis: Token? = nil
 			local Equal: Token? = nil
 			local Default: Type? = nil
@@ -368,8 +368,8 @@ const function Parse(Source: string): Tree.Ast
 				Ellipsis = Require("...", "generic types come before generic type packs")
 
 				if WithDefaults and IsSymbol(Current(), "=") then
-					const PackEqual = Consume()
-					const Pack = ParseTypePack() or ParseTypeOrPack()
+					local PackEqual = Consume()
+					local Pack = ParseTypePack() or ParseTypeOrPack()
 
 					if Pack.Kind ~= "VariadicType" and Pack.Kind ~= "GenericPackType" and Pack.Kind ~= "TupleType" then
 						Refuse(PackEqual, "expected type pack after `=` but got type instead")
@@ -400,7 +400,7 @@ const function Parse(Source: string): Tree.Ast
 				} :: Tree.GenericParameter
 			)
 
-			const Comma = ConsumeIf(",")
+			local Comma = ConsumeIf(",")
 
 			if not Comma then
 				break
@@ -422,13 +422,13 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	-- The types inside `<...>` up to and including the closing `>`.
-	const function ParseTypeArguments(): (List<Type>, Token)
-		const Types = NewList<<Type>>()
+	local function ParseTypeArguments(): (List<Type>, Token)
+		local Types = NewList<<Type>>()
 
 		while not IsSymbol(Current(), ">") do
 			table.insert(Types.Items, ParseTypePack() or ParseTypeOrPack())
 
-			const Comma = ConsumeIf(",")
+			local Comma = ConsumeIf(",")
 
 			if not Comma then
 				break
@@ -444,9 +444,9 @@ const function Parse(Source: string): Tree.Ast
 		return Types, Require(">", "expected `>` to close generic type parameter list")
 	end
 
-	const function ParseTypeInstantiation(OuterOpen: Token): Tree.TypeInstantiation
-		const InnerOpen = Require("<", "expected second `<` in type instantiation")
-		const Types, InnerClose = ParseTypeArguments()
+	local function ParseTypeInstantiation(OuterOpen: Token): Tree.TypeInstantiation
+		local InnerOpen = Require("<", "expected second `<` in type instantiation")
+		local Types, InnerClose = ParseTypeArguments()
 
 		return {
 			Kind = "TypeInstantiation",
@@ -458,8 +458,8 @@ const function Parse(Source: string): Tree.Ast
 		}
 	end
 
-	const function ParseTableType(Open: Token): Type
-		const Fields = NewList<<Tree.TypeField>>()
+	local function ParseTableType(Open: Token): Type
+		local Fields = NewList<<Tree.TypeField>>()
 		local HasIndexer = false
 
 		while true do
@@ -472,7 +472,7 @@ const function Parse(Source: string): Tree.Ast
 				Access = Consume()
 			end
 
-			const Token = Current()
+			local Token = Current()
 
 			if IsSymbol(Token, "}") then
 				if Access then
@@ -481,11 +481,11 @@ const function Parse(Source: string): Tree.Ast
 
 				break
 			elseif IsSymbol(Token, "[") then
-				const KeyOpen = Consume()
+				local KeyOpen = Consume()
 				local Key: Type
 
 				if Current().Kind == "String" then
-					const Property = {Kind = "StringType", Token = Consume()} :: Tree.StringType
+					local Property = {Kind = "StringType", Token = Consume()} :: Tree.StringType
 
 					Key = if IsSymbol(Current(), "]") then Property else ParseTypeSuffix(Property)
 				else
@@ -497,8 +497,8 @@ const function Parse(Source: string): Tree.Ast
 					HasIndexer = true
 				end
 
-				const KeyClose = Require("]", "expected `]` to close `[` for type table field")
-				const Colon = Require(":", "expected `:` after type field key")
+				local KeyClose = Require("]", "expected `]` to close `[` for type table field")
+				local Colon = Require(":", "expected `:` after type field key")
 
 				table.insert(
 					Fields.Items,
@@ -515,7 +515,7 @@ const function Parse(Source: string): Tree.Ast
 				and not HasIndexer
 				and not (Token.Kind == "Identifier" and IsSymbol(Peek(), ":"))
 			then
-				const Element = Rules.Type()
+				local Element = Rules.Type()
 
 				return {
 					Kind = "ArrayType",
@@ -525,8 +525,8 @@ const function Parse(Source: string): Tree.Ast
 					Close = Require("}", "expected `}` to close type table"),
 				}
 			elseif Token.Kind == "Identifier" then
-				const Name = Consume()
-				const Colon = Require(":", "expected `:` after type field key")
+				local Name = Consume()
+				local Colon = Require(":", "expected `:` after type field key")
 
 				table.insert(
 					Fields.Items,
@@ -536,7 +536,7 @@ const function Parse(Source: string): Tree.Ast
 				break
 			end
 
-			const Separator = Current()
+			local Separator = Current()
 
 			if not (IsSymbol(Separator, ",") or IsSymbol(Separator, ";")) then
 				break
@@ -549,14 +549,14 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	-- A function type, or a parenthesized type list (a tuple) when nothing makes it a function.
-	const function ParseFunctionType(AllowPack: boolean): Type
+	local function ParseFunctionType(AllowPack: boolean): Type
 		local IsCallback = IsSymbol(Current(), "<")
-		const Generics = ParseGenericDeclaration(false)
-		const Open = Require("(", "expected `(`")
-		const Arguments = NewList<<Tree.TypeArgument>>()
+		local Generics = ParseGenericDeclaration(false)
+		local Open = Require("(", "expected `(`")
+		local Arguments = NewList<<Tree.TypeArgument>>()
 
 		while not IsSymbol(Current(), ")") do
-			const Pack = ParseTypePack()
+			local Pack = ParseTypePack()
 
 			if Pack then
 				table.insert(Arguments.Items, {Kind = "TypeArgument", Type = Pack} :: Tree.TypeArgument)
@@ -577,7 +577,7 @@ const function Parse(Source: string): Tree.Ast
 				{Kind = "TypeArgument", Name = Name, Colon = Colon, Type = Rules.Type()} :: Tree.TypeArgument
 			)
 
-			const Comma = ConsumeIf(",")
+			local Comma = ConsumeIf(",")
 
 			if not Comma then
 				break
@@ -590,13 +590,13 @@ const function Parse(Source: string): Tree.Ast
 			end
 		end
 
-		const Close = Require(")", "expected `)` to close `(`")
+		local Close = Require(")", "expected `)` to close `(`")
 
 		if not IsCallback and not IsSymbol(Current(), "->") then
-			const Single = #Arguments.Items == 1 and Arguments.Items[1].Type.Kind ~= "VariadicType"
+			local Single = #Arguments.Items == 1 and Arguments.Items[1].Type.Kind ~= "VariadicType"
 
 			if Single or AllowPack then
-				const Types = NewList<<Type>>()
+				local Types = NewList<<Type>>()
 
 				for Index, Argument in Arguments.Items do
 					Types.Items[Index] = Argument.Type
@@ -608,7 +608,7 @@ const function Parse(Source: string): Tree.Ast
 			end
 		end
 
-		const Arrow = Require("->", "expected `->` after `()` for function type")
+		local Arrow = Require("->", "expected `->` after `()` for function type")
 
 		return {
 			Kind = "CallbackType",
@@ -621,10 +621,10 @@ const function Parse(Source: string): Tree.Ast
 		}
 	end
 
-	const function ParseNamedType(Name: Token): Type
+	local function ParseNamedType(Name: Token): Type
 		if Name.Text == "typeof" then
-			const Open = Require("(", "expected `(` after `typeof`")
-			const Inner = RequireExpression("expected an expression", Open)
+			local Open = Require("(", "expected `(` after `typeof`")
+			local Inner = RequireExpression("expected an expression", Open)
 
 			return {
 				Kind = "TypeofType",
@@ -634,12 +634,12 @@ const function Parse(Source: string): Tree.Ast
 				Close = Require(")", "expected `)` to close typeof call"),
 			}
 		elseif IsSymbol(Current(), ".") then
-			const Dot = Consume()
-			const Base = RequireIdentifier("expected identifier after `.`")
+			local Dot = Consume()
+			local Base = RequireIdentifier("expected identifier after `.`")
 
 			if IsSymbol(Current(), "<") then
-				const Open = Consume()
-				const Arguments, Close = ParseTypeArguments()
+				local Open = Consume()
+				local Arguments, Close = ParseTypeArguments()
 
 				return {
 					Kind = "ModuleType",
@@ -651,8 +651,8 @@ const function Parse(Source: string): Tree.Ast
 
 			return {Kind = "ModuleType", Module = Name, Dot = Dot, Type = {Kind = "BasicType", Token = Base} :: Tree.BasicType}
 		elseif IsSymbol(Current(), "<") then
-			const Open = Consume()
-			const Arguments, Close = ParseTypeArguments()
+			local Open = Consume()
+			local Arguments, Close = ParseTypeArguments()
 
 			return {Kind = "GenericType", Base = Name, Open = Open, Arguments = Arguments, Close = Close}
 		end
@@ -661,7 +661,7 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	function Rules.SimpleType(AllowPack: boolean): Type?
-		const Token = Current()
+		local Token = Current()
 
 		if IsSymbol(Token, "nil") then
 			return {Kind = "BasicType", Token = Consume()}
@@ -685,29 +685,29 @@ const function Parse(Source: string): Tree.Ast
 	-- Names
 
 	-- A name, with `: Type` when one follows.
-	const function ParseParameter(): Parameter?
+	local function ParseParameter(): Parameter?
 		if Current().Kind ~= "Identifier" then
 			return nil
 		end
 
-		const Name = Consume()
-		const Colon = ConsumeIf(":")
+		local Name = Consume()
+		local Colon = ConsumeIf(":")
 
 		return {Kind = "Parameter", Name = Name, Type = if Colon then ParseTypeSpecifier(Colon) else nil}
 	end
 
 	-- `local x =` or `const x =` before a condition; Statement names it in problems.
-	const function ParseConditionBinding(Statement: string): ConditionBinding?
-		const Token = Current()
-		const Next = Peek()
-		const IsConst = IsIdentifier(Token, "const") and Next ~= nil and Next.Kind == "Identifier"
+	local function ParseConditionBinding(Statement: string): ConditionBinding?
+		local Token = Current()
+		local Next = Peek()
+		local IsConst = IsIdentifier(Token, "const") and Next ~= nil and Next.Kind == "Identifier"
 
 		if not (IsSymbol(Token, "local") or IsConst) then
 			return nil
 		end
 
-		const Keyword = Consume()
-		const Name = Expect(ParseParameter(), Keyword, `expected a variable name after \`{Statement}\` binding`)
+		local Keyword = Consume()
+		local Name = Expect(ParseParameter(), Keyword, `expected a variable name after \`{Statement}\` binding`)
 
 		return {
 			Kind = "ConditionBinding",
@@ -720,12 +720,12 @@ const function Parse(Source: string): Tree.Ast
 
 	-- Expressions
 
-	const function ParseArguments(): Tree.Arguments?
-		const Token = Current()
+	local function ParseArguments(): Tree.Arguments?
+		local Token = Current()
 
 		if IsSymbol(Token, "(") then
-			const Open = Consume()
-			const Arguments = ParseExpressionList() or NewList<<Expression>>()
+			local Open = Consume()
+			local Arguments = ParseExpressionList() or NewList<<Expression>>()
 
 			return {
 				Kind = "ArgumentList",
@@ -743,7 +743,7 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	-- One attribute inside `@[...]`: a name, with call-like arguments when it takes any.
-	const function ParseAttributeEntry(): Tree.AttributeEntry?
+	local function ParseAttributeEntry(): Tree.AttributeEntry?
 		if Current().Kind ~= "Identifier" then
 			return nil
 		end
@@ -752,20 +752,20 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	-- The attributes before a function: `@name` and `@[name, name(arguments)]`, in any number.
-	const function ParseAttributes(): {Attribute}
-		const Attributes: {Attribute} = {}
+	local function ParseAttributes(): {Attribute}
+		local Attributes: {Attribute} = {}
 
 		while true do
-			const At = ConsumeIf("@")
+			local At = ConsumeIf("@")
 
 			if not At then
 				break
 			end
 
-			const Open = ConsumeIf("[")
+			local Open = ConsumeIf("[")
 
 			if Open then
-				const Entries = Expect(ParseSeparated(ParseAttributeEntry), Open, "expected attribute name after `@[`")
+				local Entries = Expect(ParseSeparated(ParseAttributeEntry), Open, "expected attribute name after `@[`")
 
 				table.insert(Attributes, {
 					Kind = "Attribute",
@@ -782,16 +782,16 @@ const function Parse(Source: string): Tree.Ast
 		return Attributes
 	end
 
-	const function ParseSuffix(): Suffix?
-		const Token = Current()
+	local function ParseSuffix(): Suffix?
+		local Token = Current()
 
 		if IsSymbol(Token, ".") then
-			const Dot = Consume()
+			local Dot = Consume()
 
 			return {Kind = "DotIndex", Dot = Dot, Name = RequireIdentifier("expected identifier after `.`")}
 		elseif IsSymbol(Token, "[") then
-			const Open = Consume()
-			const Key = RequireExpression("expected expression after `[`", Open)
+			local Open = Consume()
+			local Key = RequireExpression("expected expression after `[`", Open)
 
 			return {
 				Kind = "BracketIndex",
@@ -804,10 +804,10 @@ const function Parse(Source: string): Tree.Ast
 		elseif IsSymbol(Token, "<") and IsSymbol(Peek(), "<") then
 			return ParseTypeInstantiation(Consume())
 		elseif IsSymbol(Token, ":") then
-			const Colon = Consume()
-			const Name = RequireIdentifier("expected identifier after `:`")
-			const TypeArguments = if IsSymbol(Current(), "<") then ParseTypeInstantiation(Consume()) else nil
-			const Args = Expect(ParseArguments(), Name, "expected arguments after `:`")
+			local Colon = Consume()
+			local Name = RequireIdentifier("expected identifier after `:`")
+			local TypeArguments = if IsSymbol(Current(), "<") then ParseTypeInstantiation(Consume()) else nil
+			local Args = Expect(ParseArguments(), Name, "expected arguments after `:`")
 
 			return {Kind = "MethodCall", Colon = Colon, Name = Name, TypeArguments = TypeArguments, Args = Args}
 		end
@@ -815,12 +815,12 @@ const function Parse(Source: string): Tree.Ast
 		return nil
 	end
 
-	const function ParsePrefix(): Prefix?
-		const Token = Current()
+	local function ParsePrefix(): Prefix?
+		local Token = Current()
 
 		if IsSymbol(Token, "(") then
-			const Open = Consume()
-			const Inner = RequireExpression("expected an expression after `(`", Open)
+			local Open = Consume()
+			local Inner = RequireExpression("expected an expression after `(`", Open)
 
 			return {Kind = "Parentheses", Open = Open, Inner = Inner, Close = Require(")", "expected `)` after expression")}
 		elseif Token.Kind == "Identifier" then
@@ -830,11 +830,11 @@ const function Parse(Source: string): Tree.Ast
 		return nil
 	end
 
-	const function ParseSuffixes(): {Suffix}
-		const Suffixes: {Suffix} = {}
+	local function ParseSuffixes(): {Suffix}
+		local Suffixes: {Suffix} = {}
 
 		while true do
-			const Suffix = ParseSuffix()
+			local Suffix = ParseSuffix()
 
 			if not Suffix then
 				return Suffixes
@@ -845,7 +845,7 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	-- A prefix with its suffixes: the prefix alone, a call, or an indexed variable.
-	const function Chain(Prefix: Prefix, Suffixes: {Suffix}): Expression
+	local function Chain(Prefix: Prefix, Suffixes: {Suffix}): Expression
 		if #Suffixes == 0 then
 			return Prefix
 		elseif IsCallSuffix(Suffixes[#Suffixes]) then
@@ -856,26 +856,26 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	function Rules.Table(Open: Token): Tree.Table
-		const Fields = NewList<<Tree.Field>>()
+		local Fields = NewList<<Tree.Field>>()
 
 		while not IsSymbol(Current(), "}") do
-			const Token = Current()
+			local Token = Current()
 
 			if IsSymbol(Token, "[") then
-				const KeyOpen = Consume()
-				const Key = RequireExpression("expected an expression after `[`", KeyOpen)
-				const KeyClose = Require("]", "expected `]` after expression")
-				const Equal = Require("=", "expected `=` after expression")
-				const Value = RequireExpression("expected an expression after `=`", Equal)
+				local KeyOpen = Consume()
+				local Key = RequireExpression("expected an expression after `[`", KeyOpen)
+				local KeyClose = Require("]", "expected `]` after expression")
+				local Equal = Require("=", "expected `=` after expression")
+				local Value = RequireExpression("expected an expression after `=`", Equal)
 
 				table.insert(
 					Fields.Items,
 					{Kind = "KeyField", Open = KeyOpen, Key = Key, Close = KeyClose, Equal = Equal, Value = Value} :: Tree.KeyField
 				)
 			elseif Token.Kind == "Identifier" and IsSymbol(Peek(), "=") then
-				const Name = Consume()
-				const Equal = Consume()
-				const Value = RequireExpression("expected an expression after `=`", Equal)
+				local Name = Consume()
+				local Equal = Consume()
+				local Value = RequireExpression("expected an expression after `=`", Equal)
 
 				table.insert(Fields.Items, {Kind = "NameField", Name = Name, Equal = Equal, Value = Value} :: Tree.NameField)
 			else
@@ -885,7 +885,7 @@ const function Parse(Source: string): Tree.Ast
 				)
 			end
 
-			const Separator = Current()
+			local Separator = Current()
 
 			if not (IsSymbol(Separator, ",") or IsSymbol(Separator, ";")) then
 				break
@@ -897,23 +897,23 @@ const function Parse(Source: string): Tree.Ast
 		return {Kind = "Table", Open = Open, Fields = Fields, Close = Require("}", "expected `}` after last field")}
 	end
 
-	const function ParseIfExpression(If: Token): Tree.IfExpression
-		const Binding = ParseConditionBinding("if")
-		const Condition = RequireExpression("expected a condition", If)
-		const Then = Require("then", "expected `then` after condition")
-		const Value = RequireExpression("expected an expression", Then)
-		const ElseIfs: {Tree.ElseIfExpression} = {}
+	local function ParseIfExpression(If: Token): Tree.IfExpression
+		local Binding = ParseConditionBinding("if")
+		local Condition = RequireExpression("expected a condition", If)
+		local Then = Require("then", "expected `then` after condition")
+		local Value = RequireExpression("expected an expression", Then)
+		local ElseIfs: {Tree.ElseIfExpression} = {}
 
 		while true do
-			const ElseIf = ConsumeIf("elseif")
+			local ElseIf = ConsumeIf("elseif")
 
 			if not ElseIf then
 				break
 			end
 
-			const ElseIfBinding = ParseConditionBinding("if")
-			const ElseIfCondition = RequireExpression("expected a condition", ElseIf)
-			const ElseIfThen = Require("then", "expected `then` after condition")
+			local ElseIfBinding = ParseConditionBinding("if")
+			local ElseIfCondition = RequireExpression("expected a condition", ElseIf)
+			local ElseIfThen = Require("then", "expected `then` after condition")
 
 			table.insert(
 				ElseIfs,
@@ -928,7 +928,7 @@ const function Parse(Source: string): Tree.Ast
 			)
 		end
 
-		const Else = Require("else", "expected `else` when parsing if then else expression")
+		local Else = Require("else", "expected `else` when parsing if then else expression")
 
 		return {
 			Kind = "IfExpression",
@@ -944,8 +944,8 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	-- The rest of an interpolated string after its first section, Begin.
-	const function ParseInterpolatedString(Begin: Token): Tree.InterpolatedString
-		const Segments: {Tree.Segment} = {}
+	local function ParseInterpolatedString(Begin: Token): Tree.InterpolatedString
+		local Segments: {Tree.Segment} = {}
 		local Literal = Begin
 
 		while true do
@@ -953,11 +953,11 @@ const function Parse(Source: string): Tree.Ast
 				Refuse(Current(), "unexpected double brace, try \\{ if you meant to escape")
 			end
 
-			const Value = RequireExpression("expected expression after `{`", Literal)
+			local Value = RequireExpression("expected expression after `{`", Literal)
 
 			table.insert(Segments, {Kind = "Segment", Literal = Literal, Value = Value} :: Tree.Segment)
 
-			const Next = Current()
+			local Next = Current()
 
 			if Next.Kind ~= "Interpolated" then
 				Refuse(Next, "interpolated string parameter can only contain an expression")
@@ -978,8 +978,8 @@ const function Parse(Source: string): Tree.Ast
 		local Result = Left
 
 		while true do
-			const Operator = Current()
-			const OperatorPrecedence = if Operator.Kind == "Symbol" then BinaryPrecedence[Operator.Text] else nil
+			local Operator = Current()
+			local OperatorPrecedence = if Operator.Kind == "Symbol" then BinaryPrecedence[Operator.Text] else nil
 
 			if not OperatorPrecedence or OperatorPrecedence < Precedence then
 				return Result
@@ -993,8 +993,8 @@ const function Parse(Source: string): Tree.Ast
 			Leave()
 
 			while true do
-				const Next = Current()
-				const NextPrecedence = if Next.Kind == "Symbol" then BinaryPrecedence[Next.Text] else nil
+				local Next = Current()
+				local NextPrecedence = if Next.Kind == "Symbol" then BinaryPrecedence[Next.Text] else nil
 
 				if not NextPrecedence then
 					break
@@ -1021,13 +1021,13 @@ const function Parse(Source: string): Tree.Ast
 
 	-- An expression without binary operators: full-moon's primary expression, which includes unary operators
 	-- and a `::` assertion.
-	const function ParseOperand(): Expression?
-		const Token = Current()
+	local function ParseOperand(): Expression?
+		local Token = Current()
 
 		if IsSymbol(Token, "@") or IsSymbol(Token, "function") then
-			const Attributes = ParseAttributes()
-			const Function = Require("function", "expected `function` after attributes")
-			const Body = Expect(Rules.FunctionBody(), Function, "expected a function body")
+			local Attributes = ParseAttributes()
+			local Function = Require("function", "expected `function` after attributes")
+			local Body = Expect(Rules.FunctionBody(), Function, "expected a function body")
 
 			return {Kind = "Function", Attributes = Attributes, Function = Function, Body = Body} :: Tree.Function
 		elseif
@@ -1040,15 +1040,15 @@ const function Parse(Source: string): Tree.Ast
 		then
 			return {Kind = "Literal", Token = Consume()} :: Tree.Literal
 		elseif Token.Kind == "Identifier" or IsSymbol(Token, "(") then
-			const Prefix = ParsePrefix() :: Prefix
+			local Prefix = ParsePrefix() :: Prefix
 
 			return Chain(Prefix, ParseSuffixes())
 		elseif IsSymbol(Token, "-") or IsSymbol(Token, "not") or IsSymbol(Token, "#") then
-			const Operator = Consume()
+			local Operator = Consume()
 
 			Enter()
 
-			const Operand = Expect(Rules.Primary(), Operator, `expected an expression after {Operator.Text}`)
+			local Operand = Expect(Rules.Primary(), Operator, `expected an expression after {Operator.Text}`)
 
 			Leave()
 
@@ -1062,7 +1062,7 @@ const function Parse(Source: string): Tree.Ast
 		elseif IsSymbol(Token, "if") then
 			return ParseIfExpression(Consume())
 		elseif Token.Kind == "Interpolated" and string.byte(Token.Text, 1) == 96 then
-			const Begin = Consume()
+			local Begin = Consume()
 
 			if string.byte(Begin.Text, -1) == 96 then
 				return {Kind = "InterpolatedString", Segments = {}, Last = Begin} :: Tree.InterpolatedString
@@ -1075,13 +1075,13 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	function Rules.Primary(): Expression?
-		const Operand = ParseOperand()
+		local Operand = ParseOperand()
 
 		if Operand == nil then
 			return nil
 		end
 
-		const Operator = ConsumeIf("::")
+		local Operator = ConsumeIf("::")
 
 		if Operator then
 			return {Kind = "TypeAssertion", Value = Operand, Operator = Operator, Type = Rules.Type()} :: Tree.TypeAssertion
@@ -1093,7 +1093,7 @@ const function Parse(Source: string): Tree.Ast
 	function Rules.Expression(): Expression?
 		Enter()
 
-		const Primary = Rules.Primary()
+		local Primary = Rules.Primary()
 
 		Leave()
 
@@ -1107,15 +1107,15 @@ const function Parse(Source: string): Tree.Ast
 	-- Functions
 
 	-- `...` as the last parameter, with its type or generic pack.
-	const function ParseVariadicParameter(): Parameter
-		const Ellipsis = Consume()
-		const Colon = ConsumeIf(":")
+	local function ParseVariadicParameter(): Parameter
+		local Ellipsis = Consume()
+		local Colon = ConsumeIf(":")
 
 		if not Colon then
 			return {Kind = "Parameter", Name = Ellipsis}
 		elseif Current().Kind == "Identifier" and IsSymbol(Peek(), "...") then
-			const Name = Consume()
-			const Pack = {Kind = "GenericPackType", Name = Name, Ellipsis = Consume()} :: Tree.GenericPackType
+			local Name = Consume()
+			local Pack = {Kind = "GenericPackType", Name = Name, Ellipsis = Consume()} :: Tree.GenericPackType
 
 			return {Kind = "Parameter", Name = Ellipsis, Type = {Kind = "TypeSpecifier", Punctuation = Colon, Type = Pack}}
 		end
@@ -1124,8 +1124,8 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	function Rules.FunctionBody(): FunctionBody?
-		const Generics = ParseGenericDeclaration(false)
-		const Open = ConsumeIf("(")
+		local Generics = ParseGenericDeclaration(false)
+		local Open = ConsumeIf("(")
 
 		if not Open then
 			if Generics then
@@ -1135,10 +1135,10 @@ const function Parse(Source: string): Tree.Ast
 			return nil
 		end
 
-		const Parameters = NewList<<Parameter>>()
+		local Parameters = NewList<<Parameter>>()
 
 		while not IsSymbol(Current(), ")") do
-			const Token = Current()
+			local Token = Current()
 
 			if IsSymbol(Token, "...") then
 				table.insert(Parameters.Items, ParseVariadicParameter())
@@ -1149,7 +1149,7 @@ const function Parse(Source: string): Tree.Ast
 
 			table.insert(Parameters.Items, ParseParameter() :: Parameter)
 
-			const Comma = ConsumeIf(",")
+			local Comma = ConsumeIf(",")
 
 			if not Comma then
 				break
@@ -1158,14 +1158,14 @@ const function Parse(Source: string): Tree.Ast
 			table.insert(Parameters.Separators, Comma)
 		end
 
-		const Close = Require(")", "expected a `)`")
+		local Close = Require(")", "expected a `)`")
 
 		if #Parameters.Items > 0 and #Parameters.Separators == #Parameters.Items then
 			Refuse(Parameters.Separators[#Parameters.Separators], "trailing commas in arguments are not allowed")
 		end
 
 		local ReturnType: TypeSpecifier? = nil
-		const Colon = ConsumeIf(":")
+		local Colon = ConsumeIf(":")
 
 		if Colon then
 			ReturnType = {Kind = "TypeSpecifier", Punctuation = Colon, Type = ParseReturnType()} :: TypeSpecifier
@@ -1173,7 +1173,7 @@ const function Parse(Source: string): Tree.Ast
 			Refuse(Current(), "function return type annotations should use `:` instead of `->`")
 		end
 
-		const Body, End = BlockWithEnd("expected `end` to close function body block")
+		local Body, End = BlockWithEnd("expected `end` to close function body block")
 
 		return {
 			Kind = "FunctionBody",
@@ -1189,10 +1189,10 @@ const function Parse(Source: string): Tree.Ast
 
 	-- Statements
 
-	const function ParseLocal(Keyword: Token): Tree.Local
-		const Names = ParseSeparated(ParseParameter) :: List<Parameter>
-		const Equal = ConsumeIf("=")
-		const Values = if Equal
+	local function ParseLocal(Keyword: Token): Tree.Local
+		local Names = ParseSeparated(ParseParameter) :: List<Parameter>
+		local Equal = ConsumeIf("=")
+		local Values = if Equal
 			then Expect(ParseExpressionList(), Equal, "expected an expression")
 			else NewList<<Expression>>()
 
@@ -1201,8 +1201,8 @@ const function Parse(Source: string): Tree.Ast
 				Refuse(Keyword, "const declaration must have an assignment")
 			end
 
-			const Last = Values.Items[#Values.Items]
-			const Expands = Last.Kind == "Call" or (Last.Kind == "Literal" and IsSymbol(Last.Token, "..."))
+			local Last = Values.Items[#Values.Items]
+			local Expands = Last.Kind == "Call" or (Last.Kind == "Literal" and IsSymbol(Last.Token, "..."))
 
 			if not Expands and #Names.Items ~= #Values.Items then
 				Refuse(Keyword, `const declaration has {#Names.Items} names but {#Values.Items} values`)
@@ -1212,8 +1212,8 @@ const function Parse(Source: string): Tree.Ast
 		return {Kind = "Local", Keyword = Keyword, Names = Names, Equal = Equal, Values = Values}
 	end
 
-	const function ParseLocalFunction(Attributes: {Attribute}, Keyword: Token, Function: Token): Tree.LocalFunction
-		const Name = RequireIdentifier("expected a function name")
+	local function ParseLocalFunction(Attributes: {Attribute}, Keyword: Token, Function: Token): Tree.LocalFunction
+		local Name = RequireIdentifier("expected a function name")
 
 		return {
 			Kind = "LocalFunction",
@@ -1225,8 +1225,8 @@ const function Parse(Source: string): Tree.Ast
 		}
 	end
 
-	const function ParseFunctionDeclaration(Attributes: {Attribute}, Function: Token): Tree.FunctionDeclaration
-		const Names = NewList<<Token>>()
+	local function ParseFunctionDeclaration(Attributes: {Attribute}, Function: Token): Tree.FunctionDeclaration
+		local Names = NewList<<Token>>()
 		local Colon: Token? = nil
 		local Method: Token? = nil
 
@@ -1254,18 +1254,18 @@ const function Parse(Source: string): Tree.Ast
 		}
 	end
 
-	const function ParseFor(For: Token): Statement
-		const Names = Expect(ParseSeparated(ParseParameter), For, "expected name after `for`")
+	local function ParseFor(For: Token): Statement
+		local Names = Expect(ParseSeparated(ParseParameter), For, "expected name after `for`")
 
 		if #Names.Items == 1 and IsSymbol(Current(), "=") then
-			const Equal = Consume()
-			const Start = RequireExpression("expected start expression after `=`", Equal)
-			const StartComma = Require(",", "expected `,` after start expression")
-			const Limit = RequireExpression("expected end expression after `,`", StartComma)
-			const StepComma = ConsumeIf(",")
-			const Step = if StepComma then RequireExpression("expected step expression after `,`", StepComma) else nil
-			const Do = Require("do", "expected `do` after step expression")
-			const Body, End = BlockWithEnd("expected `end` to close numeric for loop block")
+			local Equal = Consume()
+			local Start = RequireExpression("expected start expression after `=`", Equal)
+			local StartComma = Require(",", "expected `,` after start expression")
+			local Limit = RequireExpression("expected end expression after `,`", StartComma)
+			local StepComma = ConsumeIf(",")
+			local Step = if StepComma then RequireExpression("expected step expression after `,`", StepComma) else nil
+			local Do = Require("do", "expected `do` after step expression")
+			local Body, End = BlockWithEnd("expected `end` to close numeric for loop block")
 
 			return {
 				Kind = "NumericFor",
@@ -1283,10 +1283,10 @@ const function Parse(Source: string): Tree.Ast
 			} :: Tree.NumericFor
 		end
 
-		const In = Require("in", "expected `in` after name list")
-		const Values = Expect(ParseExpressionList(), In, "expected expressions after `in`")
-		const Do = Require("do", "expected `do` after expression list")
-		const Body, End = BlockWithEnd("expected `end` to close for loop block")
+		local In = Require("in", "expected `in` after name list")
+		local Values = Expect(ParseExpressionList(), In, "expected expressions after `in`")
+		local Do = Require("do", "expected `do` after expression list")
+		local Body, End = BlockWithEnd("expected `end` to close for loop block")
 
 		return {
 			Kind = "GenericFor",
@@ -1300,23 +1300,23 @@ const function Parse(Source: string): Tree.Ast
 		} :: Tree.GenericFor
 	end
 
-	const function ParseIf(If: Token): Tree.If
-		const Binding = ParseConditionBinding("if")
-		const Condition = RequireExpression("expected condition after `if`", If)
-		const Then = Require("then", "expected `then` after condition")
-		const Body = NestedBlock()
-		const ElseIfs: {Tree.ElseIf} = {}
+	local function ParseIf(If: Token): Tree.If
+		local Binding = ParseConditionBinding("if")
+		local Condition = RequireExpression("expected condition after `if`", If)
+		local Then = Require("then", "expected `then` after condition")
+		local Body = NestedBlock()
+		local ElseIfs: {Tree.ElseIf} = {}
 
 		while true do
-			const ElseIf = ConsumeIf("elseif")
+			local ElseIf = ConsumeIf("elseif")
 
 			if not ElseIf then
 				break
 			end
 
-			const ElseIfBinding = ParseConditionBinding("if")
-			const ElseIfCondition = RequireExpression("expected condition after `elseif`", ElseIf)
-			const ElseIfThen = Require("then", "expected `then` after condition")
+			local ElseIfBinding = ParseConditionBinding("if")
+			local ElseIfCondition = RequireExpression("expected condition after `elseif`", ElseIf)
+			local ElseIfThen = Require("then", "expected `then` after condition")
 
 			table.insert(
 				ElseIfs,
@@ -1331,8 +1331,8 @@ const function Parse(Source: string): Tree.Ast
 			)
 		end
 
-		const Else = ConsumeIf("else")
-		const ElseBody = if Else then NestedBlock() else nil
+		local Else = ConsumeIf("else")
+		local ElseBody = if Else then NestedBlock() else nil
 
 		return {
 			Kind = "If",
@@ -1348,10 +1348,10 @@ const function Parse(Source: string): Tree.Ast
 		}
 	end
 
-	const function ParseTypeDeclaration(Export: Token?, Type: Token): Tree.TypeDeclaration
-		const Name = RequireIdentifier("expected type name")
-		const Generics = ParseGenericDeclaration(true)
-		const Equal = Require("=", "expected `=` after type name")
+	local function ParseTypeDeclaration(Export: Token?, Type: Token): Tree.TypeDeclaration
+		local Name = RequireIdentifier("expected type name")
+		local Generics = ParseGenericDeclaration(true)
+		local Equal = Require("=", "expected `=` after type name")
 
 		return {
 			Kind = "TypeDeclaration",
@@ -1365,21 +1365,21 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	-- After `type` (and `export` when present): a type function or a type alias.
-	const function ParseTypeStatement(Export: Token?, Type: Token): Statement
-		const Function = ConsumeIf("function")
+	local function ParseTypeStatement(Export: Token?, Type: Token): Statement
+		local Function = ConsumeIf("function")
 
 		if not Function then
 			return ParseTypeDeclaration(Export, Type)
 		end
 
-		const Name = RequireIdentifier("expected a type function name")
-		const Body = Expect(Rules.FunctionBody(), Function, "expected a type function body")
+		local Name = RequireIdentifier("expected a type function name")
+		local Body = Expect(Rules.FunctionBody(), Function, "expected a type function body")
 
 		return {Kind = "TypeFunction", Export = Export, Type = Type, Function = Function, Name = Name, Body = Body} :: Tree.TypeFunction
 	end
 
 	-- A statement led by a bare name that is not a call or assignment: a contextual keyword's statement.
-	const function ParseContextual(Word: Token): Statement | LastStatement
+	local function ParseContextual(Word: Token): Statement | LastStatement
 		if Word.Text == "export" then
 			if not IsIdentifier(Current(), "type") then
 				Refuse(Current(), "expected `type` after `export`")
@@ -1395,7 +1395,7 @@ const function Parse(Source: string): Tree.Ast
 				return ParseLocal(Word)
 			end
 
-			const Function = Require("function", "expected a variable name or `function` after `const`")
+			local Function = Require("function", "expected a variable name or `function` after `const`")
 
 			return ParseLocalFunction({}, Word, Function)
 		end
@@ -1404,9 +1404,9 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	-- An assignment target after a `,`: a variable, not a call.
-	const function ParseTarget(Comma: Token): Expression
-		const Prefix = Expect(ParsePrefix(), Comma, "expected another variable")
-		const Target = Chain(Prefix, ParseSuffixes())
+	local function ParseTarget(Comma: Token): Expression
+		local Prefix = Expect(ParsePrefix(), Comma, "expected another variable")
+		local Target = Chain(Prefix, ParseSuffixes())
 
 		if Target.Kind == "Call" then
 			Refuse(Comma, "can't assign to the result of a call")
@@ -1416,17 +1416,17 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	-- A statement starting with a name or `(`: a call, an assignment, or a contextual keyword's statement.
-	const function ParseExpressionStatement(): Statement | LastStatement
-		const First = Chain(ParsePrefix() :: Prefix, ParseSuffixes())
+	local function ParseExpressionStatement(): Statement | LastStatement
+		local First = Chain(ParsePrefix() :: Prefix, ParseSuffixes())
 
 		if First.Kind == "Call" then
 			return First
 		end
 
-		const Token = Current()
+		local Token = Current()
 
 		if Token.Kind == "Symbol" and CompoundOperators[Token.Text] then
-			const Operator = Consume()
+			local Operator = Consume()
 
 			return {
 				Kind = "CompoundAssignment",
@@ -1442,12 +1442,12 @@ const function Parse(Source: string): Tree.Ast
 			return ParseContextual((First :: Tree.Name).Token)
 		end
 
-		const Targets = NewList<<Expression>>()
+		local Targets = NewList<<Expression>>()
 
 		table.insert(Targets.Items, First)
 
 		while true do
-			const Comma = ConsumeIf(",")
+			local Comma = ConsumeIf(",")
 
 			if not Comma then
 				break
@@ -1457,21 +1457,21 @@ const function Parse(Source: string): Tree.Ast
 			table.insert(Targets.Items, ParseTarget(Comma))
 		end
 
-		const Equal = Require("=", "expected `=` after name")
-		const Values = Expect(ParseExpressionList(), Equal, "expected values to set to")
+		local Equal = Require("=", "expected `=` after name")
+		local Values = Expect(ParseExpressionList(), Equal, "expected values to set to")
 
 		return {Kind = "Assignment", Targets = Targets, Equal = Equal, Values = Values} :: Tree.Assignment
 	end
 
 	-- After attributes: the function statement they decorate.
-	const function ParseDecorated(Attributes: {Attribute}): Statement
-		const Next = Current()
+	local function ParseDecorated(Attributes: {Attribute}): Statement
+		local Next = Current()
 
 		if IsSymbol(Next, "function") then
 			return ParseFunctionDeclaration(Attributes, Consume())
 		elseif IsSymbol(Next, "local") or IsIdentifier(Next, "const") then
-			const Keyword = Consume()
-			const Function = Require("function", `expected \`{Keyword.Text} function\` after attribute`)
+			local Keyword = Consume()
+			local Function = Require("function", `expected \`{Keyword.Text} function\` after attribute`)
 
 			return ParseLocalFunction(Attributes, Keyword, Function)
 		end
@@ -1480,11 +1480,11 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	-- A statement, or nil when Current cannot start one; `continue` comes back as a last statement.
-	const function ParseStatement(): (Statement | LastStatement)?
-		const Token = Current()
+	local function ParseStatement(): (Statement | LastStatement)?
+		local Token = Current()
 
 		if IsSymbol(Token, "local") then
-			const Keyword = Consume()
+			local Keyword = Consume()
 
 			if Current().Kind == "Identifier" then
 				return ParseLocal(Keyword)
@@ -1494,8 +1494,8 @@ const function Parse(Source: string): Tree.Ast
 		elseif IsSymbol(Token, "for") then
 			return ParseFor(Consume())
 		elseif IsSymbol(Token, "do") then
-			const Do = Consume()
-			const Body, End = BlockWithEnd("expected `end` to close do block")
+			local Do = Consume()
+			local Body, End = BlockWithEnd("expected `end` to close do block")
 
 			return {Kind = "Do", Do = Do, Body = Body, End = End} :: Tree.Do
 		elseif IsSymbol(Token, "if") then
@@ -1503,18 +1503,18 @@ const function Parse(Source: string): Tree.Ast
 		elseif IsSymbol(Token, "function") then
 			return ParseFunctionDeclaration({}, Consume())
 		elseif IsSymbol(Token, "repeat") then
-			const Repeat = Consume()
-			const Body = NestedBlock()
-			const Until = Require("until", "expected `until` after block")
-			const Condition = RequireExpression("expected a condition after `until`", Until)
+			local Repeat = Consume()
+			local Body = NestedBlock()
+			local Until = Require("until", "expected `until` after block")
+			local Condition = RequireExpression("expected a condition after `until`", Until)
 
 			return {Kind = "Repeat", Repeat = Repeat, Body = Body, Until = Until, Condition = Condition} :: Tree.Repeat
 		elseif IsSymbol(Token, "while") then
-			const While = Consume()
-			const Binding = ParseConditionBinding("while")
-			const Condition = RequireExpression("expected a condition after `while`", While)
-			const Do = Require("do", "expected `do` after condition")
-			const Body, End = BlockWithEnd("expected `end` to close while loop block")
+			local While = Consume()
+			local Binding = ParseConditionBinding("while")
+			local Condition = RequireExpression("expected a condition after `while`", While)
+			local Do = Require("do", "expected `do` after condition")
+			local Body, End = BlockWithEnd("expected `end` to close while loop block")
 
 			return {
 				Kind = "While",
@@ -1534,11 +1534,11 @@ const function Parse(Source: string): Tree.Ast
 		return nil
 	end
 
-	const function ParseLastStatement(): LastStatement?
-		const Token = Current()
+	local function ParseLastStatement(): LastStatement?
+		local Token = Current()
 
 		if IsSymbol(Token, "return") then
-			const Return = Consume()
+			local Return = Consume()
 
 			return {Kind = "Return", Return = Return, Values = ParseExpressionList() or NewList<<Expression>>()} :: Tree.Return
 		elseif IsSymbol(Token, "break") then
@@ -1549,12 +1549,12 @@ const function Parse(Source: string): Tree.Ast
 	end
 
 	function Rules.Block(): Block
-		const Statements: {Statement} = {}
-		const Semicolons: {[number]: Token} = {}
+		local Statements: {Statement} = {}
+		local Semicolons: {[number]: Token} = {}
 		local Last: LastStatement? = nil
 
 		while true do
-			const Statement = ParseStatement()
+			local Statement = ParseStatement()
 
 			if Statement == nil then
 				Last = ParseLastStatement()
@@ -1577,8 +1577,8 @@ const function Parse(Source: string): Tree.Ast
 		}
 	end
 
-	const Body = Rules.Block()
-	const Eof = Current()
+	local Body = Rules.Block()
+	local Eof = Current()
 
 	if Eof.Kind ~= "Eof" then
 		Refuse(

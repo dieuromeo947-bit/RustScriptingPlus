@@ -37,7 +37,7 @@ type Parser = {
 	Failed: boolean,
 }
 
-const SimpleEscapes = {
+local SimpleEscapes = {
 	["a"] = "\a",
 	["b"] = "\b",
 	["f"] = "\f",
@@ -52,7 +52,7 @@ const SimpleEscapes = {
 	["\n"] = "\n",
 }
 
-const Symbols = {
+local Symbols = {
 	["{"] = true,
 	["}"] = true,
 	["["] = true,
@@ -66,13 +66,13 @@ const Symbols = {
 
 -- Returns the decoded string starting at the quote at Start and the index after its closing quote,
 -- or nil when it is unterminated, has an invalid escape, or is an interpolated string.
-const function ReadQuoted(Source: string, Start: number): (string?, number)
-	const Quote = string.sub(Source, Start, Start)
-	const Parts: {string} = {}
+local function ReadQuoted(Source: string, Start: number): (string?, number)
+	local Quote = string.sub(Source, Start, Start)
+	local Parts: {string} = {}
 	local Index = Start + 1
 
 	while Index <= #Source do
-		const Character = string.sub(Source, Index, Index)
+		local Character = string.sub(Source, Index, Index)
 
 		if Character == Quote then
 			return table.concat(Parts), Index + 1
@@ -84,15 +84,15 @@ const function ReadQuoted(Source: string, Start: number): (string?, number)
 			continue
 		end
 
-		const Escape = string.sub(Source, Index + 1, Index + 1)
+		local Escape = string.sub(Source, Index + 1, Index + 1)
 
-		if const Simple = SimpleEscapes[Escape] then
+		if local Simple = SimpleEscapes[Escape] then
 			Parts[#Parts + 1] = Simple
 			Index += 2
 		elseif Escape == "z" then
 			Index = string.find(Source, "%S", Index + 2) or #Source + 1
-		elseif const Digits = string.match(Source, "^%d%d?%d?", Index + 1) then
-			const Byte = tonumber(Digits) :: number
+		elseif local Digits = string.match(Source, "^%d%d?%d?", Index + 1) then
+			local Byte = tonumber(Digits) :: number
 
 			if Byte > 255 then
 				return nil, Index
@@ -100,11 +100,11 @@ const function ReadQuoted(Source: string, Start: number): (string?, number)
 
 			Parts[#Parts + 1] = string.char(Byte)
 			Index += 1 + #Digits
-		elseif const Hex = string.match(Source, "^x(%x%x)", Index + 1) then
+		elseif local Hex = string.match(Source, "^x(%x%x)", Index + 1) then
 			Parts[#Parts + 1] = string.char(tonumber(Hex, 16) :: number)
 			Index += 4
-		elseif const Code = string.match(Source, "^u{(%x+)}", Index + 1) then
-			const CodePoint = tonumber(Code, 16) :: number
+		elseif local Code = string.match(Source, "^u{(%x+)}", Index + 1) then
+			local CodePoint = tonumber(Code, 16) :: number
 
 			if CodePoint > 0x10FFFF then
 				return nil, Index
@@ -120,18 +120,18 @@ const function ReadQuoted(Source: string, Start: number): (string?, number)
 	return nil, Index
 end
 
-const function Tokenize(Source: string): {Token}?
-	const Tokens: {Token} = {}
+local function Tokenize(Source: string): {Token}?
+	local Tokens: {Token} = {}
 	local Index = 1
 
 	while Index <= #Source do
-		const Character = string.sub(Source, Index, Index)
+		local Character = string.sub(Source, Index, Index)
 
 		if string.find(Character, "%s") then
 			Index += 1
 		elseif string.sub(Source, Index, Index + 1) == "--" then
-			if const Equals = string.match(Source, "^%[(=*)%[", Index + 2) then
-				const CloseEnd = select(2, string.find(Source, `]{Equals}]`, Index + #Equals + 4, true))
+			if local Equals = string.match(Source, "^%[(=*)%[", Index + 2) then
+				local CloseEnd = select(2, string.find(Source, `]{Equals}]`, Index + #Equals + 4, true))
 
 				if not CloseEnd then
 					return nil
@@ -142,7 +142,7 @@ const function Tokenize(Source: string): {Token}?
 				Index = (string.find(Source, "\n", Index, true) or #Source) + 1
 			end
 		elseif Character == "\"" or Character == "'" or Character == "`" then
-			const Value, Next = ReadQuoted(Source, Index)
+			local Value, Next = ReadQuoted(Source, Index)
 
 			if not Value then
 				return nil
@@ -150,20 +150,20 @@ const function Tokenize(Source: string): {Token}?
 
 			Tokens[#Tokens + 1] = {Kind = "String", Text = Value}
 			Index = Next
-		elseif const Equals = string.match(Source, "^%[(=*)%[", Index) then
-			const ContentStart = Index + #Equals + 2
-			const CloseStart, CloseEnd = string.find(Source, `]{Equals}]`, ContentStart, true)
+		elseif local Equals = string.match(Source, "^%[(=*)%[", Index) then
+			local ContentStart = Index + #Equals + 2
+			local CloseStart, CloseEnd = string.find(Source, `]{Equals}]`, ContentStart, true)
 
 			if not CloseStart or not CloseEnd then
 				return nil
 			end
 
-			const Content = string.sub(Source, ContentStart, CloseStart - 1)
-			const Value = string.match(Content, "^\r?\n(.*)$") or Content
+			local Content = string.sub(Source, ContentStart, CloseStart - 1)
+			local Value = string.match(Content, "^\r?\n(.*)$") or Content
 
 			Tokens[#Tokens + 1] = {Kind = "String", Text = Value}
 			Index = CloseEnd + 1
-		elseif const Name = string.match(Source, "^[%a_][%w_]*", Index) then
+		elseif local Name = string.match(Source, "^[%a_][%w_]*", Index) then
 			Tokens[#Tokens + 1] = {Kind = "Name", Text = Name}
 			Index += #Name
 		else
@@ -175,19 +175,19 @@ const function Tokenize(Source: string): {Token}?
 	return Tokens
 end
 
-const function IsSymbol(Token: Token?, Text: string): boolean
+local function IsSymbol(Token: Token?, Text: string): boolean
 	return Token ~= nil and Token.Kind == "Symbol" and Token.Text == Text
 end
 
-const function IsFieldEnd(Token: Token?): boolean
+local function IsFieldEnd(Token: Token?): boolean
 	return IsSymbol(Token, ",") or IsSymbol(Token, ";") or IsSymbol(Token, "}")
 end
 
 -- Moves to the "," or ";" ending the current field, or the "}" closing its table, across nested brackets.
-const function SkipField(Parser: Parser)
+local function SkipField(Parser: Parser)
 	local Depth = 0
 
-	while const Token = Parser.Tokens[Parser.Position] do
+	while local Token = Parser.Tokens[Parser.Position] do
 		if Depth == 0 and IsFieldEnd(Token) then
 			return
 		elseif IsSymbol(Token, "{") or IsSymbol(Token, "[") or IsSymbol(Token, "(") then
@@ -202,28 +202,28 @@ end
 
 -- Reads a value up to the end of its field: a string, a table constructor, or false for anything else, which is skipped.
 -- Fields with a non-string key and positional values are read for their extent only.
-const function ParseValue(Parser: Parser): ConfigValue
-	const Tokens = Parser.Tokens
-	const First = Tokens[Parser.Position]
+local function ParseValue(Parser: Parser): ConfigValue
+	local Tokens = Parser.Tokens
+	local First = Tokens[Parser.Position]
 	local Value: ConfigValue = false
 
 	if First and First.Kind == "String" then
 		Value = First.Text
 		Parser.Position += 1
 	elseif IsSymbol(First, "{") then
-		const Fields: ConfigTable = {}
+		local Fields: ConfigTable = {}
 		local Closed = false
 
 		Parser.Position += 1
 
-		while const Token = Tokens[Parser.Position] do
+		while local Token = Tokens[Parser.Position] do
 			if IsSymbol(Token, "}") then
 				Closed = true
 				Parser.Position += 1
 				break
 			end
 
-			const KeyToken = Tokens[Parser.Position + 1]
+			local KeyToken = Tokens[Parser.Position + 1]
 
 			if Token.Kind == "Name" and IsSymbol(KeyToken, "=") then
 				Parser.Position += 2
@@ -249,7 +249,7 @@ const function ParseValue(Parser: Parser): ConfigValue
 		Value = Fields
 	end
 
-	const Next = Tokens[Parser.Position]
+	local Next = Tokens[Parser.Position]
 
 	if not Next or IsFieldEnd(Next) then
 		return Value
@@ -263,15 +263,15 @@ end
 --[=[
 	Returns the fields of the table `Source` returns, or nil when it is not a literal `return {...}`.
 ]=]
-const function Parse(Source: string): ConfigTable?
-	const Tokens = Tokenize(Source)
+local function Parse(Source: string): ConfigTable?
+	local Tokens = Tokenize(Source)
 
 	if not Tokens or not (Tokens[1] and Tokens[1].Kind == "Name" and Tokens[1].Text == "return") or not IsSymbol(Tokens[2], "{") then
 		return nil
 	end
 
-	const Parser = {Tokens = Tokens, Position = 2, Failed = false}
-	const Fields = ParseValue(Parser)
+	local Parser = {Tokens = Tokens, Position = 2, Failed = false}
+	local Fields = ParseValue(Parser)
 
 	return if Parser.Failed or type(Fields) ~= "table" then nil else Fields
 end
@@ -279,7 +279,7 @@ end
 --[=[
 	Returns the value of the last field named `Key`, or nil when `Table` is not a table or has no such field.
 ]=]
-const function ReadField(Table: ConfigValue?, Key: string): ConfigValue?
+local function ReadField(Table: ConfigValue?, Key: string): ConfigValue?
 	if type(Table) ~= "table" then
 		return nil
 	end

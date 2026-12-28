@@ -22,14 +22,14 @@
         one, and any non-ASCII character outside strings and comments is refused, as full-moon does.
 ]]
 
-const Tree = require("./Tree")
+local Tree = require("./Tree")
 
 type Token = Tree.Token
 type Trivia = Tree.Trivia
 type TokenKind = Tree.TokenKind
 type TriviaKind = Tree.TriviaKind
 
-const Keywords = {
+local Keywords = {
 	["and"] = true,
 	["break"] = true,
 	["do"] = true,
@@ -53,29 +53,29 @@ const Keywords = {
 	["while"] = true,
 }
 
-const NewLine = 10
-const CarriageReturn = 13
-const Space = 32
-const Tab = 9
-const Backslash = 92
-const LeftBrace = 123
-const RightBrace = 125
-const Backtick = 96
-const LeftBracket = 91
-const RightBracket = 93
-const Equals = 61
-const Dot = 46
-const Minus = 45
-const Hash = 35
+local NewLine = 10
+local CarriageReturn = 13
+local Space = 32
+local Tab = 9
+local Backslash = 92
+local LeftBrace = 123
+local RightBrace = 125
+local Backtick = 96
+local LeftBracket = 91
+local RightBracket = 93
+local Equals = 61
+local Dot = 46
+local Minus = 45
+local Hash = 35
 
 -- The 1-based line and column of a zero-based byte offset; columns count characters.
-const function Locate(Source: string, Offset: number): (number, number)
+local function Locate(Source: string, Offset: number): (number, number)
 	local Line = 1
 	local LineStart = 1
 	local Search = 1
 
 	while true do
-		const Found = string.find(Source, "\n", Search, true)
+		local Found = string.find(Source, "\n", Search, true)
 
 		if not Found or Found > Offset then
 			break
@@ -89,33 +89,33 @@ const function Locate(Source: string, Offset: number): (number, number)
 	return Line, (utf8.len(string.sub(Source, LineStart, Offset)) or Offset - LineStart + 1) + 1
 end
 
-const function Refuse(Source: string, Offset: number, Problem: string): never
-	const Line, Column = Locate(Source, Offset)
+local function Refuse(Source: string, Offset: number, Problem: string): never
+	local Line, Column = Locate(Source, Offset)
 
 	error(`{Line}:{Column}: {Problem}`, 0)
 end
 
 -- Scans one Source; Index is the 1-based position of the next byte.
-const function Tokenize(Source: string): {Token}
-	const Valid, InvalidAt = utf8.len(Source)
+local function Tokenize(Source: string): {Token}
+	local Valid, InvalidAt = utf8.len(Source)
 
 	if not Valid then
 		Refuse(Source, (InvalidAt :: number) - 1, "invalid UTF-8")
 	end
 
-	const Length = #Source
-	const Tokens: {Token} = {}
-	const Braces: {boolean} = {}
+	local Length = #Source
+	local Tokens: {Token} = {}
+	local Braces: {boolean} = {}
 	local Index = 1
 	local Line = 1
 
 	-- The end of a long bracket opened at Open (on the `[`), or nil when it is not one; Level counts the `=`.
 	-- The last byte of the run Pattern matches at From (From - 1 for an empty run).
-	const function RunEnd(Pattern: string, From: number): number
+	local function RunEnd(Pattern: string, From: number): number
 		return From + #(string.match(Source, Pattern, From) :: string) - 1
 	end
 
-	const function LongBracketEnd(Open: number): (number?, number)
+	local function LongBracketEnd(Open: number): (number?, number)
 		local Cursor = Open + 1
 
 		while string.byte(Source, Cursor) == Equals do
@@ -126,9 +126,9 @@ const function Tokenize(Source: string): {Token}
 			return nil, 0
 		end
 
-		const Level = Cursor - Open - 1
-		const Closer = `]{string.rep("=", Level)}]`
-		const Found = string.find(Source, Closer, Cursor + 1, true)
+		local Level = Cursor - Open - 1
+		local Closer = `]{string.rep("=", Level)}]`
+		local Found = string.find(Source, Closer, Cursor + 1, true)
 
 		if not Found then
 			return Refuse(Source, Open - 1, "unclosed long bracket"), Level
@@ -138,14 +138,14 @@ const function Tokenize(Source: string): {Token}
 	end
 
 	-- The end of a quoted string whose quote is at Open.
-	const function QuotedStringEnd(Open: number): number
-		const Quote = string.byte(Source, Open)
+	local function QuotedStringEnd(Open: number): number
+		local Quote = string.byte(Source, Open)
 		local Cursor = Open + 1
 		local Escaped = false
 		local LineEscaped = false
 
 		while Cursor <= Length do
-			const Byte = string.byte(Source, Cursor)
+			local Byte = string.byte(Source, Cursor)
 
 			if Escaped then
 				Escaped = false
@@ -170,13 +170,13 @@ const function Tokenize(Source: string): {Token}
 
 	-- The end of an interpolated string section starting at Open (a backtick or `}`), and whether it opens an
 	-- interpolation.
-	const function SectionEnd(Open: number): (number, boolean)
+	local function SectionEnd(Open: number): (number, boolean)
 		local Cursor = Open + 1
 		local Escaped = false
 		local LineEscaped = false
 
 		while Cursor <= Length do
-			const Byte = string.byte(Source, Cursor)
+			local Byte = string.byte(Source, Cursor)
 
 			if not Escaped and not LineEscaped and (Byte == NewLine or Byte == CarriageReturn) then
 				break
@@ -217,12 +217,12 @@ const function Tokenize(Source: string): {Token}
 	end
 
 	-- The end of a number starting at Start (a digit, or a `.` before one).
-	const function NumberEnd(Start: number): number
-		const First = string.byte(Source, Start)
-		const Second = string.byte(Source, Start + 1)
+	local function NumberEnd(Start: number): number
+		local First = string.byte(Source, Start)
+		local Second = string.byte(Source, Start + 1)
 
 		if First == 48 and (Second == 120 or Second == 88) then
-			const Last = RunEnd("^[%x_]*", Start + 2)
+			local Last = RunEnd("^[%x_]*", Start + 2)
 
 			if Last == Start + 1 then
 				Refuse(Source, Start - 1, "invalid number")
@@ -230,7 +230,7 @@ const function Tokenize(Source: string): {Token}
 
 			return Last
 		elseif First == 48 and (Second == 98 or Second == 66) then
-			const Last = RunEnd("^[01_]*", Start + 2)
+			local Last = RunEnd("^[01_]*", Start + 2)
 
 			if Last == Start + 1 then
 				Refuse(Source, Start - 1, "invalid number")
@@ -244,7 +244,7 @@ const function Tokenize(Source: string): {Token}
 		local Cursor = Start + 1
 
 		while Cursor <= Length do
-			const Byte = string.byte(Source, Cursor)
+			local Byte = string.byte(Source, Cursor)
 
 			if (Byte >= 48 and Byte <= 57) or Byte == 95 then
 				Cursor += 1
@@ -258,7 +258,7 @@ const function Tokenize(Source: string): {Token}
 			elseif Byte == 101 or Byte == 69 then
 				Cursor += 1
 
-				const Sign = string.byte(Source, Cursor)
+				local Sign = string.byte(Source, Cursor)
 
 				if Sign == 43 or Sign == Minus then
 					Cursor += 1
@@ -278,29 +278,29 @@ const function Tokenize(Source: string): {Token}
 	end
 
 	-- The end of a comment whose `--` starts at Start, and whether it is a block comment.
-	const function CommentEnd(Start: number): (number, boolean)
+	local function CommentEnd(Start: number): (number, boolean)
 		if string.byte(Source, Start + 2) == LeftBracket then
-			const Close = LongBracketEnd(Start + 2)
+			local Close = LongBracketEnd(Start + 2)
 
 			if Close then
 				return Close, true
 			end
 		end
 
-		const NextLine = string.find(Source, "\n", Start + 2, true)
+		local NextLine = string.find(Source, "\n", Start + 2, true)
 
 		return if NextLine then NextLine - 1 else Length, false
 	end
 
 	-- The end of the whitespace starting at Start: spaces and tabs after a space, tab or carriage return, then
 	-- at most one new line (`\n` or `\r\n`); a lone `\n` is a piece of its own.
-	const function WhitespaceEnd(Start: number): number
+	local function WhitespaceEnd(Start: number): number
 		if string.byte(Source, Start) == NewLine then
 			return Start
 		end
 
-		const After = RunEnd("^[ \t]*", Start + 1) + 1
-		const Byte = string.byte(Source, After)
+		local After = RunEnd("^[ \t]*", Start + 1) + 1
+		local Byte = string.byte(Source, After)
 
 		if Byte == NewLine then
 			return After
@@ -312,13 +312,13 @@ const function Tokenize(Source: string): {Token}
 	end
 
 	-- Reads the trivia piece at Index, if one starts there: its kind and last byte.
-	const function ReadTrivia(): (TriviaKind?, number)
-		const Byte = string.byte(Source, Index)
+	local function ReadTrivia(): (TriviaKind?, number)
+		local Byte = string.byte(Source, Index)
 
 		if Byte == Space or Byte == Tab or Byte == CarriageReturn or Byte == NewLine then
 			return "Whitespace", WhitespaceEnd(Index)
 		elseif Byte == Minus and string.byte(Source, Index + 1) == Minus then
-			const Last, Block = CommentEnd(Index)
+			local Last, Block = CommentEnd(Index)
 
 			return if Block then "BlockComment" else "Comment", Last
 		end
@@ -327,12 +327,12 @@ const function Tokenize(Source: string): {Token}
 	end
 
 	-- Reads the token at Index: its kind and last byte.
-	const function ReadToken(): (TokenKind, number)
-		const Byte = string.byte(Source, Index)
+	local function ReadToken(): (TokenKind, number)
+		local Byte = string.byte(Source, Index)
 
 		if (Byte >= 97 and Byte <= 122) or (Byte >= 65 and Byte <= 90) or Byte == 95 then
-			const Last = RunEnd("^[%w_]*", Index + 1)
-			const Word = string.sub(Source, Index, Last)
+			local Last = RunEnd("^[%w_]*", Index + 1)
+			local Word = string.sub(Source, Index, Last)
 
 			return if Keywords[Word] then "Symbol" else "Identifier", Last
 		elseif Byte >= 48 and Byte <= 57 then
@@ -342,10 +342,10 @@ const function Tokenize(Source: string): {Token}
 		elseif Byte == Backtick then
 			return "Interpolated", (SectionEnd(Index))
 		elseif Byte == LeftBracket then
-			const Next = string.byte(Source, Index + 1)
+			local Next = string.byte(Source, Index + 1)
 
 			if Next == LeftBracket or Next == Equals then
-				const Close = LongBracketEnd(Index)
+				local Close = LongBracketEnd(Index)
 
 				if Close then
 					return "String", Close
@@ -365,7 +365,7 @@ const function Tokenize(Source: string): {Token}
 			return "Symbol", Index
 		elseif Byte == Dot then
 			if string.byte(Source, Index + 1) == Dot then
-				const Third = string.byte(Source, Index + 2)
+				local Third = string.byte(Source, Index + 2)
 
 				return "Symbol", if Third == Dot or Third == Equals then Index + 2 else Index + 1
 			elseif string.find(Source, "^%d", Index + 1) then
@@ -374,7 +374,7 @@ const function Tokenize(Source: string): {Token}
 
 			return "Symbol", Index
 		elseif Byte == Minus then
-			const Next = string.byte(Source, Index + 1)
+			local Next = string.byte(Source, Index + 1)
 
 			return "Symbol", if Next == Equals or Next == 62 then Index + 1 else Index
 		elseif Byte == 126 then
@@ -408,19 +408,19 @@ const function Tokenize(Source: string): {Token}
 			return "Symbol", Index
 		end
 
-		const Character = string.match(Source, utf8.charpattern, Index) or string.char(Byte)
+		local Character = string.match(Source, utf8.charpattern, Index) or string.char(Byte)
 
 		return Refuse(Source, Index - 1, `unexpected character {Character}`), Index
 	end
 
-	const function CountLines(First: number, Last: number)
+	local function CountLines(First: number, Last: number)
 		for _ in string.gmatch(string.sub(Source, First, Last), "\n") do
 			Line += 1
 		end
 	end
 
-	const function TakeTrivia(Kind: TriviaKind, Last: number): Trivia
-		const Piece = {Kind = Kind, Text = string.sub(Source, Index, Last), Start = Index - 1, End = Last}
+	local function TakeTrivia(Kind: TriviaKind, Last: number): Trivia
+		local Piece = {Kind = Kind, Text = string.sub(Source, Index, Last), Start = Index - 1, End = Last}
 
 		CountLines(Index, Last)
 		Index = Last + 1
@@ -431,14 +431,14 @@ const function Tokenize(Source: string): {Token}
 	local Leading: {Trivia} = {}
 
 	if string.byte(Source, 1) == Hash and string.byte(Source, 2) == 33 then
-		const NextLine = string.find(Source, "\n", 1, true)
+		local NextLine = string.find(Source, "\n", 1, true)
 
 		table.insert(Leading, TakeTrivia("Shebang", if NextLine then NextLine - 1 else Length))
 	end
 
 	while true do
 		while Index <= Length do
-			const Kind, Last = ReadTrivia()
+			local Kind, Last = ReadTrivia()
 
 			if not Kind then
 				break
@@ -462,12 +462,12 @@ const function Tokenize(Source: string): {Token}
 			return Tokens
 		end
 
-		const Kind, Last = ReadToken()
-		const StartLine = Line
+		local Kind, Last = ReadToken()
+		local StartLine = Line
 
 		CountLines(Index, Last)
 
-		const Token = {
+		local Token = {
 			Kind = Kind,
 			Text = string.sub(Source, Index, Last),
 			Leading = Leading,
@@ -482,13 +482,13 @@ const function Tokenize(Source: string): {Token}
 
 		-- Trailing trivia: horizontal whitespace and comments, up to and including the first new line.
 		while Index <= Length do
-			const TriviaKind, TriviaLast = ReadTrivia()
+			local TriviaKind, TriviaLast = ReadTrivia()
 
 			if not TriviaKind then
 				break
 			end
 
-			const Piece = TakeTrivia(TriviaKind, TriviaLast)
+			local Piece = TakeTrivia(TriviaKind, TriviaLast)
 
 			table.insert(Token.Trailing, Piece)
 

@@ -17,9 +17,9 @@
 ]]
 
 -- Reverses List in place, so paths collected leaf first read root first.
-const function Reverse<T>(List: {T}): {T}
+local function Reverse<T>(List: {T}): {T}
 	for Left = 1, #List // 2 do
-		const Right = #List - Left + 1
+		local Right = #List - Left + 1
 
 		List[Left], List[Right] = List[Right], List[Left]
 	end
@@ -28,8 +28,8 @@ const function Reverse<T>(List: {T}): {T}
 end
 
 -- Object and its ancestors below the root (the data model), root side first.
-const function BuildInstanceChain(Object: Instance?): {Instance}
-	const Path: {Instance} = {}
+local function BuildInstanceChain(Object: Instance?): {Instance}
+	local Path: {Instance} = {}
 	local Current = Object
 
 	while Current and Current.Parent do
@@ -41,8 +41,8 @@ const function BuildInstanceChain(Object: Instance?): {Instance}
 end
 
 -- The names of BuildInstanceChain(Object).
-const function BuildInstancePath(Object: Instance?): { string }
-	const Path: { string } = {}
+local function BuildInstancePath(Object: Instance?): { string }
+	local Path: { string } = {}
 	local Current = Object
 
 	while Current and Current.Parent do
@@ -54,13 +54,13 @@ const function BuildInstancePath(Object: Instance?): { string }
 end
 
 -- Require strings split on "/" and "\" and read "." and ".." as navigation, so such names cannot be segments.
-const function IsRequireSegment(Name: string): boolean
+local function IsRequireSegment(Name: string): boolean
 	return Name ~= "" and Name ~= "." and Name ~= ".." and not string.find(Name, "[/\\]")
 end
 
 -- Appends Names to Prefix as require string segments, or returns nil when a name cannot be one.
-const function JoinRequirePath(Prefix: string, Names: { string }): string?
-	const Segments = { Prefix }
+local function JoinRequirePath(Prefix: string, Names: { string }): string?
+	local Segments = { Prefix }
 
 	for _, Name in Names do
 		if not IsRequireSegment(Name) then
@@ -74,9 +74,9 @@ const function JoinRequirePath(Prefix: string, Names: { string }): string?
 end
 
 -- Returns how many levels FromObject must climb to reach the common ancestor, and the names down to ToObject.
-const function BuildInstanceRelative(FromObject: Instance?, ToObject: Instance?): (number?, { string }?)
-	const FromPath = BuildInstanceChain(FromObject)
-	const ToPath = BuildInstanceChain(ToObject)
+local function BuildInstanceRelative(FromObject: Instance?, ToObject: Instance?): (number?, { string }?)
+	local FromPath = BuildInstanceChain(FromObject)
+	local ToPath = BuildInstanceChain(ToObject)
 	local Common = 0
 
 	while Common < #FromPath and Common < #ToPath and FromPath[Common + 1] == ToPath[Common + 1] do
@@ -87,7 +87,7 @@ const function BuildInstanceRelative(FromObject: Instance?, ToObject: Instance?)
 		return nil, nil
 	end
 
-	const Names: { string } = {}
+	local Names: { string } = {}
 
 	for Index = Common + 1, #ToPath do
 		Names[#Names + 1] = ToPath[Index].Name
@@ -98,14 +98,14 @@ end
 
 -- Returns the `@self/`, `./` or `../` string reaching ToObject, or nil when ToObject is FromObject or one of its
 -- ancestors (a string require must name at least one child) or a name cannot be a segment.
-const function BuildInstanceRequireString(FromObject: Instance?, ToObject: Instance?): string?
-	const UpCount, Names = BuildInstanceRelative(FromObject, ToObject)
+local function BuildInstanceRequireString(FromObject: Instance?, ToObject: Instance?): string?
+	local UpCount, Names = BuildInstanceRelative(FromObject, ToObject)
 
 	if not UpCount or not Names or #Names == 0 then
 		return nil
 	end
 
-	const Prefix = if UpCount == 0 then "@self" elseif UpCount == 1 then "." else `{string.rep("../", UpCount - 2)}..`
+	local Prefix = if UpCount == 0 then "@self" elseif UpCount == 1 then "." else `{string.rep("../", UpCount - 2)}..`
 
 	return JoinRequirePath(Prefix, Names)
 end

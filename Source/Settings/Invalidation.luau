@@ -12,9 +12,9 @@
         Consumers use the tags to rebuild only the caches the setting affects.
 ]]
 
-const Schema = require("./Schema")
+local Schema = require("./Schema")
 
-const Empty = {
+local Empty = {
 	Tags = {},
 }
 
@@ -24,8 +24,8 @@ export type Result = {
 	Tags: {[Tag]: boolean},
 }
 
-const function FromTags(List: {Tag}): Result
-	const Tags: {[Tag]: boolean} = {}
+local function FromTags(List: {Tag}): Result
+	local Tags: {[Tag]: boolean} = {}
 
 	for _, Tag in List do
 		Tags[Tag] = true
@@ -36,13 +36,13 @@ const function FromTags(List: {Tag}): Result
 	}
 end
 
-const function FromSettingKey(Key: string): Result
-	const Entry = Schema.Get(Key)
+local function FromSettingKey(Key: string): Result
+	local Entry = Schema.Get(Key)
 
 	return if Entry then FromTags(Entry.Invalidates) else Empty
 end
 
-const function FromListKey(Key: Schema.ListKey): Result
+local function FromListKey(Key: Schema.ListKey): Result
 	return FromTags(Schema.ListInvalidates[Key])
 end
 

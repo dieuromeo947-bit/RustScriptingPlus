@@ -26,10 +26,10 @@
         The built-in definitions are read once, at load; BuiltinDraft hands out copies because callers edit drafts.
 ]]
 
-const Dictionary = require("@Shared/Dictionary")
-const Identifiers = require("@Shared/Identifiers")
-const NamePolicy = require("@Shared/NamePolicy")
-const Schema = require("./Schema")
+local Dictionary = require("@Shared/Dictionary")
+local Identifiers = require("@Shared/Identifiers")
+local NamePolicy = require("@Shared/NamePolicy")
+local Schema = require("./Schema")
 
 export type Import = Dictionary.DefinitionImport
 
@@ -82,13 +82,13 @@ export type Draft = {
 
 type Record = {[string]: Schema.Variant}
 
-const CaseModes = {"Automatic", "Pascal", "Camel", "Snake"} :: {NamePolicy.CaseMode}
+local CaseModes = {"Automatic", "Pascal", "Camel", "Snake"} :: {NamePolicy.CaseMode}
 
 -- The built-in definitions as a saved list would hold them. Read only reads these records, so they are shared.
-const BuiltinRecords: {Record} = {}
+local BuiltinRecords: {Record} = {}
 
 for Name, Info in Dictionary.Definitions do
-	const Imports: {Schema.Variant} = {}
+	local Imports: {Schema.Variant} = {}
 
 	for _, Import in Info.Imports do
 		table.insert(Imports, {Kind = Import.Kind, Name = Import.Name} :: Record)
@@ -110,14 +110,14 @@ for Name, Info in Dictionary.Definitions do
 	} :: Record)
 end
 
-const function ReadString(Record: Record, Field: string): string?
-	const Value = Record[Field]
+local function ReadString(Record: Record, Field: string): string?
+	local Value = Record[Field]
 
 	return if type(Value) == "string" and Value ~= "" then Value else nil
 end
 
-const function ReadImports(Value: Schema.Variant): {Import}
-	const Imports: {Import} = {}
+local function ReadImports(Value: Schema.Variant): {Import}
+	local Imports: {Import} = {}
 
 	if type(Value) == "table" then
 		for _, Raw in Value do
@@ -125,8 +125,8 @@ const function ReadImports(Value: Schema.Variant): {Import}
 				continue
 			end
 
-			const Kind = Raw.Kind
-			const Name = Raw.Name
+			local Kind = Raw.Kind
+			local Name = Raw.Name
 
 			if (Kind == "Service" or Kind == "Definition") and type(Name) == "string" and NamePolicy.IsIdentifier(Name) then
 				table.insert(Imports, {Kind = Kind, Name = Name})
@@ -137,12 +137,12 @@ const function ReadImports(Value: Schema.Variant): {Import}
 	return Imports
 end
 
-const function IsBefore(Left: Definition, Right: Definition): boolean
+local function IsBefore(Left: Definition, Right: Definition): boolean
 	return if Left.Order == Right.Order then Left.Name < Right.Name else Left.Order < Right.Order
 end
 
-const function CloneImports(Imports: {Import}): {Import}
-	const Copy: {Import} = {}
+local function CloneImports(Imports: {Import}): {Import}
+	local Copy: {Import} = {}
 
 	for _, Import in Imports do
 		table.insert(Copy, {Kind = Import.Kind, Name = Import.Name})
@@ -153,11 +153,11 @@ end
 
 -- Indexes Spelling (the name or an alias of Definition) by its lowercase form and by every local name an import of it
 -- may get.
-const function IndexSpelling(Catalog: Catalog, Definition: Definition, Spelling: string)
+local function IndexSpelling(Catalog: Catalog, Definition: Definition, Spelling: string)
 	Catalog.BySpelling[string.lower(Spelling)] = Definition
 
 	for _, Mode in CaseModes do
-		if const LocalName = NamePolicy.ToImportAlias(Spelling, Mode) then
+		if local LocalName = NamePolicy.ToImportAlias(Spelling, Mode) then
 			Catalog.ByLocalName[string.lower(LocalName)] = Definition
 		end
 	end
@@ -165,7 +165,7 @@ end
 
 -- The saved list as definitions; the built-in ones while nothing is saved. Malformed entries and names already
 -- used are dropped.
-const function Read(Value: Schema.Variant): {Definition}
+local function Read(Value: Schema.Variant): {Definition}
 	local Records = BuiltinRecords
 
 	if type(Value) == "table" then
@@ -178,18 +178,18 @@ const function Read(Value: Schema.Variant): {Definition}
 		end
 	end
 
-	const List: {Definition} = {}
-	const Taken: {[string]: boolean} = {}
+	local List: {Definition} = {}
+	local Taken: {[string]: boolean} = {}
 	local LastOrder = 0
 
 	for _, Record in Records do
-		const Name = ReadString(Record, "Name")
+		local Name = ReadString(Record, "Name")
 
 		if not Name or not NamePolicy.IsIdentifier(Name) then
 			continue
 		end
 
-		const NameKey = string.lower(Name)
+		local NameKey = string.lower(Name)
 
 		if Taken[NameKey] then
 			continue
@@ -197,7 +197,7 @@ const function Read(Value: Schema.Variant): {Definition}
 
 		Taken[NameKey] = true
 
-		const Aliases: {string} = {}
+		local Aliases: {string} = {}
 
 		if type(Record.Aliases) == "table" then
 			for _, Alias in Record.Aliases do
@@ -205,7 +205,7 @@ const function Read(Value: Schema.Variant): {Definition}
 					continue
 				end
 
-				const AliasKey = string.lower(Alias)
+				local AliasKey = string.lower(Alias)
 
 				if not Taken[AliasKey] then
 					Taken[AliasKey] = true
@@ -214,7 +214,7 @@ const function Read(Value: Schema.Variant): {Definition}
 			end
 		end
 
-		const Order = if type(Record.Order) == "number" and math.isfinite(Record.Order) then Record.Order else LastOrder + 1
+		local Order = if type(Record.Order) == "number" and math.isfinite(Record.Order) then Record.Order else LastOrder + 1
 
 		LastOrder = Order
 		table.insert(List, {
@@ -241,11 +241,11 @@ const function Read(Value: Schema.Variant): {Definition}
 end
 
 -- The list as it is saved.
-const function Write(List: {Definition}): {Schema.Variant}
-	const Records: {Schema.Variant} = {}
+local function Write(List: {Definition}): {Schema.Variant}
+	local Records: {Schema.Variant} = {}
 
 	for _, Definition in List do
-		const Imports: {Schema.Variant} = {}
+		local Imports: {Schema.Variant} = {}
 
 		for _, Import in Definition.Imports do
 			table.insert(Imports, {Kind = Import.Kind, Name = Import.Name} :: Record)
@@ -271,18 +271,18 @@ const function Write(List: {Definition}): {Schema.Variant}
 end
 
 -- Names of the definitions on an import cycle, among Finished (by name).
-const function FindCycles(Finished: {[string]: Definition}): {[string]: boolean}
-	const Cyclic: {[string]: boolean} = {}
-	const Done: {[string]: boolean} = {}
-	const Path: {string} = {}
-	const OnPath: {[string]: number} = {}
+local function FindCycles(Finished: {[string]: Definition}): {[string]: boolean}
+	local Cyclic: {[string]: boolean} = {}
+	local Done: {[string]: boolean} = {}
+	local Path: {string} = {}
+	local OnPath: {[string]: number} = {}
 
-	const function Visit(Name: string)
-		const Definition = Finished[Name]
+	local function Visit(Name: string)
+		local Definition = Finished[Name]
 
 		if not Definition or Done[Name] then
 			return
-		elseif const Start = OnPath[Name] then
+		elseif local Start = OnPath[Name] then
 			for Index = Start, #Path do
 				Cyclic[Path[Index]] = true
 			end
@@ -311,8 +311,8 @@ const function FindCycles(Finished: {[string]: Definition}): {[string]: boolean}
 	return Cyclic
 end
 
-const function Index(List: {Definition}): Catalog
-	const Catalog = {
+local function Index(List: {Definition}): Catalog
+	local Catalog = {
 		List = List,
 		Usable = {},
 		ByName = {},
@@ -320,7 +320,7 @@ const function Index(List: {Definition}): Catalog
 		ByLocalName = {},
 		ByIdentity = {},
 	} :: Catalog
-	const Finished: {[string]: Definition} = {}
+	local Finished: {[string]: Definition} = {}
 
 	for _, Definition in List do
 		if Definition.Expression ~= "" then
@@ -328,7 +328,7 @@ const function Index(List: {Definition}): Catalog
 		end
 	end
 
-	const Cyclic = FindCycles(Finished)
+	local Cyclic = FindCycles(Finished)
 
 	for _, Definition in List do
 		if Definition.Expression == "" or Cyclic[Definition.Name] then
@@ -338,7 +338,7 @@ const function Index(List: {Definition}): Catalog
 		table.insert(Catalog.Usable, Definition)
 		Catalog.ByName[Definition.Name] = Definition
 
-		const Group = Catalog.ByIdentity[Definition.Identity] or {}
+		local Group = Catalog.ByIdentity[Definition.Identity] or {}
 
 		table.insert(Group, Definition)
 		Catalog.ByIdentity[Definition.Identity] = Group
@@ -353,8 +353,8 @@ const function Index(List: {Definition}): Catalog
 end
 
 -- The expression with each <$N> placeholder written as the name of import N (unknown N stay placeholders).
-const function Expand(Expression: string, Imports: {Import}): string
-	const Names: {[string]: string} = {}
+local function Expand(Expression: string, Imports: {Import}): string
+	local Names: {[string]: string} = {}
 
 	for Index, Import in Imports do
 		Names[tostring(Index)] = Import.Name
@@ -364,8 +364,8 @@ const function Expand(Expression: string, Imports: {Import}): string
 end
 
 -- The expression with each import it reads by name written as that import's <$N> placeholder.
-const function Compact(Expression: string, Imports: {Import}): string
-	const Placeholders: {[string]: string} = {}
+local function Compact(Expression: string, Imports: {Import}): string
+	local Placeholders: {[string]: string} = {}
 
 	for Index, Import in Imports do
 		Placeholders[Import.Name] = Placeholders[Import.Name] or `<${Index}>`
@@ -374,7 +374,7 @@ const function Compact(Expression: string, Imports: {Import}): string
 	return Identifiers.Replace(Expression, Placeholders)
 end
 
-const function ToDraft(Definition: Definition, Spaced: boolean): Draft
+local function ToDraft(Definition: Definition, Spaced: boolean): Draft
 	return {
 		Name = Definition.Name,
 		Detail = Definition.Detail,
@@ -392,11 +392,11 @@ const function ToDraft(Definition: Definition, Spaced: boolean): Draft
 end
 
 -- The list as drafts, in order; a gap in the numbering marks the definition after it Spaced.
-const function ToDrafts(List: {Definition}): {Draft}
-	const Drafts: {Draft} = {}
+local function ToDrafts(List: {Definition}): {Draft}
+	local Drafts: {Draft} = {}
 
 	for Index, Definition in List do
-		const Previous = List[Index - 1]
+		local Previous = List[Index - 1]
 
 		table.insert(Drafts, ToDraft(Definition, Previous ~= nil and Definition.Order - Previous.Order > 1))
 	end
@@ -405,8 +405,8 @@ const function ToDrafts(List: {Definition}): {Draft}
 end
 
 -- Drafts as definitions: numbered by position, one extra step above each spaced draft.
-const function FromDrafts(Drafts: {Draft}): {Definition}
-	const List: {Definition} = {}
+local function FromDrafts(Drafts: {Draft}): {Definition}
+	local List: {Definition} = {}
 	local Order = 0
 
 	for _, Draft in Drafts do
@@ -429,21 +429,21 @@ const function FromDrafts(Drafts: {Draft}): {Definition}
 end
 
 -- The built-in definitions as drafts (not spaced), by name.
-const BuiltinDrafts: {[string]: Draft} = {}
+local BuiltinDrafts: {[string]: Draft} = {}
 
 for _, Definition in Read(nil) do
 	BuiltinDrafts[Definition.Name] = ToDraft(Definition, false)
 end
 
 -- A copy of the built-in definition Name as a draft, to reset an edited copy to.
-const function BuiltinDraft(Name: string, Spaced: boolean): Draft?
-	const Builtin = BuiltinDrafts[Name]
+local function BuiltinDraft(Name: string, Spaced: boolean): Draft?
+	local Builtin = BuiltinDrafts[Name]
 
 	if not Builtin then
 		return nil
 	end
 
-	const Draft = table.clone(Builtin)
+	local Draft = table.clone(Builtin)
 
 	Draft.Imports = CloneImports(Builtin.Imports)
 	Draft.Aliases = table.clone(Builtin.Aliases)
@@ -453,7 +453,7 @@ const function BuiltinDraft(Name: string, Spaced: boolean): Draft?
 end
 
 -- Whether two drafts define the same thing (position aside).
-const function IsSameDraft(Left: Draft, Right: Draft): boolean
+local function IsSameDraft(Left: Draft, Right: Draft): boolean
 	if Left.Name ~= Right.Name
 		or Left.Identity ~= Right.Identity
 		or Left.Detail ~= Right.Detail

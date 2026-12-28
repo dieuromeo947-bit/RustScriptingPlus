@@ -15,11 +15,11 @@
         width are measured from the active option and re-measured when the switch resizes.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Motion = require("@Interface/Motion")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Motion = require("@Interface/Motion")
+local Style = require("@Interface/Style")
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Segmented",
 		Properties = {Size = UDim2.fromOffset(0, 28), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 0, BackgroundColor3 = "$Field"},
@@ -50,19 +50,19 @@ const Rules = {
 	{Selector = ".SegmentOption.Active", Priority = 3, Properties = {TextColor3 = "$Emphasis"}},
 } :: {Style.Rule}
 
-const function Create(Options: {string}, Current: string, OnChange: (Option: string) -> ()): Frame
-	const Thumb = Builder.Create(Instance.new("Frame"), "Thumb")
-	const Row = Builder.Create(Instance.new("Frame"), "Options")
-	const Root = Builder.Create(Instance.new("Frame"), "Segmented", {Thumb, Row})
-	const Slide = Motion.Channel(Thumb, Motion.Smooth)
-	const Buttons: {[string]: TextButton} = {}
+local function Create(Options: {string}, Current: string, OnChange: (Option: string) -> ()): Frame
+	local Thumb = Builder.Create(Instance.new("Frame"), "Thumb")
+	local Row = Builder.Create(Instance.new("Frame"), "Options")
+	local Root = Builder.Create(Instance.new("Frame"), "Segmented", {Thumb, Row})
+	local Slide = Motion.Channel(Thumb, Motion.Smooth)
+	local Buttons: {[string]: TextButton} = {}
 	local Active = Current
 
 	-- Animate is false for the first placement and resizes, which should not slide.
-	const function Place(Animate: boolean)
-		const Button = Buttons[Active]
-		const Position = UDim2.fromOffset(Button.AbsolutePosition.X - Root.AbsolutePosition.X, 1)
-		const Size = UDim2.new(0, Button.AbsoluteSize.X, 1, -2)
+	local function Place(Animate: boolean)
+		local Button = Buttons[Active]
+		local Position = UDim2.fromOffset(Button.AbsolutePosition.X - Root.AbsolutePosition.X, 1)
+		local Size = UDim2.new(0, Button.AbsoluteSize.X, 1, -2)
 
 		if Animate then
 			Slide:To({Position = Position, Size = Size})
@@ -73,7 +73,7 @@ const function Create(Options: {string}, Current: string, OnChange: (Option: str
 	end
 
 	for Index, Option in Options do
-		const Button = Builder.Create(Instance.new("TextButton"), "SegmentOption")
+		local Button = Builder.Create(Instance.new("TextButton"), "SegmentOption")
 
 		Button.Text = Option
 		Button.LayoutOrder = Index

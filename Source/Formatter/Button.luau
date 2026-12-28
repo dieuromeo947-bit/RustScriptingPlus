@@ -21,36 +21,36 @@
         keeps the view near where it was rather than following the exact token.
 ]]
 
-const ScriptEditorService = game:GetService("ScriptEditorService")
-const StudioService = game:GetService("StudioService")
+local ScriptEditorService = game:GetService("ScriptEditorService")
+local StudioService = game:GetService("StudioService")
 
-const Formatter = require("@Formatter")
-const SettingsStore = require("@Settings/Store")
+local Formatter = require("@Formatter")
+local SettingsStore = require("@Settings/Store")
 
-const IconPath = "rbxasset://studio_svg_textures/Shared/Ribbon/%s/Medium/RibbonFormatDocument.png"
+local IconPath = "rbxasset://studio_svg_textures/Shared/Ribbon/%s/Medium/RibbonFormatDocument.png"
 
 -- The icon for Studio's current theme.
-const function ThemedIcon(): string
+local function ThemedIcon(): string
 	return string.format(IconPath, if settings().Studio.Theme.Name == "Light" then "Light" else "Dark")
 end
 
-const function FormatOpenScript(Settings: SettingsStore.Store)
-	const Script = StudioService.ActiveScript
+local function FormatOpenScript(Settings: SettingsStore.Store)
+	local Script = StudioService.ActiveScript
 
 	if not Script or not Script:IsA("LuaSourceContainer") then
 		warn("Scripting+: open a script to format it.")
 		return
 	end
 
-	const Found, Document = pcall(ScriptEditorService.FindScriptDocument, ScriptEditorService, Script)
+	local Found, Document = pcall(ScriptEditorService.FindScriptDocument, ScriptEditorService, Script)
 
 	if not Found or not Document then
 		warn("Scripting+: open a script to format it.")
 		return
 	end
 
-	const Source = Document:GetText()
-	const Formats, Result = pcall(Formatter.Format, Source, Formatter.Read(Settings))
+	local Source = Document:GetText()
+	local Formats, Result = pcall(Formatter.Format, Source, Formatter.Read(Settings))
 
 	if not Formats then
 		warn(`Scripting+ could not format {Script:GetFullName()}:\n{Result}`)
@@ -61,26 +61,26 @@ const function FormatOpenScript(Settings: SettingsStore.Store)
 		return
 	end
 
-	const CursorLine, CursorCharacter = Document:GetSelection()
-	const LastLine = Document:GetLineCount()
-	const Edited, Problem = pcall(Document.EditTextAsync, Document, Result, 1, 1, LastLine, #Document:GetLine(LastLine) + 1)
+	local CursorLine, CursorCharacter = Document:GetSelection()
+	local LastLine = Document:GetLineCount()
+	local Edited, Problem = pcall(Document.EditTextAsync, Document, Result, 1, 1, LastLine, #Document:GetLine(LastLine) + 1)
 
 	if not Edited then
 		warn(`Scripting+ could not format {Script:GetFullName()}: {Problem}`)
 		return
 	end
 
-	const Line = math.min(CursorLine, Document:GetLineCount())
-	const Character = math.min(CursorCharacter, #Document:GetLine(Line) + 1)
+	local Line = math.min(CursorLine, Document:GetLineCount())
+	local Character = math.min(CursorCharacter, #Document:GetLine(Line) + 1)
 
 	pcall(Document.ForceSetSelectionAsync, Document, Line, Character, Line, Character)
 end
 
 -- Adds the button to Toolbar and the action to Plugin; returns what removes them.
-const function Create(Plugin: Plugin, Toolbar: PluginToolbar, Settings: SettingsStore.Store): () -> ()
-	const Button = Toolbar:CreateButton("Format", "Format the open script with the Formatter settings.", ThemedIcon())
-	const Action = Plugin:CreatePluginAction("ScriptingPlusFormatScript", "Scripting+: Format", "Format the open script with the Formatter settings.", "", true)
-	const Theme = settings().Studio.ThemeChanged:Connect(function()
+local function Create(Plugin: Plugin, Toolbar: PluginToolbar, Settings: SettingsStore.Store): () -> ()
+	local Button = Toolbar:CreateButton("Format", "Format the open script with the Formatter settings.", ThemedIcon())
+	local Action = Plugin:CreatePluginAction("ScriptingPlusFormatScript", "Scripting+: Format", "Format the open script with the Formatter settings.", "", true)
+	local Theme = settings().Studio.ThemeChanged:Connect(function()
 		Button.Icon = ThemedIcon()
 	end)
 

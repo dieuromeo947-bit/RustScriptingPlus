@@ -12,20 +12,20 @@
         Does not rescan module roots during autocomplete.
 ]]
 
-const EditPlan = require("@Completion/EditPlan")
-const ImportPlan = require("@Completion/ImportPlan")
-const CompletionSession = require("@Completion/Session")
+local EditPlan = require("@Completion/EditPlan")
+local ImportPlan = require("@Completion/ImportPlan")
+local CompletionSession = require("@Completion/Session")
 
-const ProjectCandidates = require("@Project/Candidates")
+local ProjectCandidates = require("@Project/Candidates")
 
-const function Provide(Session: CompletionSession.Session)
-	const Context = Session.Context
-	const Cache = Session.Cache
-	const HasVisibleModules = Cache.Structure ~= nil
+local function Provide(Session: CompletionSession.Session)
+	local Context = Session.Context
+	local Cache = Session.Cache
+	local HasVisibleModules = Cache.Structure ~= nil
 		and Cache.Structure:HasVisibleImportKind("Module", Context.Position.Line)
 
-	const function Visit(Candidate: ProjectCandidates.Candidate): boolean
-		const Label = Session:GetCandidateLabel(Candidate)
+	local function Visit(Candidate: ProjectCandidates.Candidate): boolean
+		local Label = Session:GetCandidateLabel(Candidate)
 
 		if not Label or ImportPlan.HasVisibleCandidate(Cache, Context, Candidate, HasVisibleModules) then
 			return false

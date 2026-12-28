@@ -12,12 +12,12 @@
         It disarms after three seconds or when the mouse leaves it.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Style = require("@Interface/Style")
 
-const ArmedSeconds = 3
+local ArmedSeconds = 3
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Delete",
 		Properties = {Size = UDim2.fromOffset(24, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, BackgroundColor3 = "$Danger", Text = ""},
@@ -54,11 +54,11 @@ const Rules = {
 	},
 } :: {Style.Rule}
 
-const function Create(OnConfirm: () -> ()): TextButton
-	const Button = Builder.Create(Instance.new("TextButton"), "Delete", {Builder.Icon("Delete"), Builder.Create(Instance.new("TextLabel"), "Label")})
+local function Create(OnConfirm: () -> ()): TextButton
+	local Button = Builder.Create(Instance.new("TextButton"), "Delete", {Builder.Icon("Delete"), Builder.Create(Instance.new("TextLabel"), "Label")})
 	local ArmedAt = 0
 
-	const function Disarm()
+	local function Disarm()
 		ArmedAt = 0
 		Builder.SetTag(Button, "Armed", false)
 	end
@@ -71,7 +71,7 @@ const function Create(OnConfirm: () -> ()): TextButton
 			return
 		end
 
-		const Stamp = os.clock()
+		local Stamp = os.clock()
 
 		ArmedAt = Stamp
 		Builder.SetTag(Button, "Armed", true)

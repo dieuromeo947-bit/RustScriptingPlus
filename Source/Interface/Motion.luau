@@ -22,7 +22,7 @@
         No style rule sets a property a channel tweens: a styled value would override the tween.
 ]]
 
-const TweenService = game:GetService("TweenService")
+local TweenService = game:GetService("TweenService")
 
 export type Goal = {[string]: unknown}
 
@@ -42,8 +42,8 @@ type ChannelData = Channel & {
 	Measured: Tween?,
 }
 
-const function Run(Data: ChannelData, Next: Tween)
-	if const Current = Data.Current then
+local function Run(Data: ChannelData, Next: Tween)
+	if local Current = Data.Current then
 		if Current == Next and Current.PlaybackState == Enum.PlaybackState.Playing then
 			return
 		end
@@ -56,18 +56,18 @@ const function Run(Data: ChannelData, Next: Tween)
 end
 
 -- Plays a goal prepared with the channel.
-const function Play(self: Channel, Name: string)
-	const Data = self :: ChannelData
+local function Play(self: Channel, Name: string)
+	local Data = self :: ChannelData
 
 	Run(Data, Data.Prepared[Name])
 end
 
 -- Plays a goal known only now (with the channel's timing unless Info is given); the previous one of these is destroyed
 -- once replaced.
-const function To(self: Channel, Goal: Goal, Info: TweenInfo?)
-	const Data = self :: ChannelData
-	const Next = TweenService:Create(Data.Object, Info or Data.Info, Goal)
-	const Previous = Data.Measured
+local function To(self: Channel, Goal: Goal, Info: TweenInfo?)
+	local Data = self :: ChannelData
+	local Next = TweenService:Create(Data.Object, Info or Data.Info, Goal)
+	local Previous = Data.Measured
 
 	Run(Data, Next)
 	Data.Measured = Next
@@ -77,18 +77,18 @@ const function To(self: Channel, Goal: Goal, Info: TweenInfo?)
 	end
 end
 
-const function Stop(self: Channel)
-	const Data = self :: ChannelData
+local function Stop(self: Channel)
+	local Data = self :: ChannelData
 
-	if const Current = Data.Current then
+	if local Current = Data.Current then
 		Current:Cancel()
 	end
 
 	Data.Current = nil
 end
 
-const function Destroy(self: Channel)
-	const Data = self :: ChannelData
+local function Destroy(self: Channel)
+	local Data = self :: ChannelData
 
 	Stop(Data)
 
@@ -96,7 +96,7 @@ const function Destroy(self: Channel)
 		Prepared:Destroy()
 	end
 
-	if const Measured = Data.Measured then
+	if local Measured = Data.Measured then
 		Measured:Destroy()
 	end
 
@@ -105,8 +105,8 @@ const function Destroy(self: Channel)
 end
 
 -- A channel tweening Object with Info; Goals are created now and replayed by name.
-const function CreateChannel(Object: Instance, Info: TweenInfo, Goals: {[string]: Goal}?): Channel
-	const Prepared: {[string]: Tween} = {}
+local function CreateChannel(Object: Instance, Info: TweenInfo, Goals: {[string]: Goal}?): Channel
+	local Prepared: {[string]: Tween} = {}
 
 	if Goals then
 		for Name, Goal in Goals do

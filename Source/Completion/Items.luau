@@ -13,10 +13,10 @@
         Does not decide which items to offer or how imports are planned.
 ]]
 
-const CompletionContext = require("./Context")
-const EditPlan = require("./EditPlan")
+local CompletionContext = require("./Context")
+local EditPlan = require("./EditPlan")
 
-const ProjectCandidates = require("@Project/Candidates")
+local ProjectCandidates = require("@Project/Candidates")
 
 type TextEdit = EditPlan.TextEdit
 
@@ -32,11 +32,11 @@ export type Item = CompletionContext.ResponseItem & {
 	Pending: Pending?,
 }
 
-const function GetCandidateName(Candidate: ProjectCandidates.Candidate): string
+local function GetCandidateName(Candidate: ProjectCandidates.Candidate): string
 	return if Candidate.Object then Candidate.Object.Name else Candidate.ImportName
 end
 
-const function FromText(
+local function FromText(
 	Label: string,
 	Detail: string,
 	InsertText: string,
@@ -57,7 +57,7 @@ const function FromText(
 end
 
 -- Pending is the import finished after acceptance; inline edits already include it.
-const function FromCandidate(
+local function FromCandidate(
 	Candidate: ProjectCandidates.Candidate,
 	Label: string,
 	Context: CompletionContext.Result,
@@ -74,7 +74,7 @@ const function FromCandidate(
 	}
 end
 
-const function FromService(
+local function FromService(
 	ServiceName: string,
 	LocalName: string?,
 	Documentation: string,

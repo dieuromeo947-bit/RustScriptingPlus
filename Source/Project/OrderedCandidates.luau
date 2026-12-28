@@ -18,12 +18,12 @@
 		- An overflowing trigram has no list; its queries fall back to the other trigrams or a linear scan.
 ]]
 
-const ProjectCandidates = require("./Candidates")
-const MatchesQuery = require("@Shared/Search")
+local ProjectCandidates = require("./Candidates")
+local MatchesQuery = require("@Shared/Search")
 
-const MaxChunkSize = 96
-const MinChunkSize = 24
-const SearchScanThreshold = 256
+local MaxChunkSize = 96
+local MinChunkSize = 24
+local SearchScanThreshold = 256
 
 export type Comparator = (ProjectCandidates.Candidate, ProjectCandidates.Candidate) -> boolean
 
@@ -62,17 +62,17 @@ type StoreData = {
 }
 
 -- Adds the candidate to the trigram lists queries have already built; the others are built on demand.
-const function AddSearchCandidate(self: StoreData, Candidate: ProjectCandidates.Candidate)
-	const SearchKey = Candidate.SearchKey
-	const Length = #SearchKey
+local function AddSearchCandidate(self: StoreData, Candidate: ProjectCandidates.Candidate)
+	local SearchKey = Candidate.SearchKey
+	local Length = #SearchKey
 
 	if Length < 3 then
 		return
 	end
 
 	for Index = 1, Length - 2 do
-		const Trigram = string.sub(SearchKey, Index, Index + 2)
-		const Candidates = self.SearchTrigrams[Trigram]
+		local Trigram = string.sub(SearchKey, Index, Index + 2)
+		local Candidates = self.SearchTrigrams[Trigram]
 
 		if not Candidates then
 			continue
@@ -87,20 +87,20 @@ const function AddSearchCandidate(self: StoreData, Candidate: ProjectCandidates.
 	end
 end
 
-const function RemoveSearchCandidate(self: StoreData, Candidate: ProjectCandidates.Candidate)
-	const SearchKey = Candidate.SearchKey
-	const Length = #SearchKey
+local function RemoveSearchCandidate(self: StoreData, Candidate: ProjectCandidates.Candidate)
+	local SearchKey = Candidate.SearchKey
+	local Length = #SearchKey
 
 	if Length < 3 then
 		return
 	end
 
 	for Index = 1, Length - 2 do
-		const Trigram = string.sub(SearchKey, Index, Index + 2)
-		const Candidates = self.SearchTrigrams[Trigram]
+		local Trigram = string.sub(SearchKey, Index, Index + 2)
+		local Candidates = self.SearchTrigrams[Trigram]
 
 		if Candidates then
-			const CandidateIndex = table.find(Candidates, Candidate)
+			local CandidateIndex = table.find(Candidates, Candidate)
 
 			if CandidateIndex then
 				table.remove(Candidates, CandidateIndex)
@@ -110,14 +110,14 @@ const function RemoveSearchCandidate(self: StoreData, Candidate: ProjectCandidat
 end
 
 -- Returns the candidates whose search key contains the trigram, or nil when too many do.
-const function ReadTrigram(self: StoreData, Trigram: string): {ProjectCandidates.Candidate}?
-	if const Candidates = self.SearchTrigrams[Trigram] then
+local function ReadTrigram(self: StoreData, Trigram: string): {ProjectCandidates.Candidate}?
+	if local Candidates = self.SearchTrigrams[Trigram] then
 		return Candidates
 	elseif self.SearchOverflow[Trigram] then
 		return nil
 	end
 
-	const Candidates: {ProjectCandidates.Candidate} = {}
+	local Candidates: {ProjectCandidates.Candidate} = {}
 	local Node = self.First
 
 	while Node do
@@ -141,11 +141,11 @@ const function ReadTrigram(self: StoreData, Trigram: string): {ProjectCandidates
 	return Candidates
 end
 
-const function GetPriority(Id: number): number
+local function GetPriority(Id: number): number
 	return bit32.bxor(Id * 1103515245 + 12345, Id * 1664525 + 1013904223)
 end
 
-const function IsBeforeNode(Left: Node, Right: Node, Before: Comparator): boolean
+local function IsBeforeNode(Left: Node, Right: Node, Before: Comparator): boolean
 	if Before(Left.Max, Right.Max) then
 		return true
 	elseif Before(Right.Max, Left.Max) then
@@ -155,7 +155,7 @@ const function IsBeforeNode(Left: Node, Right: Node, Before: Comparator): boolea
 	return Left.Id < Right.Id
 end
 
-const function Merge(Left: Node?, Right: Node?): Node?
+local function Merge(Left: Node?, Right: Node?): Node?
 	if not Left then
 		return Right
 	elseif not Right then
@@ -173,31 +173,31 @@ const function Merge(Left: Node?, Right: Node?): Node?
 	return Right
 end
 
-const function Split(Root: Node?, Node: Node, Before: Comparator): (Node?, Node?)
+local function Split(Root: Node?, Node: Node, Before: Comparator): (Node?, Node?)
 	if not Root then
 		return nil, nil
 	elseif IsBeforeNode(Root, Node, Before) then
-		const Left, Right = Split(Root.Right, Node, Before)
+		local Left, Right = Split(Root.Right, Node, Before)
 
 		Root.Right = Left
 
 		return Root, Right
 	end
 
-	const Left, Right = Split(Root.Left, Node, Before)
+	local Left, Right = Split(Root.Left, Node, Before)
 
 	Root.Left = Right
 
 	return Left, Root
 end
 
-const function InsertRoot(Root: Node?, Node: Node, Before: Comparator): Node
+local function InsertRoot(Root: Node?, Node: Node, Before: Comparator): Node
 	if not Root then
 		return Node
 	end
 
 	if Node.Priority > Root.Priority then
-		const Left, Right = Split(Root, Node, Before)
+		local Left, Right = Split(Root, Node, Before)
 
 		Node.Left = Left
 		Node.Right = Right
@@ -214,7 +214,7 @@ const function InsertRoot(Root: Node?, Node: Node, Before: Comparator): Node
 	return Root
 end
 
-const function RemoveRoot(Root: Node?, Target: Node, Before: Comparator): Node?
+local function RemoveRoot(Root: Node?, Target: Node, Before: Comparator): Node?
 	if not Root then
 		return nil
 	elseif Root == Target then
@@ -228,7 +228,7 @@ const function RemoveRoot(Root: Node?, Target: Node, Before: Comparator): Node?
 	return Root
 end
 
-const function FindChunk(Root: Node?, Candidate: ProjectCandidates.Candidate, Before: Comparator): Node?
+local function FindChunk(Root: Node?, Candidate: ProjectCandidates.Candidate, Before: Comparator): Node?
 	local Current = Root
 	local First: Node? = nil
 	local Last: Node? = nil
@@ -249,7 +249,7 @@ const function FindChunk(Root: Node?, Candidate: ProjectCandidates.Candidate, Be
 	return First or Last
 end
 
-const function FindPrevious(Root: Node?, Target: Node, Before: Comparator): Node?
+local function FindPrevious(Root: Node?, Target: Node, Before: Comparator): Node?
 	local Current = Root
 	local Previous: Node? = nil
 
@@ -273,7 +273,7 @@ const function FindPrevious(Root: Node?, Target: Node, Before: Comparator): Node
 	return Previous
 end
 
-const function FindNext(Root: Node?, Target: Node, Before: Comparator): Node?
+local function FindNext(Root: Node?, Target: Node, Before: Comparator): Node?
 	local Current = Root
 	local Next: Node? = nil
 
@@ -297,15 +297,15 @@ const function FindNext(Root: Node?, Target: Node, Before: Comparator): Node?
 	return Next
 end
 
-const function UpdateLocations(self: StoreData, Node: Node, StartIndex: number)
+local function UpdateLocations(self: StoreData, Node: Node, StartIndex: number)
 	for Index = StartIndex, #Node.Items do
 		self.Locations[Node.Items[Index]] = vector.create(Node.Id, Index, 0)
 	end
 end
 
-const function UnlinkNode(self: StoreData, Node: Node)
-	const Previous = Node.Previous
-	const Next = Node.Next
+local function UnlinkNode(self: StoreData, Node: Node)
+	local Previous = Node.Previous
+	local Next = Node.Next
 
 	if Previous then
 		Previous.Next = Next
@@ -323,9 +323,9 @@ const function UnlinkNode(self: StoreData, Node: Node)
 	Node.Next = nil
 end
 
-const function LinkNode(self: StoreData, Node: Node)
-	const Previous = FindPrevious(self.Root, Node, self.Before)
-	const Next = FindNext(self.Root, Node, self.Before)
+local function LinkNode(self: StoreData, Node: Node)
+	local Previous = FindPrevious(self.Root, Node, self.Before)
+	local Next = FindNext(self.Root, Node, self.Before)
 
 	Node.Previous = Previous
 	Node.Next = Next
@@ -343,7 +343,7 @@ const function LinkNode(self: StoreData, Node: Node)
 	end
 end
 
-const function NewNode(self: StoreData, Items: Chunk): Node
+local function NewNode(self: StoreData, Items: Chunk): Node
 	self.NextId += 1
 
 	return {
@@ -358,13 +358,13 @@ const function NewNode(self: StoreData, Items: Chunk): Node
 	}
 end
 
-const function InsertNode(self: StoreData, Node: Node)
+local function InsertNode(self: StoreData, Node: Node)
 	self.Root = InsertRoot(self.Root, Node, self.Before)
 	self.Nodes[Node.Id] = Node
 	LinkNode(self, Node)
 end
 
-const function RemoveNode(self: StoreData, Node: Node)
+local function RemoveNode(self: StoreData, Node: Node)
 	self.Root = RemoveRoot(self.Root, Node, self.Before)
 	UnlinkNode(self, Node)
 	self.Nodes[Node.Id] = nil
@@ -372,7 +372,7 @@ const function RemoveNode(self: StoreData, Node: Node)
 	Node.Right = nil
 end
 
-const function RekeyNode(self: StoreData, Node: Node, Max: ProjectCandidates.Candidate)
+local function RekeyNode(self: StoreData, Node: Node, Max: ProjectCandidates.Candidate)
 	if Node.Max == Max then
 		return
 	end
@@ -386,12 +386,12 @@ const function RekeyNode(self: StoreData, Node: Node, Max: ProjectCandidates.Can
 	LinkNode(self, Node)
 end
 
-const function FindIndex(self: StoreData, Node: Node, Candidate: ProjectCandidates.Candidate): number
+local function FindIndex(self: StoreData, Node: Node, Candidate: ProjectCandidates.Candidate): number
 	local Low = 1
 	local High = #Node.Items + 1
 
 	while Low < High do
-		const Middle = (Low + High) // 2
+		local Middle = (Low + High) // 2
 
 		if self.Before(Candidate, Node.Items[Middle]) then
 			High = Middle
@@ -403,15 +403,15 @@ const function FindIndex(self: StoreData, Node: Node, Candidate: ProjectCandidat
 	return Low
 end
 
-const function SplitChunk(self: StoreData, Node: Node)
-	const Count = #Node.Items
+local function SplitChunk(self: StoreData, Node: Node)
+	local Count = #Node.Items
 
 	if Count <= MaxChunkSize then
 		return
 	end
 
-	const SplitIndex = Count // 2
-	const RightItems = table.move(Node.Items, SplitIndex + 1, Count, 1, table.create(Count - SplitIndex) :: Chunk)
+	local SplitIndex = Count // 2
+	local RightItems = table.move(Node.Items, SplitIndex + 1, Count, 1, table.create(Count - SplitIndex) :: Chunk)
 
 	for Index = Count, SplitIndex + 1, -1 do
 		Node.Items[Index] = nil
@@ -419,15 +419,15 @@ const function SplitChunk(self: StoreData, Node: Node)
 
 	RekeyNode(self, Node, Node.Items[#Node.Items])
 
-	const Right = NewNode(self, RightItems)
+	local Right = NewNode(self, RightItems)
 
 	InsertNode(self, Right)
 	UpdateLocations(self, Right, 1)
 end
 
 -- Moves every candidate of Source, the chunk right after Target, to the end of Target.
-const function MergeChunks(self: StoreData, Target: Node, Source: Node)
-	const OldCount = #Target.Items
+local function MergeChunks(self: StoreData, Target: Node, Source: Node)
+	local OldCount = #Target.Items
 
 	RemoveNode(self, Source)
 	table.move(Source.Items, 1, #Source.Items, OldCount + 1, Target.Items)
@@ -435,13 +435,13 @@ const function MergeChunks(self: StoreData, Target: Node, Source: Node)
 	UpdateLocations(self, Target, OldCount + 1)
 end
 
-const function MergeSmallChunk(self: StoreData, Node: Node)
+local function MergeSmallChunk(self: StoreData, Node: Node)
 	if #Node.Items >= MinChunkSize then
 		return
 	end
 
-	const Next = Node.Next
-	const Previous = Node.Previous
+	local Next = Node.Next
+	local Previous = Node.Previous
 
 	if Next and #Node.Items + #Next.Items <= MaxChunkSize then
 		MergeChunks(self, Node, Next)
@@ -450,8 +450,8 @@ const function MergeSmallChunk(self: StoreData, Node: Node)
 	end
 end
 
-const function Clear(self: Store)
-	const Data = self :: StoreData
+local function Clear(self: Store)
+	local Data = self :: StoreData
 
 	Data.Root = nil
 	Data.First = nil
@@ -464,23 +464,23 @@ const function Clear(self: Store)
 end
 
 -- Candidates must already be in Before's order.
-const function Replace(self: Store, Candidates: {ProjectCandidates.Candidate}, Before: Comparator)
-	const Data = self :: StoreData
+local function Replace(self: Store, Candidates: {ProjectCandidates.Candidate}, Before: Comparator)
+	local Data = self :: StoreData
 
 	Clear(self)
 	Data.Before = Before
 
 	for Start = 1, #Candidates, MaxChunkSize do
-		const Stop = math.min(Start + MaxChunkSize - 1, #Candidates)
-		const Node = NewNode(Data, table.move(Candidates, Start, Stop, 1, table.create(Stop - Start + 1) :: Chunk))
+		local Stop = math.min(Start + MaxChunkSize - 1, #Candidates)
+		local Node = NewNode(Data, table.move(Candidates, Start, Stop, 1, table.create(Stop - Start + 1) :: Chunk))
 
 		InsertNode(Data, Node)
 		UpdateLocations(Data, Node, 1)
 	end
 end
 
-const function Insert(self: Store, Candidate: ProjectCandidates.Candidate)
-	const Data = self :: StoreData
+local function Insert(self: Store, Candidate: ProjectCandidates.Candidate)
+	local Data = self :: StoreData
 	local Node = FindChunk(Data.Root, Candidate, Data.Before)
 
 	if not Node then
@@ -492,7 +492,7 @@ const function Insert(self: Store, Candidate: ProjectCandidates.Candidate)
 		return
 	end
 
-	const Index = FindIndex(Data, Node, Candidate)
+	local Index = FindIndex(Data, Node, Candidate)
 
 	table.insert(Node.Items, Index, Candidate)
 	UpdateLocations(Data, Node, Index)
@@ -501,16 +501,16 @@ const function Insert(self: Store, Candidate: ProjectCandidates.Candidate)
 	AddSearchCandidate(Data, Candidate)
 end
 
-const function Remove(self: Store, Candidate: ProjectCandidates.Candidate): boolean
-	const Data = self :: StoreData
-	const Location = Data.Locations[Candidate]
+local function Remove(self: Store, Candidate: ProjectCandidates.Candidate): boolean
+	local Data = self :: StoreData
+	local Location = Data.Locations[Candidate]
 
 	if not Location then
 		return false
 	end
 
-	const Node = Data.Nodes[Location.x]
-	const Index = Location.y
+	local Node = Data.Nodes[Location.x]
+	local Index = Location.y
 
 	table.remove(Node.Items, Index)
 	Data.Locations[Candidate] = nil
@@ -529,8 +529,8 @@ const function Remove(self: Store, Candidate: ProjectCandidates.Candidate): bool
 	return true
 end
 
-const function ForEach(self: Store, Visit: (ProjectCandidates.Candidate) -> boolean)
-	const Data = self :: StoreData
+local function ForEach(self: Store, Visit: (ProjectCandidates.Candidate) -> boolean)
+	local Data = self :: StoreData
 	local Node = Data.First
 
 	while Node do
@@ -544,7 +544,7 @@ const function ForEach(self: Store, Visit: (ProjectCandidates.Candidate) -> bool
 	end
 end
 
-const function ForEachLinearMatching(
+local function ForEachLinearMatching(
 	Data: StoreData,
 	SearchKey: string,
 	AllowShortSearch: boolean?,
@@ -563,13 +563,13 @@ const function ForEachLinearMatching(
 	end
 end
 
-const function ForEachMatching(
+local function ForEachMatching(
 	self: Store,
 	SearchKey: string,
 	AllowShortSearch: boolean?,
 	Visit: (ProjectCandidates.Candidate) -> boolean
 )
-	const Data = self :: StoreData
+	local Data = self :: StoreData
 
 	if #SearchKey < 3 then
 		ForEachLinearMatching(Data, SearchKey, AllowShortSearch, Visit)
@@ -580,7 +580,7 @@ const function ForEachMatching(
 	local Smallest: {ProjectCandidates.Candidate}? = nil
 
 	for Index = 1, #SearchKey - 2 do
-		const Candidates = ReadTrigram(Data, string.sub(SearchKey, Index, Index + 2))
+		local Candidates = ReadTrigram(Data, string.sub(SearchKey, Index, Index + 2))
 
 		if not Candidates then
 			continue
@@ -597,9 +597,9 @@ const function ForEachMatching(
 		return
 	end
 
-	const Chosen: {ProjectCandidates.Candidate} = Smallest
-	const Seen: {[ProjectCandidates.Candidate]: boolean} = {}
-	const Ordered = table.create(#Chosen) :: {ProjectCandidates.Candidate}
+	local Chosen: {ProjectCandidates.Candidate} = Smallest
+	local Seen: {[ProjectCandidates.Candidate]: boolean} = {}
+	local Ordered = table.create(#Chosen) :: {ProjectCandidates.Candidate}
 
 	for _, Candidate in Chosen do
 		if not Seen[Candidate] then
@@ -617,11 +617,11 @@ const function ForEachMatching(
 	end
 end
 
-const function DefaultBefore(Left: ProjectCandidates.Candidate, Right: ProjectCandidates.Candidate): boolean
+local function DefaultBefore(Left: ProjectCandidates.Candidate, Right: ProjectCandidates.Candidate): boolean
 	return false
 end
 
-const function Build(): Store
+local function Build(): Store
 	return {
 		Root = nil,
 		First = nil,

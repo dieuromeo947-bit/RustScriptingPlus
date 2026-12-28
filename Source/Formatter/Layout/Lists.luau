@@ -17,11 +17,11 @@
         prints right without a separate place for that line break.
 ]]
 
-const Style = require("./Style")
-const Space = require("./Space")
-const Tokens = require("./Tokens")
-const Tree = require("@Formatter/Syntax/Tree")
-const Trivia = require("./Trivia")
+local Style = require("./Style")
+local Space = require("./Space")
+local Tokens = require("./Tokens")
+local Tree = require("@Formatter/Syntax/Tree")
+local Trivia = require("./Trivia")
 
 type Context = Style.Context
 type Shape = Space.Shape
@@ -30,18 +30,18 @@ type List<T> = Tree.List<T>
 
 export type Formatter<T> = (Context, T, Shape) -> T
 
-const function NewList<T>(): List<T>
+local function NewList<T>(): List<T>
 	return {Kind = "List", Items = {}, Separators = {}}
 end
 
 -- Items on one line: `a, b, c`.
-const function Format<T>(Context: Context, Source: List<T>, Start: Shape, Item: Formatter<T>): List<T>
-	const Result = NewList<<T>>()
+local function Format<T>(Context: Context, Source: List<T>, Start: Shape, Item: Formatter<T>): List<T>
+	local Result = NewList<<T>>()
 	local Current = Start
 
 	for Position, Value in Source.Items do
-		const Formatted = Item(Context, Value, Current)
-		const Separator = Source.Separators[Position]
+		local Formatted = Item(Context, Value, Current)
+		local Separator = Source.Separators[Position]
 
 		table.insert(Result.Items, Formatted)
 
@@ -59,29 +59,29 @@ end
 
 -- Items after the first each on a new line, hung HangLevel levels deeper when given; comments after an item move
 -- after its comma.
-const function FormatMultiline<T>(
+local function FormatMultiline<T>(
 	Context: Context,
 	Source: List<T>,
 	Start: Shape,
 	Item: Formatter<T>,
 	HangLevel: number?
 ): List<T>
-	const Result = NewList<<T>>()
-	const Hanging = if HangLevel then Space.AddIndentLevel(Start, HangLevel) else Start
+	local Result = NewList<<T>>()
+	local Hanging = if HangLevel then Space.AddIndentLevel(Start, HangLevel) else Start
 
 	for Position, Value in Source.Items do
-		const Current = if Position == 1 then Start else Space.Reset(Hanging)
+		local Current = if Position == 1 then Start else Space.Reset(Hanging)
 		local Formatted = Item(Context, Value, Current)
 
 		if Position > 1 then
 			Formatted = Trivia.PrependNewLineIndent(Context, Formatted, Hanging)
 		end
 
-		const Separator = Source.Separators[Position]
+		local Separator = Source.Separators[Position]
 
 		if Separator then
-			const Comments = Trivia.TrailingComments(Formatted)
-			const Comma = Tokens.FormatSymbol(Context, Separator, ",", Current)
+			local Comments = Trivia.TrailingComments(Formatted)
+			local Comma = Tokens.FormatSymbol(Context, Separator, ",", Current)
 
 			table.move(Comma.Trailing, 1, #Comma.Trailing, #Comments + 1, Comments)
 			Formatted = Trivia.WithTrailing(Formatted, {})
@@ -95,7 +95,7 @@ const function FormatMultiline<T>(
 end
 
 -- Items one line, unless comments inside the list force one item per line.
-const function TryFormat<T>(
+local function TryFormat<T>(
 	Context: Context,
 	Source: List<T>,
 	Start: Shape,
@@ -110,7 +110,7 @@ const function TryFormat<T>(
 end
 
 -- Items each on its own line between Open and Close, one level deeper than Start.
-const function FormatContainedMultiline<T>(
+local function FormatContainedMultiline<T>(
 	Context: Context,
 	Open: Token,
 	Source: List<T>,
@@ -118,24 +118,24 @@ const function FormatContainedMultiline<T>(
 	Item: Formatter<T>,
 	Start: Shape
 ): (Token, List<T>, Token)
-	const FormattedOpen = Trivia.AppendTrailing(Tokens.Format(Context, Open, Start), {Style.NewLine()})
-	const FormattedClose =
+	local FormattedOpen = Trivia.AppendTrailing(Tokens.Format(Context, Open, Start), {Style.NewLine()})
+	local FormattedClose =
 		Trivia.AppendLeading(Tokens.FormatEnd(Context, Close, true, Start), {Style.Indent(Context, Start)})
-	const Result = NewList<<T>>()
-	const Inner = Space.Reset(Space.IncrementAdditionalIndent(Start))
+	local Result = NewList<<T>>()
+	local Inner = Space.Reset(Space.IncrementAdditionalIndent(Start))
 
 	for Position, Value in Source.Items do
 		local Formatted = Trivia.AppendLeading(Item(Context, Value, Inner), {Style.Indent(Context, Inner)})
-		const Multiline = Trivia.TrailingComments(Formatted, "Multiline")
-		const SingleLine = Trivia.TrailingComments(Formatted, "Single")
+		local Multiline = Trivia.TrailingComments(Formatted, "Multiline")
+		local SingleLine = Trivia.TrailingComments(Formatted, "Single")
 
 		Formatted = Trivia.WithTrailing(Formatted, Multiline)
 
-		const Separator = Source.Separators[Position]
+		local Separator = Source.Separators[Position]
 
 		if Separator then
-			const Comma = Tokens.FormatSymbol(Context, Separator, ",", Inner)
-			const Trailing = table.clone(Comma.Trailing)
+			local Comma = Tokens.FormatSymbol(Context, Separator, ",", Inner)
+			local Trailing = table.clone(Comma.Trailing)
 
 			for _, Comment in Trivia.Comments(Comma.Leading) do
 				table.insert(Trailing, Style.NewLine())

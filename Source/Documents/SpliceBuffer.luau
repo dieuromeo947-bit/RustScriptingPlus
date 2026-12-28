@@ -12,18 +12,18 @@
         Values before and after the edited lines are kept; inserted values start zeroed.
 ]]
 
-const function SpliceBuffer(
+local function SpliceBuffer(
 	Values: buffer,
 	BytesPerValue: number,
 	StartLine: number,
 	RemoveCount: number,
 	InsertCount: number
 ): buffer
-	const OldCount = buffer.len(Values) // BytesPerValue
-	const Next = buffer.create((OldCount - RemoveCount + InsertCount) * BytesPerValue)
-	const PrefixCount = StartLine - 1
-	const SuffixStart = StartLine + RemoveCount
-	const SuffixCount = OldCount - SuffixStart + 1
+	local OldCount = buffer.len(Values) // BytesPerValue
+	local Next = buffer.create((OldCount - RemoveCount + InsertCount) * BytesPerValue)
+	local PrefixCount = StartLine - 1
+	local SuffixStart = StartLine + RemoveCount
+	local SuffixCount = OldCount - SuffixStart + 1
 
 	if PrefixCount > 0 then
 		buffer.copy(Next, 0, Values, 0, PrefixCount * BytesPerValue)

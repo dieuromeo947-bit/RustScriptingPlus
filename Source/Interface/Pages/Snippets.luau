@@ -19,20 +19,20 @@
         open lives as long as the tab.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Checkbox = require("@Interface/Controls/Checkbox")
-const CodeEditor = require("@Interface/Controls/CodeEditor")
-const Collapse = require("@Interface/Controls/Collapse")
-const DeleteButton = require("@Interface/Controls/DeleteButton")
-const EntryCard = require("@Interface/Controls/EntryCard")
-const EntryList = require("@Interface/EntryList")
-const Names = require("@Settings/Names")
-const Page = require("@Interface/Page")
-const SettingsEntries = require("@Settings/Entries")
-const Style = require("@Interface/Style")
-const Text = require("@Interface/Text")
-const ValidatedInput = require("@Interface/Controls/ValidatedInput")
-const ValueRow = require("@Interface/Controls/ValueRow")
+local Builder = require("@Interface/Builder")
+local Checkbox = require("@Interface/Controls/Checkbox")
+local CodeEditor = require("@Interface/Controls/CodeEditor")
+local Collapse = require("@Interface/Controls/Collapse")
+local DeleteButton = require("@Interface/Controls/DeleteButton")
+local EntryCard = require("@Interface/Controls/EntryCard")
+local EntryList = require("@Interface/EntryList")
+local Names = require("@Settings/Names")
+local Page = require("@Interface/Page")
+local SettingsEntries = require("@Settings/Entries")
+local Style = require("@Interface/Style")
+local Text = require("@Interface/Text")
+local ValidatedInput = require("@Interface/Controls/ValidatedInput")
+local ValueRow = require("@Interface/Controls/ValueRow")
 
 type Entry = SettingsEntries.SnippetEntry
 
@@ -42,48 +42,48 @@ type Card = {
 	NameInput: TextBox,
 }
 
-const NoItems = "No snippets yet. Use Create to add one."
+local NoItems = "No snippets yet. Use Create to add one."
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".SourceRow",
 		Properties = {Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 0, BackgroundColor3 = "$Surface"},
 	},
 } :: {Style.Rule}
 
-const function Create(): Page.Page
-	const Open: {[string]: boolean} = {}
+local function Create(): Page.Page
+	local Open: {[string]: boolean} = {}
 
-	const function Mount(Host: GuiObject, Context: Page.Context): Page.Controller
-		const Settings = Context.Settings
-		const Items: {Entry} = {}
-		const Cards: {[Entry]: Card} = {}
+	local function Mount(Host: GuiObject, Context: Page.Context): Page.Controller
+		local Settings = Context.Settings
+		local Items: {Entry} = {}
+		local Cards: {[Entry]: Card} = {}
 		local Query = ""
 
 		for _, Item in Settings.Snippets do
 			table.insert(Items, table.clone(Item))
 		end
 
-		const function Save()
+		local function Save()
 			Settings:SetSnippets(Items)
 		end
 
-		const List = EntryList({Host = Host, Context = Context, NoItems = NoItems, Icon = "Snippets", Save = Save})
+		local List = EntryList({Host = Host, Context = Context, NoItems = NoItems, Icon = "Snippets", Save = Save})
 
-		const function SyncHeader(Item: Entry)
-			const View = Cards[Item].View
+		local function SyncHeader(Item: Entry)
+			local View = Cards[Item].View
 
 			View.Name.Text = Text.Highlight(Item.Name, Query)
 			View.Detail.Text = Text.Highlight(Item.Description, Query)
 			View.Tag.Visible = not string.find(Item.Source, "%S")
 		end
 
-		const function Update()
+		local function Update()
 			local Shown = 0
 
 			for Index, Item in Items do
-				const Card = Cards[Item]
-				const Visible = Text.Matches(`{Item.Name} {Item.Description}`, Query)
+				local Card = Cards[Item]
+				local Visible = Text.Matches(`{Item.Name} {Item.Description}`, Query)
 
 				Card.Wrapper.Instance.LayoutOrder = Index
 				Card.Wrapper.Instance.Visible = Visible
@@ -95,12 +95,12 @@ const function Create(): Page.Page
 		end
 
 		-- Entering cards start collapsed to nothing, to slide in.
-		const function BuildCard(Item: Entry, IsOpen: boolean, Entering: boolean): Card
-			const function Validate(Value: string): string
+		local function BuildCard(Item: Entry, IsOpen: boolean, Entering: boolean): Card
+			local function Validate(Value: string): string
 				return Names.Problem(Settings, Value, Names.SnippetKey(Item.Name))
 			end
 
-			const function OnName(Value: string)
+			local function OnName(Value: string)
 				if Value ~= Item.Name then
 					Open[Value] = Open[Item.Name]
 					Open[Item.Name] = nil
@@ -111,7 +111,7 @@ const function Create(): Page.Page
 				end
 			end
 
-			const function OnDescription(Value: string)
+			local function OnDescription(Value: string)
 				if Value ~= Item.Description then
 					Item.Description = Value
 					List.Save()
@@ -119,19 +119,19 @@ const function Create(): Page.Page
 				end
 			end
 
-			const function OnSource(Source: string)
+			local function OnSource(Source: string)
 				Item.Source = Source
 				SyncHeader(Item)
 				List.SaveLater()
 			end
 
-			const function OnToggle()
+			local function OnToggle()
 				Open[Item.Name] = not Open[Item.Name]
 				Cards[Item].View.SetOpen(Open[Item.Name])
 			end
 
-			const function OnDelete()
-				const Card = Cards[Item]
+			local function OnDelete()
+				local Card = Cards[Item]
 
 				Cards[Item] = nil
 				Open[Item.Name] = nil
@@ -139,14 +139,14 @@ const function Create(): Page.Page
 				Update()
 			end
 
-			const NameInput = ValidatedInput.Create({
+			local NameInput = ValidatedInput.Create({
 				Value = Item.Name,
 				Placeholder = "SnippetName",
 				Tags = "ValueInput Code",
 				Validate = Validate,
 				OnCommit = OnName,
 			})
-			const View = EntryCard.Create({
+			local View = EntryCard.Create({
 				Open = IsOpen,
 				OnToggle = OnToggle,
 				Actions = {DeleteButton.Create(OnDelete)},
@@ -183,7 +183,7 @@ const function Create(): Page.Page
 					}),
 				},
 			})
-			const Card = {Wrapper = Collapse.Create(View.Instance, not Entering), View = View, NameInput = NameInput}
+			local Card = {Wrapper = Collapse.Create(View.Instance, not Entering), View = View, NameInput = NameInput}
 
 			Open[Item.Name] = IsOpen
 			View.Tag.Text = "No source"
@@ -194,8 +194,8 @@ const function Create(): Page.Page
 			return Card
 		end
 
-		const function CreateItem()
-			const Item = {
+		local function CreateItem()
+			local Item = {
 				Name = Names.Unique(Settings, "Snippet"),
 				SearchKey = "",
 				Description = "",
@@ -209,13 +209,13 @@ const function Create(): Page.Page
 			table.insert(Items, Item)
 			List.Save()
 
-			const Card = BuildCard(Item, true, true)
+			local Card = BuildCard(Item, true, true)
 
 			Update()
 			List.Enter(Card.Wrapper, Card.View.Instance, Card.NameInput)
 		end
 
-		const function Filter(Next: string)
+		local function Filter(Next: string)
 			Query = Next
 			Update()
 		end

@@ -19,15 +19,15 @@
           block.
 ]]
 
-const Style = require("@Formatter/Layout/Style")
-const Tree = require("@Formatter/Syntax/Tree")
-const Trivia = require("@Formatter/Layout/Trivia")
-const Walk = require("./Walk")
+local Style = require("@Formatter/Layout/Style")
+local Tree = require("@Formatter/Syntax/Tree")
+local Trivia = require("@Formatter/Layout/Trivia")
+local Walk = require("./Walk")
 
 -- A statement of a block, or its last statement.
 type Item = Tree.Statement | Tree.LastStatement
 
-const Categories = {
+local Categories = {
 	Local = "Declaration",
 	TypeDeclaration = "Declaration",
 	LocalFunction = "Function",
@@ -42,24 +42,24 @@ const Categories = {
 	Continue = "Finalization",
 } :: {[string]: string}
 
-const function IsMultiline(Statement: Item): boolean
+local function IsMultiline(Statement: Item): boolean
 	return string.find(Tree.Print(Trivia.Strip(Statement)), "\n", 1, true) ~= nil
 end
 
-const function NeedsGroupBreak(Left: Item, Right: Item): boolean
+local function NeedsGroupBreak(Left: Item, Right: Item): boolean
 	if Left.Kind == "TypeDeclaration" and Right.Kind == "TypeDeclaration" then
 		return Left.Export ~= nil or Right.Export ~= nil or IsMultiline(Left) or IsMultiline(Right)
 	end
 
-	const LeftCategory = Categories[Left.Kind] or "Operation"
-	const RightCategory = Categories[Right.Kind] or "Operation"
+	local LeftCategory = Categories[Left.Kind] or "Operation"
+	local RightCategory = Categories[Right.Kind] or "Operation"
 
 	return LeftCategory ~= RightCategory or LeftCategory == "Function" or LeftCategory == "Control"
 end
 
 -- The statement with a blank line in front, unless its gap holds a comment or a line break already.
-const function Separate<T>(Statement: T): T
-	const Leading = Trivia.Leading(Statement)
+local function Separate<T>(Statement: T): T
+	local Leading = Trivia.Leading(Statement)
 
 	for _, Item in Leading do
 		if Trivia.IsComment(Item) or Trivia.ContainsNewLine({Item}) then
@@ -67,32 +67,32 @@ const function Separate<T>(Statement: T): T
 		end
 	end
 
-	const Padded = table.clone(Leading)
+	local Padded = table.clone(Leading)
 
 	table.insert(Padded, 1, Style.NewLine())
 
 	return Trivia.WithLeading(Statement, Padded)
 end
 
-const function VisitBlock(State: nil, Node: unknown): unknown
-	const Block = Node :: Tree.Block
-	const Statements = table.clone(Block.Statements)
+local function VisitBlock(State: nil, Node: unknown): unknown
+	local Block = Node :: Tree.Block
+	local Statements = table.clone(Block.Statements)
 	local Changed = false
 
 	for Index = 2, #Statements do
 		if NeedsGroupBreak(Block.Statements[Index - 1], Statements[Index]) then
-			const Separated = Separate(Statements[Index])
+			local Separated = Separate(Statements[Index])
 
 			Changed = Changed or Separated ~= Statements[Index]
 			Statements[Index] = Separated
 		end
 	end
 
-	const Previous = Block.Statements[#Block.Statements]
+	local Previous = Block.Statements[#Block.Statements]
 	local Last = Block.Last
 
 	if Last and Previous and NeedsGroupBreak(Previous, Last) then
-		const Separated = Separate(Last)
+		local Separated = Separate(Last)
 
 		Changed = Changed or Separated ~= Last
 		Last = Separated
@@ -102,7 +102,7 @@ const function VisitBlock(State: nil, Node: unknown): unknown
 		return Node
 	end
 
-	const Copy = table.clone(Block)
+	local Copy = table.clone(Block)
 
 	Copy.Statements = Statements
 	Copy.Last = Last
@@ -110,7 +110,7 @@ const function VisitBlock(State: nil, Node: unknown): unknown
 	return Copy
 end
 
-const function Padding(Ast: Tree.Ast): Tree.Ast
+local function Padding(Ast: Tree.Ast): Tree.Ast
 	return Walk(Ast, {Block = VisitBlock} :: Walk.Hooks<nil>, nil) :: Tree.Ast
 end
 

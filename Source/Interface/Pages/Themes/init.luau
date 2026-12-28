@@ -24,18 +24,18 @@
         pieces change with the search, the mode and the open families.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Button = require("@Interface/Controls/Button")
-const Collapse = require("@Interface/Controls/Collapse")
-const EditorColors = require("@self/EditorColors")
-const Empty = require("@Interface/Controls/Empty")
-const Page = require("@Interface/Page")
-const Palettes = require("@self/Palettes")
-const Preview = require("@self/Preview")
-const Scroll = require("@Interface/Controls/Scroll")
-const Segmented = require("@Interface/Controls/Segmented")
-const Style = require("@Interface/Style")
-const Text = require("@Interface/Text")
+local Builder = require("@Interface/Builder")
+local Button = require("@Interface/Controls/Button")
+local Collapse = require("@Interface/Controls/Collapse")
+local EditorColors = require("@self/EditorColors")
+local Empty = require("@Interface/Controls/Empty")
+local Page = require("@Interface/Page")
+local Palettes = require("@self/Palettes")
+local Preview = require("@self/Preview")
+local Scroll = require("@Interface/Controls/Scroll")
+local Segmented = require("@Interface/Controls/Segmented")
+local Style = require("@Interface/Style")
+local Text = require("@Interface/Text")
 
 type Variant = {
 	Id: string,
@@ -62,13 +62,13 @@ type Row = {
 	Name: TextLabel,
 }
 
-const ConfirmMessage = "Applying rewrites every Script Editor color and can freeze Studio for a few seconds."
-const WideWidth = 680
-const ListWidth = 250
-const DoubleClickSeconds = 0.35
-const SwatchKeys = {"Keyword Color", "String Color", "Number Color", "Function Name Color"}
+local ConfirmMessage = "Applying rewrites every Script Editor color and can freeze Studio for a few seconds."
+local WideWidth = 680
+local ListWidth = 250
+local DoubleClickSeconds = 0.35
+local SwatchKeys = {"Keyword Color", "String Color", "Number Color", "Function Name Color"}
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".ThemeLayout",
 		Properties = {Size = UDim2.fromScale(1, 1)},
@@ -281,11 +281,11 @@ const Rules = {
 
 table.move(Preview.Rules, 1, #Preview.Rules, #Rules + 1, Rules)
 
-const Variants: {Variant} = {}
+local Variants: {Variant} = {}
 
 for _, Entry in Palettes.Order do
-	if const Children = Entry.Children then
-		const Family = Palettes.Families[Entry.Name] :: {[string]: Palettes.Palette}
+	if local Children = Entry.Children then
+		local Family = Palettes.Families[Entry.Name] :: {[string]: Palettes.Palette}
 
 		for _, Child in Children do
 			table.insert(Variants, {
@@ -309,28 +309,28 @@ for _, Entry in Palettes.Order do
 	end
 end
 
-const function PaletteColor(Variant: Variant, Key: string): Color3
+local function PaletteColor(Variant: Variant, Key: string): Color3
 	return Color3.fromHex(Variant.Palette[Key] or Variant.Palette["Text Color"])
 end
 
-const function BuildSwatch(Variant: Variant): Frame
-	const Dots: {Instance} = {}
+local function BuildSwatch(Variant: Variant): Frame
+	local Dots: {Instance} = {}
 
 	for _, Key in SwatchKeys do
-		const Dot = Builder.Create(Instance.new("Frame"), "SwatchDot")
+		local Dot = Builder.Create(Instance.new("Frame"), "SwatchDot")
 
 		Dot.BackgroundColor3 = PaletteColor(Variant, Key)
 		table.insert(Dots, Dot)
 	end
 
-	const Swatch = Builder.Create(Instance.new("Frame"), "Swatch", Dots)
+	local Swatch = Builder.Create(Instance.new("Frame"), "Swatch", Dots)
 
 	Swatch.BackgroundColor3 = PaletteColor(Variant, "Background Color")
 
 	return Swatch
 end
 
-const function FirstDark(): Variant
+local function FirstDark(): Variant
 	for _, Variant in Variants do
 		if Variant.Dark then
 			return Variant
@@ -340,29 +340,29 @@ const function FirstDark(): Variant
 	return Variants[1]
 end
 
-const function Create(): Page.Page
+local function Create(): Page.Page
 	local Selected: Variant? = nil
 	local Mode = "All"
-	const Collapsed: {[string]: boolean} = {}
+	local Collapsed: {[string]: boolean} = {}
 
-	const function Mount(Host: GuiObject, Context: Page.Context): Page.Controller
-		const Code = Preview.Create()
-		const PreviewName = Builder.Create(Instance.new("TextLabel"), "PreviewName")
-		const PreviewFamily = Builder.Create(Instance.new("TextLabel"), "PreviewFamily")
-		const ModeTag = Builder.Create(Instance.new("TextLabel"), "ModeTag")
-		const ConfirmLabel = Builder.Create(Instance.new("TextLabel"), "ConfirmText")
-		const ConfirmBody = Builder.Create(Instance.new("Frame"), "ConfirmBody", {ConfirmLabel})
-		const Confirm = Collapse.Create(ConfirmBody, false)
-		const List = Builder.Create(Instance.new("Frame"), "ThemeList")
-		const Nothing = Empty.Create(Empty.NoMatch)
-		const Scrolling = Scroll.Create({List, Nothing.Instance})
-		const Area = Scrolling.Area
-		const AppliedMark = Builder.Create(Instance.new("TextLabel"), "AppliedMark")
-		const Rows: {[Variant]: Row} = {}
-		const Families: {[string]: Family} = {}
+	local function Mount(Host: GuiObject, Context: Page.Context): Page.Controller
+		local Code = Preview.Create()
+		local PreviewName = Builder.Create(Instance.new("TextLabel"), "PreviewName")
+		local PreviewFamily = Builder.Create(Instance.new("TextLabel"), "PreviewFamily")
+		local ModeTag = Builder.Create(Instance.new("TextLabel"), "ModeTag")
+		local ConfirmLabel = Builder.Create(Instance.new("TextLabel"), "ConfirmText")
+		local ConfirmBody = Builder.Create(Instance.new("Frame"), "ConfirmBody", {ConfirmLabel})
+		local Confirm = Collapse.Create(ConfirmBody, false)
+		local List = Builder.Create(Instance.new("Frame"), "ThemeList")
+		local Nothing = Empty.Create(Empty.NoMatch)
+		local Scrolling = Scroll.Create({List, Nothing.Instance})
+		local Area = Scrolling.Area
+		local AppliedMark = Builder.Create(Instance.new("TextLabel"), "AppliedMark")
+		local Rows: {[Variant]: Row} = {}
+		local Families: {[string]: Family} = {}
 		-- The list's own pieces in order: ungrouped theme rows and family groups.
-		const Pieces: {GuiObject} = {}
-		const GroupOf: {[GuiObject]: Family} = {}
+		local Pieces: {GuiObject} = {}
+		local GroupOf: {[GuiObject]: Family} = {}
 		local Applied: Variant? = nil
 		local Query = ""
 		local LastClick = 0
@@ -380,20 +380,20 @@ const function Create(): Page.Page
 			Selected = Applied or FirstDark()
 		end
 
-		const function Current(): Variant
+		local function Current(): Variant
 			return Selected or FirstDark()
 		end
 
-		const function OpenConfirm()
+		local function OpenConfirm()
 			Confirm.SetOpen(true)
 		end
 
-		const function CloseConfirm()
+		local function CloseConfirm()
 			Confirm.SetOpen(false)
 		end
 
-		const ApplyButton = Button.Create("Apply", "Primary", OpenConfirm)
-		const Layout = Builder.Create(Instance.new("Frame"), "ThemeLayout", {
+		local ApplyButton = Button.Create("Apply", "Primary", OpenConfirm)
+		local Layout = Builder.Create(Instance.new("Frame"), "ThemeLayout", {
 			Builder.Create(Instance.new("Frame"), "Preview", {
 				Builder.Create(Instance.new("Frame"), "PreviewHeader", {
 					PreviewName,
@@ -417,9 +417,9 @@ const function Create(): Page.Page
 		Builder.Create(Host, "", {Layout})
 
 		-- Shows the selected theme in the preview and marks the selected and applied rows.
-		const function SyncSelection()
-			const Variant = Current()
-			const IsApplied = Applied == Variant
+		local function SyncSelection()
+			local Variant = Current()
+			local IsApplied = Applied == Variant
 
 			Code.Paint(Variant.Palette)
 			PreviewName.Text = Variant.Name
@@ -435,15 +435,15 @@ const function Create(): Page.Page
 			end
 		end
 
-		const function Select(Variant: Variant)
+		local function Select(Variant: Variant)
 			Selected = Variant
 			CloseConfirm()
 			SyncSelection()
 			Scroll.Reveal(Area, Rows[Variant].Instance)
 		end
 
-		const function ApplyCurrent()
-			const Variant = Current()
+		local function ApplyCurrent()
+			local Variant = Current()
 
 			EditorColors.Apply(Variant.Palette)
 			Applied = Variant
@@ -451,21 +451,21 @@ const function Create(): Page.Page
 			SyncSelection()
 		end
 
-		const ApplyConfirmed = Button.Create("Apply theme", "Primary", ApplyCurrent)
-		const Cancel = Button.Create("Cancel", "Default", CloseConfirm)
+		local ApplyConfirmed = Button.Create("Apply theme", "Primary", ApplyCurrent)
+		local Cancel = Button.Create("Cancel", "Default", CloseConfirm)
 
 		Cancel.LayoutOrder = 2
 		Cancel.Parent = ConfirmBody
 		ApplyConfirmed.LayoutOrder = 3
 		ApplyConfirmed.Parent = ConfirmBody
 
-		const function IsOpen(Name: string): boolean
+		local function IsOpen(Name: string): boolean
 			return not Collapsed[Name]
 		end
 
 		-- Themes the arrows can reach: shown, and not inside a collapsed family.
-		const function Reachable(): {Variant}
-			const Shown: {Variant} = {}
+		local function Reachable(): {Variant}
+			local Shown: {Variant} = {}
 
 			for _, Variant in Variants do
 				if Rows[Variant].Instance.Visible and (not Variant.IsChild or IsOpen(Variant.Family)) then
@@ -478,7 +478,7 @@ const function Create(): Page.Page
 
 		-- Rounds the list's corners on its first and last shown pieces: a family's header, or the last shown theme of
 		-- an open family.
-		const function MarkCorners()
+		local function MarkCorners()
 			local First: GuiObject? = nil
 			local Last: GuiObject? = nil
 
@@ -500,7 +500,7 @@ const function Create(): Page.Page
 			end
 
 			if First then
-				const Group = GroupOf[First]
+				local Group = GroupOf[First]
 
 				Builder.SetTag(if Group then Group.Header else First, "RoundTop", true)
 			end
@@ -508,7 +508,7 @@ const function Create(): Page.Page
 			if Last then
 				local Bottom: GuiObject = Last
 
-				if const Group = GroupOf[Last] then
+				if local Group = GroupOf[Last] then
 					Bottom = Group.Header
 
 					if IsOpen(Group.Variants[1].Family) then
@@ -525,12 +525,12 @@ const function Create(): Page.Page
 		end
 
 		-- Shows the themes matching the search and mode, and the families' counts and open states.
-		const function SyncList()
+		local function SyncList()
 			local Shown = 0
 
 			for Variant, Row in Rows do
-				const ModeMatch = Mode == "All" or (Mode == "Dark") == Variant.Dark
-				const Visible = ModeMatch and Text.Matches(`{Variant.Family} {Variant.Name} {if Variant.Dark then "dark" else "light"}`, Query)
+				local ModeMatch = Mode == "All" or (Mode == "Dark") == Variant.Dark
+				local Visible = ModeMatch and Text.Matches(`{Variant.Family} {Variant.Name} {if Variant.Dark then "dark" else "light"}`, Query)
 
 				Row.Instance.Visible = Visible
 				Row.Name.Text = Text.Highlight(Variant.Name, Query)
@@ -565,21 +565,21 @@ const function Create(): Page.Page
 			Context.SetCount(`{Shown}/{#Variants}`)
 		end
 
-		const function BuildRow(Variant: Variant): TextButton
-			const Name = Builder.Create(Instance.new("TextLabel"), "Name")
-			const Content = Builder.Create(Instance.new("Frame"), "ThemeContent", {BuildSwatch(Variant), Name})
-			const Parts = {Content} :: {Instance}
+		local function BuildRow(Variant: Variant): TextButton
+			local Name = Builder.Create(Instance.new("TextLabel"), "Name")
+			local Content = Builder.Create(Instance.new("Frame"), "ThemeContent", {BuildSwatch(Variant), Name})
+			local Parts = {Content} :: {Instance}
 
 			if Variant.IsChild then
 				table.insert(Parts, Builder.Create(Instance.new("Frame"), "Stem"))
 				table.insert(Parts, Builder.Create(Instance.new("Frame"), "Branch"))
 			end
 
-			const Row = Builder.Create(Instance.new("TextButton"), if Variant.IsChild then "ThemeRow Child" else "ThemeRow", Parts)
+			local Row = Builder.Create(Instance.new("TextButton"), if Variant.IsChild then "ThemeRow Child" else "ThemeRow", Parts)
 
 			Rows[Variant] = {Instance = Row, Content = Content, Name = Name}
 			Row.Activated:Connect(function()
-				const Now = os.clock()
+				local Now = os.clock()
 
 				if LastClicked == Variant and Now - LastClick < DoubleClickSeconds and Applied ~= Variant then
 					OpenConfirm()
@@ -594,13 +594,13 @@ const function Create(): Page.Page
 			return Row
 		end
 
-		const function BuildFamily(Name: string): Family
-			const Label = Builder.Create(Instance.new("TextLabel"), "Name")
-			const Badge = Builder.Create(Instance.new("TextLabel"), "Badge")
-			const Header = Builder.Create(Instance.new("TextButton"), "ThemeFamily", {Builder.TurningIcon("Chevron", "FamilyArrow"), Label, Badge})
-			const Children = Builder.Create(Instance.new("Frame"), "ThemeChildren")
-			const Body = Collapse.Create(Children, IsOpen(Name))
-			const Group = {
+		local function BuildFamily(Name: string): Family
+			local Label = Builder.Create(Instance.new("TextLabel"), "Name")
+			local Badge = Builder.Create(Instance.new("TextLabel"), "Badge")
+			local Header = Builder.Create(Instance.new("TextButton"), "ThemeFamily", {Builder.TurningIcon("Chevron", "FamilyArrow"), Label, Badge})
+			local Children = Builder.Create(Instance.new("Frame"), "ThemeChildren")
+			local Body = Collapse.Create(Children, IsOpen(Name))
+			local Group = {
 				Instance = Builder.Create(Instance.new("Frame"), "ThemeGroup", {Header, Body.Instance}),
 				Header = Header,
 				Name = Label,
@@ -619,7 +619,7 @@ const function Create(): Page.Page
 		end
 
 		for Index, Variant in Variants do
-			const Row = BuildRow(Variant)
+			local Row = BuildRow(Variant)
 
 			if not Variant.IsChild then
 				Row.LayoutOrder = Index
@@ -632,7 +632,7 @@ const function Create(): Page.Page
 			local Group = Families[Variant.Family]
 
 			if not Group then
-				const Created = BuildFamily(Variant.Family)
+				local Created = BuildFamily(Variant.Family)
 
 				Created.Instance.LayoutOrder = Index
 				Created.Instance.Parent = List
@@ -647,20 +647,20 @@ const function Create(): Page.Page
 			Row.Parent = Group.Children
 		end
 
-		const ModeSwitch = Segmented.Create({"All", "Dark", "Light"}, Mode, function(Option: string)
+		local ModeSwitch = Segmented.Create({"All", "Dark", "Light"}, Mode, function(Option: string)
 			Mode = Option
 			SyncList()
 		end)
 
 		-- Arrow keys and Enter reach the list while the mouse is over it.
 		List.InputBegan:Connect(function(Input: InputObject)
-			const Shown = Reachable()
-			const Index = table.find(Shown, Current()) or 0
+			local Shown = Reachable()
+			local Index = table.find(Shown, Current()) or 0
 
 			if Input.KeyCode == Enum.KeyCode.Down or Input.KeyCode == Enum.KeyCode.Up then
-				const Step = if Input.KeyCode == Enum.KeyCode.Down then 1 else -1
+				local Step = if Input.KeyCode == Enum.KeyCode.Down then 1 else -1
 
-				if const Next = Shown[math.clamp(Index + Step, 1, #Shown)] then
+				if local Next = Shown[math.clamp(Index + Step, 1, #Shown)] then
 					Select(Next)
 				end
 			elseif Input.KeyCode == Enum.KeyCode.Return and Applied ~= Current() then
@@ -669,13 +669,13 @@ const function Create(): Page.Page
 		end)
 
 		Host:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-			const Wide = Host.AbsoluteSize.X >= WideWidth
+			local Wide = Host.AbsoluteSize.X >= WideWidth
 
 			Builder.SetTag(Layout, "Wide", Wide)
 			Scrolling.Instance.LayoutOrder = if Wide then 0 else 2
 		end)
 
-		const function Filter(Next: string)
+		local function Filter(Next: string)
 			Query = Next
 
 			-- A search reveals matching variants inside collapsed families.
@@ -686,7 +686,7 @@ const function Create(): Page.Page
 			SyncList()
 		end
 
-		const function Destroy()
+		local function Destroy()
 			Code.Destroy()
 		end
 

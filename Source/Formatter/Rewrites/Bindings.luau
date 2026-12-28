@@ -31,10 +31,10 @@
           new statement.
 ]]
 
-const Build = require("./Build")
-const Resolve = require("./Scope")
-const Tree = require("@Formatter/Syntax/Tree")
-const Walk = require("./Walk")
+local Build = require("./Build")
+local Resolve = require("./Scope")
+local Tree = require("@Formatter/Syntax/Tree")
+local Walk = require("./Walk")
 
 type Token = Tree.Token
 
@@ -42,8 +42,8 @@ type State = {
 	Resolution: Resolve.Resolution,
 }
 
-const function TokenSet(Value: unknown): {[Token]: boolean}
-	const Set: {[Token]: boolean} = {}
+local function TokenSet(Value: unknown): {[Token]: boolean}
+	local Set: {[Token]: boolean} = {}
 
 	Tree.EachToken(Value, function(Token: Token)
 		Set[Token] = true
@@ -52,8 +52,8 @@ const function TokenSet(Value: unknown): {[Token]: boolean}
 	return Set
 end
 
-const function Tokens(Value: unknown): {Token}
-	const List: {Token} = {}
+local function Tokens(Value: unknown): {Token}
+	local List: {Token} = {}
 
 	Tree.EachToken(Value, function(Token: Token)
 		table.insert(List, Token)
@@ -62,11 +62,11 @@ const function Tokens(Value: unknown): {Token}
 	return List
 end
 
-const function IsUseOf(State: State, Condition: Tree.Expression, Binding: Resolve.Binding): boolean
+local function IsUseOf(State: State, Condition: Tree.Expression, Binding: Resolve.Binding): boolean
 	return Condition.Kind == "Name" and State.Resolution.Uses[Condition.Token] == Binding
 end
 
-const function UsedOnlyIn(Binding: Resolve.Binding, Inside: {[Token]: boolean}): boolean
+local function UsedOnlyIn(Binding: Resolve.Binding, Inside: {[Token]: boolean}): boolean
 	for _, Use in Binding.Uses do
 		if not Inside[Use] then
 			return false
@@ -77,16 +77,16 @@ const function UsedOnlyIn(Binding: Resolve.Binding, Inside: {[Token]: boolean}):
 end
 
 -- The same tokens, each name bound to the same binding (or both globals).
-const function SameExpression(State: State, Left: Tree.Expression, Right: Tree.Expression): boolean
-	const LeftTokens = Tokens(Left)
-	const RightTokens = Tokens(Right)
+local function SameExpression(State: State, Left: Tree.Expression, Right: Tree.Expression): boolean
+	local LeftTokens = Tokens(Left)
+	local RightTokens = Tokens(Right)
 
 	if #LeftTokens ~= #RightTokens then
 		return false
 	end
 
 	for Index, Token in LeftTokens do
-		const Other = RightTokens[Index]
+		local Other = RightTokens[Index]
 
 		if Token.Text ~= Other.Text or State.Resolution.Uses[Token] ~= State.Resolution.Uses[Other] then
 			return false
@@ -97,7 +97,7 @@ const function SameExpression(State: State, Left: Tree.Expression, Right: Tree.E
 end
 
 -- Whether a `continue` of the loop whose body Block is may run (one inside a nested loop is that loop's).
-const function Continues(Block: Tree.Block): boolean
+local function Continues(Block: Tree.Block): boolean
 	if Block.Last and Block.Last.Kind == "Continue" then
 		return true
 	end
@@ -122,9 +122,9 @@ const function Continues(Block: Tree.Block): boolean
 end
 
 -- The keyword of the new statement, with the trivia above the `local` in front of its own.
-const function TakeLeading(Token: Token, Local: Tree.Local): Token
-	const Copy = table.clone(Token)
-	const Leading = table.clone(Local.Keyword.Leading)
+local function TakeLeading(Token: Token, Local: Tree.Local): Token
+	local Copy = table.clone(Token)
+	local Leading = table.clone(Local.Keyword.Leading)
 
 	table.move(Token.Leading, 1, #Token.Leading, #Leading + 1, Leading)
 	Copy.Leading = Leading
@@ -133,8 +133,8 @@ const function TakeLeading(Token: Token, Local: Tree.Local): Token
 end
 
 -- The binding a `local` makes for the condition; the trivia above the `local` goes to the statement's keyword.
-const function Bind(Local: Tree.Local, Name: Tree.Parameter): Tree.ConditionBinding
-	const Keyword = table.clone(Local.Keyword)
+local function Bind(Local: Tree.Local, Name: Tree.Parameter): Tree.ConditionBinding
+	local Keyword = table.clone(Local.Keyword)
 
 	Keyword.Leading = {}
 
@@ -142,9 +142,9 @@ const function Bind(Local: Tree.Local, Name: Tree.Parameter): Tree.ConditionBind
 end
 
 -- The binding of `local x = e` when the statement can become one.
-const function Candidate(State: State, Local: Tree.Local): (Resolve.Binding?, Tree.Parameter?, Tree.Expression?)
-	const Name = Build.Only(Local.Names)
-	const Value = Build.Only(Local.Values)
+local function Candidate(State: State, Local: Tree.Local): (Resolve.Binding?, Tree.Parameter?, Tree.Expression?)
+	local Name = Build.Only(Local.Names)
+	local Value = Build.Only(Local.Values)
 
 	if Local.Keyword.Text ~= "local" or Name == nil or Value == nil or Build.HasComments(Local, false, true) then
 		return nil, nil, nil
@@ -153,8 +153,8 @@ const function Candidate(State: State, Local: Tree.Local): (Resolve.Binding?, Tr
 	return State.Resolution.Bindings[Name.Name], Name, Value
 end
 
-const function BindIf(State: State, Local: Tree.Local, Statement: Tree.If): Tree.If?
-	const Binding, Name, Value = Candidate(State, Local)
+local function BindIf(State: State, Local: Tree.Local, Statement: Tree.If): Tree.If?
+	local Binding, Name, Value = Candidate(State, Local)
 
 	if Binding == nil or Name == nil or Value == nil or Statement.Binding ~= nil then
 		return nil
@@ -164,7 +164,7 @@ const function BindIf(State: State, Local: Tree.Local, Statement: Tree.If): Tree
 		return nil
 	end
 
-	const Copy = table.clone(Statement)
+	local Copy = table.clone(Statement)
 
 	Copy.If = TakeLeading(Statement.If, Local)
 	Copy.Binding = Bind(Local, Name)
@@ -173,22 +173,22 @@ const function BindIf(State: State, Local: Tree.Local, Statement: Tree.If): Tree
 	return Copy
 end
 
-const function BindWhile(State: State, Local: Tree.Local, Loop: Tree.While): Tree.While?
-	const Binding, Name, Value = Candidate(State, Local)
+local function BindWhile(State: State, Local: Tree.Local, Loop: Tree.While): Tree.While?
+	local Binding, Name, Value = Candidate(State, Local)
 
 	if Binding == nil or Name == nil or Value == nil or Loop.Binding ~= nil or not IsUseOf(State, Loop.Condition, Binding) then
 		return nil
 	end
 
-	const Body = Loop.Body
-	const Last = Body.Statements[#Body.Statements]
+	local Body = Loop.Body
+	local Last = Body.Statements[#Body.Statements]
 
 	if Last == nil or Body.Last ~= nil or Last.Kind ~= "Assignment" or Build.HasComments(Last, true, true) then
 		return nil
 	end
 
-	const Target = Build.Only(Last.Targets)
-	const Again = Build.Only(Last.Values)
+	local Target = Build.Only(Last.Targets)
+	local Again = Build.Only(Last.Values)
 
 	if Target == nil or Target.Kind ~= "Name" or Again == nil or #Binding.Writes ~= 1 or Binding.Writes[1] ~= Target.Token then
 		return nil
@@ -198,14 +198,14 @@ const function BindWhile(State: State, Local: Tree.Local, Loop: Tree.While): Tre
 		return nil
 	end
 
-	const Remaining = table.clone(Body)
+	local Remaining = table.clone(Body)
 
 	Remaining.Statements = table.clone(Body.Statements)
 	Remaining.Semicolons = table.clone(Body.Semicolons)
 	Remaining.Semicolons[#Remaining.Statements] = nil
 	table.remove(Remaining.Statements)
 
-	const Copy = table.clone(Loop)
+	local Copy = table.clone(Loop)
 
 	Copy.While = TakeLeading(Loop.While, Local)
 	Copy.Binding = Bind(Local, Name)
@@ -215,16 +215,16 @@ const function BindWhile(State: State, Local: Tree.Local, Loop: Tree.While): Tre
 	return Copy
 end
 
-const function VisitBlock(State: State, Node: unknown): unknown
-	const Block = Node :: Tree.Block
-	const Statements: {Tree.Statement} = {}
-	const Semicolons: {[number]: Token} = {}
+local function VisitBlock(State: State, Node: unknown): unknown
+	local Block = Node :: Tree.Block
+	local Statements: {Tree.Statement} = {}
+	local Semicolons: {[number]: Token} = {}
 	local Changed = false
 	local Index = 1
 
 	while Index <= #Block.Statements do
-		const Current = Block.Statements[Index]
-		const Next = Block.Statements[Index + 1]
+		local Current = Block.Statements[Index]
+		local Next = Block.Statements[Index + 1]
 		local Merged: Tree.Statement? = nil
 
 		if Next and Current.Kind == "Local" and Build.CanMergeAfter(Block, Index) then
@@ -251,7 +251,7 @@ const function VisitBlock(State: State, Node: unknown): unknown
 		return Node
 	end
 
-	const Copy = table.clone(Block)
+	local Copy = table.clone(Block)
 
 	Copy.Statements = Statements
 	Copy.Semicolons = Semicolons
@@ -259,7 +259,7 @@ const function VisitBlock(State: State, Node: unknown): unknown
 	return Copy
 end
 
-const function Bindings(Ast: Tree.Ast): Tree.Ast
+local function Bindings(Ast: Tree.Ast): Tree.Ast
 	return Walk(Ast, {Block = VisitBlock} :: Walk.Hooks<State>, {Resolution = Resolve(Ast)}) :: Tree.Ast
 end
 

@@ -13,12 +13,12 @@
         OptionLabel names a choice the way the page's value cells and the default line both show it.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Collapse = require("@Interface/Controls/Collapse")
-const IconButton = require("@Interface/Controls/IconButton")
-const Schema = require("@Settings/Schema")
-const SettingsStore = require("@Settings/Store")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Collapse = require("@Interface/Controls/Collapse")
+local IconButton = require("@Interface/Controls/IconButton")
+local Schema = require("@Settings/Schema")
+local SettingsStore = require("@Settings/Store")
+local Style = require("@Interface/Style")
 
 export type InfoPanel = {
 	Instance: Frame,
@@ -29,7 +29,7 @@ export type InfoPanel = {
 	Refresh: (Entry: Schema.Entry) -> (),
 }
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".InfoPanel",
 		Properties = {Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y},
@@ -97,8 +97,8 @@ const Rules = {
 } :: {Style.Rule}
 
 -- The label of Entry's option Key, or Key as text when Entry has no such option.
-const function OptionLabel(Entry: Schema.Entry, Key: Schema.Value): string
-	if const Options = Entry.Options then
+local function OptionLabel(Entry: Schema.Entry, Key: Schema.Value): string
+	if local Options = Entry.Options then
 		for _, Option in Options do
 			if Option.Key == Key then
 				return Option.Label
@@ -110,8 +110,8 @@ const function OptionLabel(Entry: Schema.Entry, Key: Schema.Value): string
 end
 
 -- The default as the value cell would show it.
-const function DefaultText(Entry: Schema.Entry): string
-	const Default = Entry.Default
+local function DefaultText(Entry: Schema.Entry): string
+	local Default = Entry.Default
 
 	if Default == nil then
 		return "none"
@@ -122,25 +122,25 @@ const function DefaultText(Entry: Schema.Entry): string
 	return OptionLabel(Entry, Default)
 end
 
-const function Create(Settings: SettingsStore.Store): InfoPanel
-	const Text = Builder.Create(Instance.new("TextLabel"), "InfoText")
-	const Default = Builder.Create(Instance.new("TextLabel"), "InfoDefault")
-	const Reset = Builder.Create(Instance.new("TextButton"), "Link")
-	const Body = Builder.Create(Instance.new("Frame"), "InfoBody", {
+local function Create(Settings: SettingsStore.Store): InfoPanel
+	local Text = Builder.Create(Instance.new("TextLabel"), "InfoText")
+	local Default = Builder.Create(Instance.new("TextLabel"), "InfoDefault")
+	local Reset = Builder.Create(Instance.new("TextButton"), "Link")
+	local Body = Builder.Create(Instance.new("Frame"), "InfoBody", {
 		Builder.Icon("Info"),
 		Builder.Create(Instance.new("Frame"), "InfoColumn", {Text, Builder.Create(Instance.new("Frame"), "InfoMeta", {Default, Reset})}),
 	})
-	const Dock = Collapse.Create(Builder.Create(Instance.new("Frame"), "InfoPanel", {Builder.Create(Instance.new("Frame"), "InfoLine"), Body}), false)
+	local Dock = Collapse.Create(Builder.Create(Instance.new("Frame"), "InfoPanel", {Builder.Create(Instance.new("Frame"), "InfoLine"), Body}), false)
 	local Shown: Schema.Entry? = nil
 
-	const function Hide()
+	local function Hide()
 		Shown = nil
 		Dock.SetOpen(false)
 	end
 
-	const Close = IconButton.Create("Close", Hide)
+	local Close = IconButton.Create("Close", Hide)
 
-	const function Show(Entry: Schema.Entry)
+	local function Show(Entry: Schema.Entry)
 		Shown = Entry
 		Text.Text = Entry.Description
 		Default.Text = `Default: {DefaultText(Entry)}`
@@ -148,11 +148,11 @@ const function Create(Settings: SettingsStore.Store): InfoPanel
 		Dock.SetOpen(true)
 	end
 
-	const function Current(): Schema.Entry?
+	local function Current(): Schema.Entry?
 		return Shown
 	end
 
-	const function Toggle(Entry: Schema.Entry)
+	local function Toggle(Entry: Schema.Entry)
 		if Shown == Entry then
 			Hide()
 		else
@@ -160,7 +160,7 @@ const function Create(Settings: SettingsStore.Store): InfoPanel
 		end
 	end
 
-	const function Refresh(Entry: Schema.Entry)
+	local function Refresh(Entry: Schema.Entry)
 		if Shown == Entry then
 			Show(Entry)
 		end
@@ -170,7 +170,7 @@ const function Create(Settings: SettingsStore.Store): InfoPanel
 	Close.LayoutOrder = 3
 	Close.Parent = Body
 	Reset.Activated:Connect(function()
-		if const Entry = Shown then
+		if local Entry = Shown then
 			Settings:Set(Entry.Key, Entry.Default)
 		end
 	end)

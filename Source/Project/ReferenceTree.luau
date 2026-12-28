@@ -13,11 +13,11 @@
         Index building and hierarchy watching share it so both agree on membership.
 ]]
 
-const function IsContainer(Object: Instance): boolean
+local function IsContainer(Object: Instance): boolean
 	return Object:IsA("Folder") or Object:IsA("Configuration")
 end
 
-const function IsReferencePath(Root: Instance, Object: Instance): boolean
+local function IsReferencePath(Root: Instance, Object: Instance): boolean
 	local Current = Object.Parent
 
 	while Current and Current ~= Root do
@@ -32,14 +32,14 @@ const function IsReferencePath(Root: Instance, Object: Instance): boolean
 end
 
 -- Appends the references below `Parent`, excluding `Parent` itself, to `Output`.
-const function Collect(Parent: Instance, Output: {Instance})
-	const Stack: {Instance} = {}
+local function Collect(Parent: Instance, Output: {Instance})
+	local Stack: {Instance} = {}
 
 	for _, Child in Parent:GetChildren() do
 		Stack[#Stack + 1] = Child
 	end
 
-	while const Object = table.remove(Stack) do
+	while local Object = table.remove(Stack) do
 		if Object:IsA("ModuleScript") then
 			continue
 		end

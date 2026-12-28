@@ -19,15 +19,15 @@
         tokens have positions 0 there too.
 ]]
 
-const Rules = require("./Rules")
-const Measure = require("./Measure")
-const Space = require("./Space")
-const Style = require("./Style")
-const Tokens = require("./Tokens")
-const Tree = require("@Formatter/Syntax/Tree")
-const Trivia = require("./Trivia")
+local Rules = require("./Rules")
+local Measure = require("./Measure")
+local Space = require("./Space")
+local Style = require("./Style")
+local Tokens = require("./Tokens")
+local Tree = require("@Formatter/Syntax/Tree")
+local Trivia = require("./Trivia")
 
-const Precedences = {
+local Precedences = {
 	["^"] = 12,
 	["*"] = 10,
 	["/"] = 10,
@@ -72,34 +72,34 @@ type Helpers = {
 	HangChain: (Context, Expression, Top: Token, Shape, Leftmost?, Placement) -> Expression,
 }
 
-const Helpers = {} :: Helpers
+local Helpers = {} :: Helpers
 
 -- Operators
 
-const function Precedence(Operator: Token): number
+local function Precedence(Operator: Token): number
 	return Precedences[Operator.Text]
 end
 
-const function IsRightAssociative(Operator: Token): boolean
+local function IsRightAssociative(Operator: Token): boolean
 	return Operator.Text == "^" or Operator.Text == ".."
 end
 
-const function FormatBinaryOperator(Context: Context, Operator: Token, Shape: Shape): Token
+local function FormatBinaryOperator(Context: Context, Operator: Token, Shape: Shape): Token
 	return Tokens.Spaced(Tokens.FormatSymbol(Context, Operator, Operator.Text, Shape), true, true)
 end
 
-const function FormatUnaryOperator(Context: Context, Operator: Token, Shape: Shape): Token
+local function FormatUnaryOperator(Context: Context, Operator: Token, Shape: Shape): Token
 	return Tokens.Spaced(Tokens.FormatSymbol(Context, Operator, Operator.Text, Shape), false, Operator.Text == "not")
 end
 
-const function LeftPlacement(Operator: Token): Placement
+local function LeftPlacement(Operator: Token): Placement
 	return if Operator.Text == "^" then "PowerBase" else "LeftOperand"
 end
 
 -- Parentheses
 
 -- Whether parentheses around Inner, placed as given, can be removed without changing the meaning.
-const function CanDropParentheses(Inner: Expression, Placement: Placement): boolean
+local function CanDropParentheses(Inner: Expression, Placement: Placement): boolean
 	if Inner.Kind == "Parentheses" then
 		return true
 	elseif Inner.Kind == "Unary" then
@@ -120,8 +120,8 @@ const function CanDropParentheses(Inner: Expression, Placement: Placement): bool
 end
 
 -- The comments before `(` (each on its own indented line) and after `)` of parentheses being removed.
-const function ParenthesesComments(Context: Context, Node: Tree.Parentheses, Shape: Shape): ({Trivia}, {Trivia})
-	const Leading: {Trivia} = {}
+local function ParenthesesComments(Context: Context, Node: Tree.Parentheses, Shape: Shape): ({Trivia}, {Trivia})
+	local Leading: {Trivia} = {}
 
 	for _, Comment in Trivia.Comments(Node.Open.Leading) do
 		table.insert(Leading, Style.Indent(Context, Shape))
@@ -132,7 +132,7 @@ const function ParenthesesComments(Context: Context, Node: Tree.Parentheses, Sha
 	return Leading, Trivia.SpacePrefixedComments(Node.Close.Trailing)
 end
 
-const function IsString(Node: Expression): boolean
+local function IsString(Node: Expression): boolean
 	if Node.Kind == "Literal" then
 		return Node.Token.Kind == "String"
 	elseif Node.Kind == "InterpolatedString" then
@@ -145,20 +145,20 @@ const function IsString(Node: Expression): boolean
 end
 
 -- Operand of a unary minus, wrapped in parentheses when it starts with a minus too, since `--` starts a comment.
-const function WrapDoubleMinus(Operator: Token, Operand: Expression): Expression
+local function WrapDoubleMinus(Operator: Token, Operand: Expression): Expression
 	if Operator.Text ~= "-" then
 		return Operand
 	end
 
-	const Inner = if Operand.Kind == "Parentheses" then Operand.Inner else nil
-	const StartsWithMinus = (Operand.Kind == "Unary" and Operand.Operator.Text == "-")
+	local Inner = if Operand.Kind == "Parentheses" then Operand.Inner else nil
+	local StartsWithMinus = (Operand.Kind == "Unary" and Operand.Operator.Text == "-")
 		or (Inner ~= nil and Inner.Kind == "Unary" and Inner.Operator.Text == "-")
 
 	if not StartsWithMinus then
 		return Operand
 	end
 
-	const Stripped, Comments = Trivia.TakeTrailingComments(Operand)
+	local Stripped, Comments = Trivia.TakeTrailingComments(Operand)
 
 	return {
 		Kind = "Parentheses",
@@ -171,23 +171,23 @@ end
 -- If-expressions
 
 -- `then <value>` or `else <value>`, with the value hung when it is too wide or holds comments.
-const function FormatTokenValue(Context: Context, Keyword: Token, Value: Expression, Shape: Shape): (Token, Expression)
-	const Formatted = Tokens.Format(Context, Keyword, Shape)
-	const ValueShape = Space.Add(Shape, #Formatted.Text + 1)
-	const FormattedValue = Rules.Expression(Context, Value, ValueShape)
+local function FormatTokenValue(Context: Context, Keyword: Token, Value: Expression, Shape: Shape): (Token, Expression)
+	local Formatted = Tokens.Format(Context, Keyword, Shape)
+	local ValueShape = Space.Add(Shape, #Formatted.Text + 1)
+	local FormattedValue = Rules.Expression(Context, Value, ValueShape)
 
-	const Multiline = Space.OverBudget(Space.TakeFirstLine(Shape, FormattedValue))
+	local Multiline = Space.OverBudget(Space.TakeFirstLine(Shape, FormattedValue))
 		or Trivia.HasTrailingComments(Keyword, "All")
 		or Trivia.ContainsComments(Trivia.StripTrailing(Value))
-	const NewLineAfter = Trivia.HasTrailingComments(Keyword, "Single") or Trivia.HasLeadingComments(Value, "Single")
-	const FormattedKeyword =
+	local NewLineAfter = Trivia.HasTrailingComments(Keyword, "Single") or Trivia.HasLeadingComments(Value, "Single")
+	local FormattedKeyword =
 		Trivia.AppendTrailing(Formatted, {if NewLineAfter then Style.NewLine() else Style.Spaces(1)})
 
 	if not Multiline then
 		return FormattedKeyword, FormattedValue
 	elseif NewLineAfter then
-		const Hanging = Space.IncrementAdditionalIndent(Space.Reset(Shape))
-		const Hung = Rules.HangExpression(Context, Value, Hanging, Rules.CalculateHangLevel(Value))
+		local Hanging = Space.IncrementAdditionalIndent(Space.Reset(Shape))
+		local Hung = Rules.HangExpression(Context, Value, Hanging, Rules.CalculateHangLevel(Value))
 
 		return FormattedKeyword, Trivia.AppendLeading(Hung, {Style.Indent(Context, Hanging)})
 	end
@@ -196,13 +196,13 @@ const function FormatTokenValue(Context: Context, Keyword: Token, Value: Express
 end
 
 -- An `elseif` laid out on one line, comments not considered.
-const function FormatElseIfSingleLine(Context: Context, Node: Tree.ElseIfExpression, Shape: Shape): Tree.ElseIfExpression
-	const Source = Node.Binding
-	const Binding = if Source then Rules.ConditionBinding(Context, Source, Shape) else nil
-	const BindingWidth = if Binding then Rules.ConditionBindingWidth(Binding) else 0
-	const Condition =
+local function FormatElseIfSingleLine(Context: Context, Node: Tree.ElseIfExpression, Shape: Shape): Tree.ElseIfExpression
+	local Source = Node.Binding
+	local Binding = if Source then Rules.ConditionBinding(Context, Source, Shape) else nil
+	local BindingWidth = if Binding then Rules.ConditionBindingWidth(Binding) else 0
+	local Condition =
 		Rules.Expression(Context, Rules.RemoveConditionParentheses(Node.Condition), Space.Add(Shape, 7 + BindingWidth))
-	const Then, Value = FormatTokenValue(
+	local Then, Value = FormatTokenValue(
 		Context,
 		Node.Then,
 		Node.Value,
@@ -221,13 +221,13 @@ end
 
 -- An `elseif` of a multiline if-expression: on one line when it fits, otherwise with its condition hung on the
 -- next line and its `then` on the line after.
-const function FormatElseIfMultiline(
+local function FormatElseIfMultiline(
 	Context: Context,
 	Node: Tree.ElseIfExpression,
 	Shape: Shape,
 	Hanging: Shape
 ): Tree.ElseIfExpression
-	const SingleLine = FormatElseIfSingleLine(Context, Node, Hanging)
+	local SingleLine = FormatElseIfSingleLine(Context, Node, Hanging)
 
 	if
 		not Space.OverBudget(Space.TakeFirstLine(Hanging, SingleLine))
@@ -242,18 +242,18 @@ const function FormatElseIfMultiline(
 		Tokens.FormatSymbol(Context, Node.ElseIf, "elseif", Shape),
 		{Style.NewLine(), Style.Indent(Context, Hanging)}
 	)
-	const ConditionShape = Space.IncrementAdditionalIndent(Space.Reset(Hanging))
-	const Condition = Trivia.AppendLeading(
+	local ConditionShape = Space.IncrementAdditionalIndent(Space.Reset(Hanging))
+	local Condition = Trivia.AppendLeading(
 		Rules.HangExpression(Context, Rules.RemoveConditionParentheses(Node.Condition), ConditionShape, nil),
 		{Style.NewLine(), Style.Indent(Context, ConditionShape)}
 	)
-	const ValueShape = Space.Add(Space.TakeFirstLine(Hanging, Condition), 13)
-	const Then, Value = FormatTokenValue(Context, Node.Then, Node.Value, ValueShape)
-	const Source = Node.Binding
+	local ValueShape = Space.Add(Space.TakeFirstLine(Hanging, Condition), 13)
+	local Then, Value = FormatTokenValue(Context, Node.Then, Node.Value, ValueShape)
+	local Source = Node.Binding
 	local Binding: Tree.ConditionBinding? = nil
 
 	if Source then
-		const Formatted = table.clone(Rules.ConditionBinding(Context, Source, ValueShape))
+		local Formatted = table.clone(Rules.ConditionBinding(Context, Source, ValueShape))
 
 		Formatted.Equal = Trivia.WithTrailing(Formatted.Equal, {})
 		Binding = Formatted
@@ -270,25 +270,25 @@ const function FormatElseIfMultiline(
 	}
 end
 
-const function FormatIfExpression(Context: Context, Node: Tree.IfExpression, Shape: Shape): Tree.IfExpression
-	const If = Tokens.Spaced(Tokens.FormatSymbol(Context, Node.If, "if", Shape), false, true)
-	const Source = Node.Binding
-	const Binding = if Source then Rules.ConditionBinding(Context, Source, Shape) else nil
-	const BindingWidth = if Binding then Rules.ConditionBindingWidth(Binding) else 0
+local function FormatIfExpression(Context: Context, Node: Tree.IfExpression, Shape: Shape): Tree.IfExpression
+	local If = Tokens.Spaced(Tokens.FormatSymbol(Context, Node.If, "if", Shape), false, true)
+	local Source = Node.Binding
+	local Binding = if Source then Rules.ConditionBinding(Context, Source, Shape) else nil
+	local BindingWidth = if Binding then Rules.ConditionBindingWidth(Binding) else 0
 
 	-- Everything on one line first.
-	const Infinite = Space.WithInfiniteWidth(Shape)
-	const Condition = Rules.Expression(Context, Rules.RemoveConditionParentheses(Node.Condition), Infinite)
-	const Then = Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Then, "then", Shape), true, true)
-	const Value = Rules.Expression(Context, Node.Value, Infinite)
-	const ElseIfs: {Tree.ElseIfExpression} = {}
+	local Infinite = Space.WithInfiniteWidth(Shape)
+	local Condition = Rules.Expression(Context, Rules.RemoveConditionParentheses(Node.Condition), Infinite)
+	local Then = Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Then, "then", Shape), true, true)
+	local Value = Rules.Expression(Context, Node.Value, Infinite)
+	local ElseIfs: {Tree.ElseIfExpression} = {}
 
 	for _, ElseIf in Node.ElseIfs do
 		table.insert(ElseIfs, FormatElseIfSingleLine(Context, ElseIf, Infinite))
 	end
 
-	const Else = Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Else, "else", Shape), true, true)
-	const ElseValue = Rules.Expression(Context, Node.ElseValue, Infinite)
+	local Else = Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Else, "else", Shape), true, true)
+	local ElseValue = Rules.Expression(Context, Node.ElseValue, Infinite)
 
 	-- 15 = "if " + " then " + " else "
 	local SingleLine = Space.Add(Shape, 15 + BindingWidth)
@@ -332,22 +332,22 @@ const function FormatIfExpression(Context: Context, Node: Tree.IfExpression, Sha
 		}
 	end
 
-	const HungCondition = Rules.HangExpressionTrailingNewLine(
+	local HungCondition = Rules.HangExpressionTrailingNewLine(
 		Context,
 		Node.Condition,
 		Space.IncrementAdditionalIndent(Space.Add(Shape, BindingWidth)),
 		1
 	)
-	const Hanging = Space.IncrementAdditionalIndent(Space.Reset(Shape))
-	const HungThen, HungValue = FormatTokenValue(Context, Node.Then, Node.Value, Hanging)
-	const HungElseIfs: {Tree.ElseIfExpression} = {}
+	local Hanging = Space.IncrementAdditionalIndent(Space.Reset(Shape))
+	local HungThen, HungValue = FormatTokenValue(Context, Node.Then, Node.Value, Hanging)
+	local HungElseIfs: {Tree.ElseIfExpression} = {}
 
 	for _, ElseIf in Node.ElseIfs do
 		table.insert(HungElseIfs, FormatElseIfMultiline(Context, ElseIf, Shape, Hanging))
 	end
 
 	-- 5 = "else "
-	const HungElse, HungElseValue = FormatTokenValue(Context, Node.Else, Node.ElseValue, Space.Add(Hanging, 5))
+	local HungElse, HungElseValue = FormatTokenValue(Context, Node.Else, Node.ElseValue, Space.Add(Hanging, 5))
 
 	return {
 		Kind = "IfExpression",
@@ -364,16 +364,16 @@ end
 
 -- Other expressions
 
-const function FormatInterpolatedString(
+local function FormatInterpolatedString(
 	Context: Context,
 	Node: Tree.InterpolatedString,
 	Shape: Shape
 ): Tree.InterpolatedString
-	const Segments: {Tree.Segment} = {}
+	local Segments: {Tree.Segment} = {}
 	local Current = Shape
 
 	for _, Segment in Node.Segments do
-		const Literal = Tokens.Format(Context, Segment.Literal, Current)
+		local Literal = Tokens.Format(Context, Segment.Literal, Current)
 
 		Current = Space.Add(Current, #Tree.Print(Literal))
 
@@ -392,13 +392,13 @@ const function FormatInterpolatedString(
 	return {Kind = "InterpolatedString", Segments = Segments, Last = Tokens.Format(Context, Node.Last, Current)}
 end
 
-const function FormatBracketIndex(Context: Context, Node: Tree.BracketIndex, Shape: Shape): Tree.BracketIndex
+local function FormatBracketIndex(Context: Context, Node: Tree.BracketIndex, Shape: Shape): Tree.BracketIndex
 	if
 		Trivia.HasTrailingComments(Node.Open, "All")
 		or Trivia.ContainsComments(Node.Key)
 		or Trivia.HasLeadingComments(Node.Close, "All")
 	then
-		const Inner = Space.IncrementAdditionalIndent(Space.Reset(Shape))
+		local Inner = Space.IncrementAdditionalIndent(Space.Reset(Shape))
 
 		return {
 			Kind = "BracketIndex",
@@ -412,7 +412,7 @@ const function FormatBracketIndex(Context: Context, Node: Tree.BracketIndex, Sha
 	end
 
 	local Key: Expression
-	const Padding = Style.IndexPadding(Context)
+	local Padding = Style.IndexPadding(Context)
 
 	-- `[[[x]]]` would not parse, so a long string key gets spaces around it: `[ [[x]] ]`; so does any key with
 	-- SpaceInsideIndexBrackets.
@@ -434,9 +434,9 @@ const function FormatBracketIndex(Context: Context, Node: Tree.BracketIndex, Sha
 end
 
 -- The width of ` :: T` after an asserted value, laid out on one line (0 when it spans lines).
-const function CastWidth(Context: Context, Node: Tree.TypeAssertion): number
-	const Width, OneLine = Measure(Context, "Cast", Node, function(Unlimited: Shape): unknown
-		const Operator, Type = Rules.TypeCast(Context, Node.Operator, Node.Type, Unlimited)
+local function CastWidth(Context: Context, Node: Tree.TypeAssertion): number
+	local Width, OneLine = Measure(Context, "Cast", Node, function(Unlimited: Shape): unknown
+		local Operator, Type = Rules.TypeCast(Context, Node.Operator, Node.Type, Unlimited)
 
 		return {Operator, Type}
 	end)
@@ -446,7 +446,7 @@ const function CastWidth(Context: Context, Node: Tree.TypeAssertion): number
 end
 
 -- Node laid out on one line where it can be.
-const function Format(Context: Context, Node: Expression, Placement: Placement, Shape: Shape): Expression
+local function Format(Context: Context, Node: Expression, Placement: Placement, Shape: Shape): Expression
 	if Node.Kind == "Function" then
 		return Rules.AnonymousFunction(Context, Node, Shape)
 	elseif Node.Kind == "Call" then
@@ -463,15 +463,15 @@ const function Format(Context: Context, Node: Expression, Placement: Placement, 
 		return Rules.Variable(Context, Node, Shape)
 	elseif Node.Kind == "TypeAssertion" then
 		-- A table leaves room for the assertion after its `}`.
-		const Value = if Node.Value.Kind == "Table"
+		local Value = if Node.Value.Kind == "Table"
 			then Rules.Table(Context, Node.Value, Shape, CastWidth(Context, Node))
 			else Format(Context, Node.Value, "Asserted", Shape)
-		const Operator, Type = Rules.TypeCast(Context, Node.Operator, Node.Type, Shape)
+		local Operator, Type = Rules.TypeCast(Context, Node.Operator, Node.Type, Shape)
 
 		return {Kind = "TypeAssertion", Value = Value, Operator = Operator, Type = Type} :: Tree.TypeAssertion
 	elseif Node.Kind == "Parentheses" then
 		if CanDropParentheses(Node.Inner, Placement) and Placement ~= "Prefix" and Placement ~= "Asserted" then
-			const Leading, Trailing = ParenthesesComments(Context, Node, Shape)
+			local Leading, Trailing = ParenthesesComments(Context, Node, Shape)
 
 			return Trivia.AppendTrailing(
 				Trivia.AppendLeading(Format(Context, Node.Inner, "Standard", Shape), Leading),
@@ -486,8 +486,8 @@ const function Format(Context: Context, Node: Expression, Placement: Placement, 
 			Close = Tokens.Format(Context, Node.Close, Shape),
 		} :: Tree.Parentheses
 	elseif Node.Kind == "Unary" then
-		const Operator = FormatUnaryOperator(Context, Node.Operator, Shape)
-		const Operand =
+		local Operator = FormatUnaryOperator(Context, Node.Operator, Shape)
+		local Operand =
 			Format(Context, Node.Operand, "Operand", Space.Add(Shape, #Tree.Print(Trivia.StripLeading(Operator))))
 
 		return {Kind = "Unary", Operator = Operator, Operand = WrapDoubleMinus(Operator, Operand)} :: Tree.Unary
@@ -505,7 +505,7 @@ const function Format(Context: Context, Node: Expression, Placement: Placement, 
 	end
 
 	Operator = FormatBinaryOperator(Context, Operator, Shape)
-	const Right =
+	local Right =
 		Format(Context, Node.Right, "Operand", Space.Add(Space.TakeLastLine(Shape, Left), #Tree.Print(Operator)))
 
 	return {Kind = "Binary", Left = Left, Operator = Operator, Right = Right} :: Tree.Binary
@@ -515,8 +515,8 @@ end
 
 -- Operator moved to the start of a new line indented for Shape, after its comments and the comments leading
 -- Right, each on its own line.
-const function HangOperator(Context: Context, Operator: Token, Shape: Shape, Right: Expression): Token
-	const Leading: {Trivia} = {}
+local function HangOperator(Context: Context, Operator: Token, Shape: Shape, Right: Expression): Token
+	local Leading: {Trivia} = {}
 
 	for _, Comment in Trivia.LeadingComments(Operator) do
 		table.insert(Leading, Style.NewLine())
@@ -542,7 +542,7 @@ end
 
 -- The width of an operand laid out on one line; one that cannot be counts as too wide for any line. StyLua
 -- measures the operand's source text instead, so formatting its output could hang it differently.
-const function OperandWidth(Context: Context, Node: Expression): number
+local function OperandWidth(Context: Context, Node: Expression): number
 	-- As in StyLua, an operand spanning lines counts all of its text.
 	return (Measure(Context, "Operand", Node, function(Unlimited: Shape): unknown
 		return Format(Context, Node, "Operand", Unlimited)
@@ -551,12 +551,12 @@ end
 
 -- The width of the operators of Top's precedence (or higher, same associativity) at the top of Node, with the
 -- operands between them; 0 when Node's top operator binds looser than Top.
-const function ChainWidth(Context: Context, Node: Expression, Top: Token): number
+local function ChainWidth(Context: Context, Node: Expression, Top: Token): number
 	if Node.Kind ~= "Binary" then
 		return OperandWidth(Context, Node)
 	end
 
-	const Operator = Node.Operator
+	local Operator = Node.Operator
 
 	if Precedence(Operator) < Precedence(Top) or IsRightAssociative(Operator) ~= IsRightAssociative(Top) then
 		return 0
@@ -568,7 +568,7 @@ const function ChainWidth(Context: Context, Node: Expression, Top: Token): numbe
 end
 
 -- Whether comments sit between the operands of Top's precedence at the top of Node.
-const function ChainHasComments(Node: Expression, Top: Token): boolean
+local function ChainHasComments(Node: Expression, Top: Token): boolean
 	if Node.Kind ~= "Binary" or Precedence(Node.Operator) ~= Precedence(Top) then
 		return false
 	end
@@ -581,34 +581,34 @@ const function ChainHasComments(Node: Expression, Top: Token): boolean
 end
 
 -- The source byte range of Node.
-const function RangeOf(Node: Expression): (number, number)
-	const First = Tree.FirstToken(Node) :: Token
-	const Last = Tree.LastToken(Node) :: Token
+local function RangeOf(Node: Expression): (number, number)
+	local First = Tree.FirstToken(Node) :: Token
+	local Last = Tree.LastToken(Node) :: Token
 
 	return First.Start, Last.End
 end
 
 -- The leftmost operand of Node in Placement, looking through parentheses the layout drops (they are not in the
 -- output, so formatting it again finds the same operand).
-const function FindLeftmost(Node: Expression, Additional: number, Placement: Placement): Leftmost
+local function FindLeftmost(Node: Expression, Additional: number, Placement: Placement): Leftmost
 	if Node.Kind == "Binary" then
 		return FindLeftmost(Node.Left, Additional, LeftPlacement(Node.Operator))
 	elseif Node.Kind == "Parentheses" and CanDropParentheses(Node.Inner, Placement) then
 		return FindLeftmost(Node.Inner, Additional, "Standard")
 	end
 
-	const Start, End = RangeOf(Node)
+	local Start, End = RangeOf(Node)
 
 	return {Start = Start, End = End, Additional = Additional}
 end
 
 -- Shape for Node: back at the leftmost operand's hanging levels when Node holds that operand.
-const function LeftmostShape(Leftmost: Leftmost?, Shape: Shape, Node: Expression): Shape
+local function LeftmostShape(Leftmost: Leftmost?, Shape: Shape, Node: Expression): Shape
 	if not Leftmost then
 		return Shape
 	end
 
-	const Start, End = RangeOf(Node)
+	local Start, End = RangeOf(Node)
 
 	if Leftmost.Start >= Start and Leftmost.End <= End then
 		return Space.WithAdditionalIndent(Shape, Leftmost.Additional)
@@ -617,12 +617,12 @@ const function LeftmostShape(Leftmost: Leftmost?, Shape: Shape, Node: Expression
 	return Shape
 end
 
-const function PrecedenceLevel(Node: Expression): number
+local function PrecedenceLevel(Node: Expression): number
 	return if Node.Kind == "Binary" then Precedence(Node.Operator) else 0
 end
 
 -- Whether Node's top operator was moved onto a new line.
-const function DidHang(Node: Expression): boolean
+local function DidHang(Node: Expression): boolean
 	return Node.Kind == "Binary" and Trivia.ContainsNewLine(Node.Operator.Leading)
 end
 
@@ -638,19 +638,19 @@ function Helpers.HangChain(
 		return Helpers.Hang(Context, Node, Shape, Placement, Leftmost)
 	end
 
-	const Operator = Node.Operator
-	const SameLevel = Precedence(Operator) == Precedence(Top)
+	local Operator = Node.Operator
+	local SameLevel = Precedence(Operator) == Precedence(Top)
 		and IsRightAssociative(Operator) == IsRightAssociative(Top)
-	const TestShape = if SameLevel then Shape else Space.IncrementAdditionalIndent(Shape)
-	const OverWidth =
+	local TestShape = if SameLevel then Shape else Space.IncrementAdditionalIndent(Shape)
+	local OverWidth =
 		Space.OverBudget(Space.Add(LeftmostShape(Leftmost, TestShape, Node), ChainWidth(Context, Node, Operator)))
 
 	if not (SameLevel or OverWidth or ChainHasComments(Node, Operator)) then
 		-- Comments deeper in the chain still need their part hung.
-		const Left = if Trivia.ContainsComments(Node.Left)
+		local Left = if Trivia.ContainsComments(Node.Left)
 			then Helpers.HangChain(Context, Node.Left, Operator, Shape, Leftmost, Placement)
 			else Format(Context, Node.Left, LeftPlacement(Operator), Shape)
-		const Right = if Trivia.ContainsComments(Node.Right)
+		local Right = if Trivia.ContainsComments(Node.Right)
 			then Helpers.HangChain(Context, Node.Right, Operator, Shape, Leftmost, Placement)
 			else Format(Context, Node.Right, "Operand", Shape)
 
@@ -662,8 +662,8 @@ function Helpers.HangChain(
 		} :: Tree.Binary
 	end
 
-	const ChainTop = if SameLevel then Top else Operator
-	const RightShape = Space.Add(Space.Reset(TestShape), #Operator.Text + 1)
+	local ChainTop = if SameLevel then Top else Operator
+	local RightShape = Space.Add(Space.Reset(TestShape), #Operator.Text + 1)
 	local Left: Expression
 	local Right: Expression
 
@@ -690,15 +690,15 @@ end
 function Helpers.Hang(Context: Context, Node: Expression, Shape: Shape, Placement: Placement, Leftmost: Leftmost?): Expression
 	if Node.Kind == "TypeAssertion" then
 		-- The width of the assertion counts, so the value's parentheses hang when the whole does not fit.
-		const ValueShape = Space.Add(Shape, CastWidth(Context, Node))
-		const Value = Helpers.Hang(Context, Node.Value, ValueShape, "Asserted", Leftmost)
-		const Operator, Type = Rules.TypeCast(Context, Node.Operator, Node.Type, Space.TakeLastLine(Shape, Value))
+		local ValueShape = Space.Add(Shape, CastWidth(Context, Node))
+		local Value = Helpers.Hang(Context, Node.Value, ValueShape, "Asserted", Leftmost)
+		local Operator, Type = Rules.TypeCast(Context, Node.Operator, Node.Type, Space.TakeLastLine(Shape, Value))
 
 		return {Kind = "TypeAssertion", Value = Value, Operator = Operator, Type = Type} :: Tree.TypeAssertion
 	elseif Node.Kind == "Parentheses" then
 		if CanDropParentheses(Node.Inner, Placement) and Placement ~= "Prefix" and Placement ~= "Asserted" then
 			-- Dropped parentheses are not in the output, so they leave the shape as it is.
-			const Leading, Trailing = ParenthesesComments(Context, Node, Shape)
+			local Leading, Trailing = ParenthesesComments(Context, Node, Shape)
 
 			return Trivia.AppendTrailing(
 				Trivia.AppendLeading(Helpers.Hang(Context, Node.Inner, Shape, Placement, Leftmost), Leading),
@@ -706,10 +706,10 @@ function Helpers.Hang(Context: Context, Node: Expression, Shape: Shape, Placemen
 			)
 		end
 
-		const Outer = LeftmostShape(Leftmost, Shape, Node)
-		const Open = Tokens.Format(Context, Node.Open, Outer)
-		const Close = Tokens.Format(Context, Node.Close, Outer)
-		const Inner = Format(Context, Node.Inner, "Standard", Space.Add(Outer, 1))
+		local Outer = LeftmostShape(Leftmost, Shape, Node)
+		local Open = Tokens.Format(Context, Node.Open, Outer)
+		local Close = Tokens.Format(Context, Node.Close, Outer)
+		local Inner = Format(Context, Node.Inner, "Standard", Space.Add(Outer, 1))
 
 		if
 			not Trivia.ContainsComments(Node.Inner)
@@ -718,7 +718,7 @@ function Helpers.Hang(Context: Context, Node: Expression, Shape: Shape, Placemen
 			return {Kind = "Parentheses", Open = Open, Inner = Inner, Close = Close} :: Tree.Parentheses
 		end
 
-		const InnerShape = Space.IncrementAdditionalIndent(Space.Reset(Outer))
+		local InnerShape = Space.IncrementAdditionalIndent(Space.Reset(Outer))
 
 		return {
 			Kind = "Parentheses",
@@ -727,19 +727,19 @@ function Helpers.Hang(Context: Context, Node: Expression, Shape: Shape, Placemen
 			Close = Trivia.AppendLeading(Close, {Style.NewLine(), Style.Indent(Context, Outer)}),
 		} :: Tree.Parentheses
 	elseif Node.Kind == "Unary" then
-		const Operator = FormatUnaryOperator(Context, Node.Operator, Shape)
-		const OperandShape = Space.Add(Shape, #Tree.Print(Trivia.StripLeading(Operator)))
-		const Operand = Helpers.Hang(Context, Node.Operand, OperandShape, "Operand", Leftmost)
+		local Operator = FormatUnaryOperator(Context, Node.Operator, Shape)
+		local OperandShape = Space.Add(Shape, #Tree.Print(Trivia.StripLeading(Operator)))
+		local Operand = Helpers.Hang(Context, Node.Operand, OperandShape, "Operand", Leftmost)
 
 		return {Kind = "Unary", Operator = Operator, Operand = WrapDoubleMinus(Operator, Operand)} :: Tree.Unary
 	elseif Node.Kind ~= "Binary" then
 		return Format(Context, Node, Placement, LeftmostShape(Leftmost, Shape, Node))
 	end
 
-	const Operator = Node.Operator
-	const Left = Helpers.HangChain(Context, Node.Left, Operator, Shape, Leftmost, "Operand")
-	const AfterLeft = Space.TakeLastLine(Shape, Left)
-	const Current = Space.Add(AfterLeft, 1)
+	local Operator = Node.Operator
+	local Left = Helpers.HangChain(Context, Node.Left, Operator, Shape, Leftmost, "Operand")
+	local AfterLeft = Space.TakeLastLine(Shape, Left)
+	local Current = Space.Add(AfterLeft, 1)
 	local FormattedOperator = FormatBinaryOperator(Context, Operator, Current)
 	local Right = Helpers.HangChain(
 		Context,
@@ -758,7 +758,7 @@ function Helpers.Hang(Context: Context, Node: Expression, Shape: Shape, Placemen
 		-- ` op ` and the right operand.
 		or Space.OverBudget(Space.Add(AfterLeft, #Operator.Text + 2 + OperandWidth(Context, Node.Right)))
 	then
-		const Hanging = Space.Add(Space.Reset(Shape), #Operator.Text + 1)
+		local Hanging = Space.Add(Space.Reset(Shape), #Operator.Text + 1)
 
 		FormattedOperator = HangOperator(Context, Operator, Shape, Node.Right)
 		Right = Trivia.StripLeading(Helpers.HangChain(Context, Node.Right, Operator, Hanging, nil, "Standard"))
@@ -809,7 +809,7 @@ function Rules.Prefix(Context: Context, Node: Tree.Prefix, Shape: Shape, Trailin
 		} :: Tree.Parentheses
 	end
 
-	const SingleLine = Format(Context, Node, "Prefix", Shape)
+	local SingleLine = Format(Context, Node, "Prefix", Shape)
 
 	if Space.OverBudget(Space.TakeFirstLine(Shape, Trivia.Strip(SingleLine))) and not IsString(Node) then
 		return Helpers.Hang(Context, Node, Shape, "Prefix", nil) :: Tree.Prefix
@@ -824,7 +824,7 @@ function Rules.Suffix(Context: Context, Node: Tree.Suffix, Shape: Shape, KeepPar
 	elseif Node.Kind == "BracketIndex" then
 		return FormatBracketIndex(Context, Node, Shape)
 	elseif Node.Kind == "DotIndex" then
-		const Dot, Name = Rules.DotName(Context, Node.Dot, Node.Name, Shape)
+		local Dot, Name = Rules.DotName(Context, Node.Dot, Node.Name, Shape)
 
 		return {Kind = "DotIndex", Dot = Dot, Name = Name} :: Tree.DotIndex
 	end
@@ -843,8 +843,8 @@ function Rules.Variable(Context: Context, Node: Expression, Shape: Shape): Expre
 		return Rules.Call(Context, {Kind = "Call", Prefix = Node, Suffixes = {}}, Shape).Prefix
 	end
 
-	const Index = Node :: Tree.Index
-	const Call = Rules.Call(Context, {Kind = "Call", Prefix = Index.Prefix, Suffixes = Index.Suffixes}, Shape)
+	local Index = Node :: Tree.Index
+	local Call = Rules.Call(Context, {Kind = "Call", Prefix = Index.Prefix, Suffixes = Index.Suffixes}, Shape)
 
 	return {Kind = "Index", Prefix = Call.Prefix, Suffixes = Call.Suffixes} :: Tree.Index
 end
@@ -862,8 +862,8 @@ function Rules.IsBracketsString(Node: Expression): boolean
 end
 
 function Rules.DotName(Context: Context, Dot: Token, Name: Token, Shape: Shape): (Token, Token)
-	const FormattedDot, Comments = Trivia.TakeTrailingComments(Tokens.Format(Context, Dot, Shape))
-	const FormattedName, NameComments = Trivia.TakeLeadingComments(Tokens.Format(Context, Name, Shape))
+	local FormattedDot, Comments = Trivia.TakeTrailingComments(Tokens.Format(Context, Dot, Shape))
+	local FormattedName, NameComments = Trivia.TakeLeadingComments(Tokens.Format(Context, Name, Shape))
 
 	table.move(NameComments, 1, #NameComments, #Comments + 1, Comments)
 

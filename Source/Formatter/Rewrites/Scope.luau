@@ -20,7 +20,7 @@
         A write is `x = `, `x op= ` or `function x()`; a write is also a use.
 ]]
 
-const Tree = require("@Formatter/Syntax/Tree")
+local Tree = require("@Formatter/Syntax/Tree")
 
 type Token = Tree.Token
 
@@ -48,8 +48,8 @@ type Walker = {
 	FunctionDepth: number,
 }
 
-const function Declare(State: Walker, Token: Token)
-	const Binding = {
+local function Declare(State: Walker, Token: Token)
+	local Binding = {
 		Name = Token.Text,
 		Declaration = Token,
 		Uses = {} :: {Token},
@@ -62,9 +62,9 @@ const function Declare(State: Walker, Token: Token)
 	State.Resolution.Bindings[Token] = Binding
 end
 
-const function Use(State: Walker, Token: Token, IsWrite: boolean)
+local function Use(State: Walker, Token: Token, IsWrite: boolean)
 	for Index = #State.Scopes, 1, -1 do
-		const Binding = State.Scopes[Index][Token.Text]
+		local Binding = State.Scopes[Index][Token.Text]
 
 		if Binding then
 			table.insert(Binding.Uses, Token)
@@ -84,7 +84,7 @@ const function Use(State: Walker, Token: Token, IsWrite: boolean)
 	end
 end
 
-const function PushScope(State: Walker, Binding: Tree.ConditionBinding?)
+local function PushScope(State: Walker, Binding: Tree.ConditionBinding?)
 	table.insert(State.Scopes, {} :: {[string]: Binding})
 
 	if Binding then
@@ -92,17 +92,17 @@ const function PushScope(State: Walker, Binding: Tree.ConditionBinding?)
 	end
 end
 
-const function PopScope(State: Walker)
+local function PopScope(State: Walker)
 	table.remove(State.Scopes)
 end
 
-const function Walk(State: Walker, Value: unknown)
+local function Walk(State: Walker, Value: unknown)
 	if type(Value) ~= "table" or Tree.IsToken(Value) then
 		return
 	end
 
-	const Node = Value :: {[string]: unknown}
-	const Kind = Node.Kind
+	local Node = Value :: {[string]: unknown}
+	local Kind = Node.Kind
 
 	if Kind == nil then
 		for _, Child in Value :: {unknown} do
@@ -113,7 +113,7 @@ const function Walk(State: Walker, Value: unknown)
 			Walk(State, Item)
 		end
 	elseif Kind == "Block" or Kind == "Repeat" then
-		const Block = if Kind == "Block" then Value :: Tree.Block else (Value :: Tree.Repeat).Body
+		local Block = if Kind == "Block" then Value :: Tree.Block else (Value :: Tree.Repeat).Body
 
 		PushScope(State, nil)
 
@@ -129,7 +129,7 @@ const function Walk(State: Walker, Value: unknown)
 
 		PopScope(State)
 	elseif Kind == "Local" then
-		const Declaration = Value :: Tree.Local
+		local Declaration = Value :: Tree.Local
 
 		Walk(State, Declaration.Values)
 
@@ -141,18 +141,18 @@ const function Walk(State: Walker, Value: unknown)
 			Declare(State, Name.Name)
 		end
 	elseif Kind == "LocalFunction" then
-		const Function = Value :: Tree.LocalFunction
+		local Function = Value :: Tree.LocalFunction
 
 		Declare(State, Function.Name)
 		Walk(State, Function.Body)
 	elseif Kind == "FunctionDeclaration" then
-		const Declaration = Value :: Tree.FunctionDeclaration
-		const Names = Declaration.Name.Names.Items
+		local Declaration = Value :: Tree.FunctionDeclaration
+		local Names = Declaration.Name.Names.Items
 
 		Use(State, Names[1], #Names == 1 and Declaration.Name.Method == nil)
 		Walk(State, Declaration.Body)
 	elseif Kind == "FunctionBody" then
-		const Body = Value :: Tree.FunctionBody
+		local Body = Value :: Tree.FunctionBody
 
 		State.FunctionDepth += 1
 
@@ -173,13 +173,13 @@ const function Walk(State: Walker, Value: unknown)
 		PopScope(State)
 		State.FunctionDepth -= 1
 	elseif Kind == "TypeFunction" then
-		const Saved = State.Scopes
+		local Saved = State.Scopes
 
 		State.Scopes = {}
 		Walk(State, (Value :: Tree.TypeFunction).Body)
 		State.Scopes = Saved
 	elseif Kind == "NumericFor" then
-		const Loop = Value :: Tree.NumericFor
+		local Loop = Value :: Tree.NumericFor
 
 		Walk(State, Loop.Start)
 		Walk(State, Loop.Limit)
@@ -190,7 +190,7 @@ const function Walk(State: Walker, Value: unknown)
 		Walk(State, Loop.Body)
 		PopScope(State)
 	elseif Kind == "GenericFor" then
-		const Loop = Value :: Tree.GenericFor
+		local Loop = Value :: Tree.GenericFor
 
 		Walk(State, Loop.Values)
 
@@ -208,7 +208,7 @@ const function Walk(State: Walker, Value: unknown)
 		PopScope(State)
 	elseif Kind == "If" or Kind == "ElseIf" or Kind == "While" then
 		-- The binding's type sees the scope around the statement, its name only the block.
-		const Statement = Value :: Tree.ElseIf
+		local Statement = Value :: Tree.ElseIf
 
 		Walk(State, Statement.Condition)
 		Walk(State, Statement.Binding and Statement.Binding.Type)
@@ -217,13 +217,13 @@ const function Walk(State: Walker, Value: unknown)
 		PopScope(State)
 
 		if Kind == "If" then
-			const Branches = Value :: Tree.If
+			local Branches = Value :: Tree.If
 
 			Walk(State, Branches.ElseIfs)
 			Walk(State, Branches.ElseBody)
 		end
 	elseif Kind == "IfExpression" or Kind == "ElseIfExpression" then
-		const Expression = Value :: Tree.ElseIfExpression
+		local Expression = Value :: Tree.ElseIfExpression
 
 		Walk(State, Expression.Condition)
 		Walk(State, Expression.Binding and Expression.Binding.Type)
@@ -232,13 +232,13 @@ const function Walk(State: Walker, Value: unknown)
 		PopScope(State)
 
 		if Kind == "IfExpression" then
-			const Branches = Value :: Tree.IfExpression
+			local Branches = Value :: Tree.IfExpression
 
 			Walk(State, Branches.ElseIfs)
 			Walk(State, Branches.ElseValue)
 		end
 	elseif Kind == "Assignment" or Kind == "CompoundAssignment" then
-		const Targets = if Kind == "Assignment"
+		local Targets = if Kind == "Assignment"
 			then (Value :: Tree.Assignment).Targets.Items
 			else {(Value :: Tree.CompoundAssignment).Target}
 
@@ -261,8 +261,8 @@ const function Walk(State: Walker, Value: unknown)
 end
 
 -- The bindings of every name in Ast.
-const function Resolve(Ast: Tree.Ast): Resolution
-	const State = {
+local function Resolve(Ast: Tree.Ast): Resolution
+	local State = {
 		Resolution = {Bindings = {}, Uses = {}},
 		Scopes = {},
 		FunctionDepth = 0,

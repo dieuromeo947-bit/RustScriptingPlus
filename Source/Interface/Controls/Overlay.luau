@@ -17,16 +17,16 @@
 
 local Layer: Frame? = nil
 
-const function SetLayer(Frame: Frame?)
+local function SetLayer(Frame: Frame?)
 	Layer = Frame
 end
 
-const function GetLayer(): Frame
+local function GetLayer(): Frame
 	return assert(Layer, "Overlay layer used before the interface set it")
 end
 
 -- Object's top-left corner in layer coordinates.
-const function Offset(Object: GuiObject): Vector2
+local function Offset(Object: GuiObject): Vector2
 	return Object.AbsolutePosition - GetLayer().AbsolutePosition
 end
 

@@ -22,34 +22,34 @@
         Writes the migrated settings to plugin storage after every accepted setting change.
 ]]
 
-const RunService = game:GetService("RunService")
+local RunService = game:GetService("RunService")
 
 if not RunService:IsEdit() then
 	return
 end
 
-const Editor = require("@self/Editor")
-const FormatButton = require("@self/Formatter/Button")
-const Interface = require("@self/Interface")
-const SettingsInvalidation = require("@self/Settings/Invalidation")
-const Migration = require("@self/Settings/Migration")
-const SettingsStore = require("@self/Settings/Store")
+local Editor = require("@self/Editor")
+local FormatButton = require("@self/Formatter/Button")
+local Interface = require("@self/Interface")
+local SettingsInvalidation = require("@self/Settings/Invalidation")
+local Migration = require("@self/Settings/Migration")
+local SettingsStore = require("@self/Settings/Store")
 
-const SettingKey = "ScriptingPlus"
+local SettingKey = "ScriptingPlus"
 
-const RawSettings = plugin:GetSetting(SettingKey)
-const SavedSettings = if type(RawSettings) == "table" then RawSettings else nil
-const Settings = SettingsStore(SavedSettings)
-const EditorRuntime = Editor(Settings)
+local RawSettings = plugin:GetSetting(SettingKey)
+local SavedSettings = if type(RawSettings) == "table" then RawSettings else nil
+local Settings = SettingsStore(SavedSettings)
+local EditorRuntime = Editor(Settings)
 
-const SettingsConnection = Settings:OnChanged(function(_: string, Invalidation: SettingsInvalidation.Result)
+local SettingsConnection = Settings:OnChanged(function(_: string, Invalidation: SettingsInvalidation.Result)
 	EditorRuntime:ApplySettings(Invalidation)
 	plugin:SetSetting(SettingKey, Migration.Merge(SavedSettings, Settings:Export()))
 end)
 
-const Toolbar = plugin:CreateToolbar("Scripting+ v2")
-const InterfaceController = Interface(plugin, Toolbar, Settings)
-const RemoveFormatButton = FormatButton(plugin, Toolbar, Settings)
+local Toolbar = plugin:CreateToolbar("Scripting+ v2")
+local InterfaceController = Interface(plugin, Toolbar, Settings)
+local RemoveFormatButton = FormatButton(plugin, Toolbar, Settings)
 
 plugin.Unloading:Connect(function()
 	-- The interface first: closing its pages may still save settings.

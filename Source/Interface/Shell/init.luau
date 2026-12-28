@@ -25,17 +25,17 @@
         The window, the shown page and its controller.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Button = require("@Interface/Controls/Button")
-const Collapse = require("@Interface/Controls/Collapse")
-const Menu = require("@Interface/Controls/Menu")
-const Motion = require("@Interface/Motion")
-const Page = require("@Interface/Page")
-const SearchBar = require("@self/SearchBar")
-const SettingsStore = require("@Settings/Store")
-const Sidebar = require("@self/Sidebar")
-const Style = require("@Interface/Style")
-const Tooltip = require("@Interface/Controls/Tooltip")
+local Builder = require("@Interface/Builder")
+local Button = require("@Interface/Controls/Button")
+local Collapse = require("@Interface/Controls/Collapse")
+local Menu = require("@Interface/Controls/Menu")
+local Motion = require("@Interface/Motion")
+local Page = require("@Interface/Page")
+local SearchBar = require("@self/SearchBar")
+local SettingsStore = require("@Settings/Store")
+local Sidebar = require("@self/Sidebar")
+local Style = require("@Interface/Style")
+local Tooltip = require("@Interface/Controls/Tooltip")
 
 export type Shell = {
 	Instance: Frame,
@@ -49,13 +49,13 @@ type Shown = {
 	Controller: Page.Controller,
 }
 
-const EntryLimit = 50
-const NarrowWidth = 600
-const EnterOffset = 24
+local EntryLimit = 50
+local NarrowWidth = 600
+local EnterOffset = 24
 -- Frames a new page takes to lay itself out, under the veil.
-const SettleFrames = 3
+local SettleFrames = 3
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Window",
 		Properties = {Size = UDim2.fromScale(1, 1), BackgroundTransparency = 0, BackgroundColor3 = "$Base"},
@@ -105,11 +105,11 @@ for _, Group in {SearchBar.Rules, Sidebar.Rules} do
 	table.move(Group, 1, #Group, #Rules + 1, Rules)
 end
 
-const function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shell
-	const Tabs: {Page.Tab} = {}
-	const Actions = Builder.Create(Instance.new("Frame"), "Actions")
-	const Veil = Builder.Create(Instance.new("Frame"), "PageVeil")
-	const Pages = Builder.Create(Instance.new("Frame"), "Pages", {Veil})
+local function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shell
+	local Tabs: {Page.Tab} = {}
+	local Actions = Builder.Create(Instance.new("Frame"), "Actions")
+	local Veil = Builder.Create(Instance.new("Frame"), "PageVeil")
+	local Pages = Builder.Create(Instance.new("Frame"), "Pages", {Veil})
 	local Current: Shown? = nil
 	-- Counts page switches (and the shell's destruction), so a reveal still waiting for its page to settle is dropped
 	-- once another page opens.
@@ -122,25 +122,25 @@ const function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 	-- The search text the current page last filtered by.
 	local Query = ""
 
-	const Search = SearchBar.Create(function(Next: string)
+	local Search = SearchBar.Create(function(Next: string)
 		Query = Next
 
 		if Current then
-			if const Filter = Current.Controller.Filter then
+			if local Filter = Current.Controller.Filter then
 				Filter(Next)
 			end
 		end
 	end)
 
 	-- A new entry rarely matches the search, so Create clears it first: the entry and the list then agree.
-	const CreateButton = Button.Create("Create", "Default", function()
+	local CreateButton = Button.Create("Create", "Default", function()
 		if Current then
-			if const OnCreate = Current.Controller.Create then
+			if local OnCreate = Current.Controller.Create then
 				if Query ~= "" then
 					Query = ""
 					Search.Reset()
 
-					if const Filter = Current.Controller.Filter then
+					if local Filter = Current.Controller.Filter then
 						Filter("")
 					end
 				end
@@ -150,29 +150,29 @@ const function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 		end
 	end, "Plus")
 
-	const Toolbar = Builder.Create(Instance.new("Frame"), "Toolbar", {Search.Instance, Actions, CreateButton})
+	local Toolbar = Builder.Create(Instance.new("Frame"), "Toolbar", {Search.Instance, Actions, CreateButton})
 
 	-- The toolbar shows while it holds anything: the search bar, page actions, or Create.
-	const function SyncToolbar()
+	local function SyncToolbar()
 		Toolbar.Visible = Search.Instance.Visible or Actions.Visible or CreateButton.Visible
 	end
 
-	const function SetActions(Children: {Instance})
+	local function SetActions(Children: {Instance})
 		Actions:ClearAllChildren()
 		Builder.Create(Actions, "", Children)
 		Actions.Visible = #Children > 0
 		SyncToolbar()
 	end
 
-	const function SetCreateUsage(Used: number)
-		const Full = Used >= EntryLimit
+	local function SetCreateUsage(Used: number)
+		local Full = Used >= EntryLimit
 
 		CreateButton.Interactable = not Full
 		Tooltip.SetText(CreateButton, if Full then `Limit reached: {EntryLimit} entries` else `{Used} of {EntryLimit} entries used`)
 	end
 
-	const function Leave(Leaving: Shown)
-		if const OnDestroy = Leaving.Controller.Destroy then
+	local function Leave(Leaving: Shown)
+		if local OnDestroy = Leaving.Controller.Destroy then
 			OnDestroy()
 		end
 
@@ -182,11 +182,11 @@ const function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 
 	local Bar: Sidebar.Sidebar
 
-	const function RefreshBadges()
+	local function RefreshBadges()
 		Bar.RefreshBadges()
 	end
 
-	const Context = {
+	local Context = {
 		Settings = Settings,
 		SetCount = Search.SetCount,
 		SetActions = SetActions,
@@ -194,16 +194,16 @@ const function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 		RefreshBadges = RefreshBadges,
 	}
 
-	const function Open(Tab: Page.Tab)
-		const Previous = Current
+	local function Open(Tab: Page.Tab)
+		local Previous = Current
 
 		if Previous and Previous.Tab == Tab then
 			return
 		end
 
-		const Forward = not Previous or (table.find(Tabs, Tab) or 0) > (table.find(Tabs, Previous.Tab) or 0)
-		const Host = Builder.Create(Instance.new("Frame"), "Page")
-		const Slide = Motion.Channel(Host, Motion.Slow, {Shown = {Position = UDim2.new()}})
+		local Forward = not Previous or (table.find(Tabs, Tab) or 0) > (table.find(Tabs, Previous.Tab) or 0)
+		local Host = Builder.Create(Instance.new("Frame"), "Page")
+		local Slide = Motion.Channel(Host, Motion.Slow, {Shown = {Position = UDim2.new()}})
 
 		Menu.Close()
 		Current = nil
@@ -222,7 +222,7 @@ const function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 		Tooltip.SetText(CreateButton, "")
 		Host.Position = UDim2.fromOffset(if Forward then EnterOffset else -EnterOffset, 0)
 
-		const Controller = Tab.Page.Mount(Host, Context)
+		local Controller = Tab.Page.Mount(Host, Context)
 
 		Current = {Tab = Tab, Host = Host, Slide = Slide, Controller = Controller}
 		Search.Instance.Visible = Controller.Filter ~= nil
@@ -232,7 +232,7 @@ const function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 		Veil.Visible = true
 		Switches += 1
 
-		const Switch = Switches
+		local Switch = Switches
 
 		task.spawn(function()
 			for _ = 1, SettleFrames do
@@ -248,7 +248,7 @@ const function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 
 	Bar = Sidebar.Create(Groups, Open)
 
-	const Window = Builder.Create(Instance.new("Frame"), "Window", {
+	local Window = Builder.Create(Instance.new("Frame"), "Window", {
 		Bar.Instance,
 		Builder.Create(Instance.new("Frame"), "Split", {Builder.Create(Instance.new("Frame"), "Line")}),
 		Builder.Create(Instance.new("Frame"), "Body", {
@@ -257,9 +257,9 @@ const function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 		}),
 	})
 
-	const function Destroy()
+	local function Destroy()
 		if Current then
-			if const OnDestroy = Current.Controller.Destroy then
+			if local OnDestroy = Current.Controller.Destroy then
 				OnDestroy()
 			end
 
@@ -275,7 +275,7 @@ const function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 	Tooltip.Attach(CreateButton, "")
 	Actions.Visible = false
 	Window:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		const Width = Window.AbsoluteSize.X
+		local Width = Window.AbsoluteSize.X
 
 		if Width > 0 then
 			Bar.SetNarrow(Width < NarrowWidth)

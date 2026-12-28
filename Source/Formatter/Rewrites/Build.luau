@@ -15,18 +15,18 @@
         - Text parsed here is Luau a rewrite built from parsed nodes; a parse error is a rewrite bug and is raised.
 ]]
 
-const Parse = require("@Formatter/Syntax/Parser")
-const Tree = require("@Formatter/Syntax/Tree")
-const Trivia = require("@Formatter/Layout/Trivia")
+local Parse = require("@Formatter/Syntax/Parser")
+local Tree = require("@Formatter/Syntax/Tree")
+local Trivia = require("@Formatter/Layout/Trivia")
 
 type Token = Tree.Token
 
 -- The list's one item, or nil when it has more or none.
-const function Only<T>(List: Tree.List<T>): T?
+local function Only<T>(List: Tree.List<T>): T?
 	return if #List.Items == 1 then List.Items[1] else nil
 end
 
-const function HasComment(List: {Tree.Trivia}): boolean
+local function HasComment(List: {Tree.Trivia}): boolean
 	for _, Item in List do
 		if Item.Kind == "Comment" or Item.Kind == "BlockComment" then
 			return true
@@ -38,9 +38,9 @@ end
 
 -- Whether Value has a comment; those before its first token count when Leading, those after its last token when
 -- Trailing.
-const function HasComments(Value: unknown, Leading: boolean, Trailing: boolean): boolean
-	const First = Tree.FirstToken(Value)
-	const Last = Tree.LastToken(Value)
+local function HasComments(Value: unknown, Leading: boolean, Trailing: boolean): boolean
+	local First = Tree.FirstToken(Value)
+	local Last = Tree.LastToken(Value)
 
 	return Tree.Walk(Value, function(Token: Token): boolean?
 		return ((Token ~= First or Leading) and HasComment(Token.Leading))
@@ -50,13 +50,13 @@ end
 
 -- Whether Value has a `{` (a table or a table type) or a `function`: what would not read as one line inside an
 -- idiom. Deciding on tokens rather than line breaks decides the same on the formatter's own output.
-const function HasBlock(Value: unknown): boolean
+local function HasBlock(Value: unknown): boolean
 	return Tree.Walk(Value, function(Token: Token): boolean?
 		return Token.Kind == "Symbol" and (Token.Text == "{" or Token.Text == "function")
 	end)
 end
 
-const function Width(List: {Tree.Trivia}): number
+local function Width(List: {Tree.Trivia}): number
 	local Total = 0
 
 	for _, Item in List do
@@ -67,10 +67,10 @@ const function Width(List: {Tree.Trivia}): number
 end
 
 -- The source text of Value without the trivia before its first token and after its last.
-const function Text(Value: unknown): string
-	const Source = Tree.Print(Value)
-	const First = Tree.FirstToken(Value)
-	const Last = Tree.LastToken(Value)
+local function Text(Value: unknown): string
+	local Source = Tree.Print(Value)
+	local First = Tree.FirstToken(Value)
+	local Last = Tree.LastToken(Value)
 
 	if First == nil or Last == nil then
 		return Source
@@ -81,28 +81,28 @@ end
 
 -- Whether the statement at Index of Block can merge with the next one: a `;` after it, which the merge drops, holds
 -- no comment.
-const function CanMergeAfter(Block: Tree.Block, Index: number): boolean
-	const Semicolon = Block.Semicolons[Index]
+local function CanMergeAfter(Block: Tree.Block, Index: number): boolean
+	local Semicolon = Block.Semicolons[Index]
 
 	return Semicolon == nil or not HasComments(Semicolon, true, true)
 end
 
 -- The first statement of Source.
-const function Statement(Source: string): Tree.Statement
+local function Statement(Source: string): Tree.Statement
 	return Parse(Source).Body.Statements[1]
 end
 
 -- The expression Source is.
-const function Expression(Source: string): Tree.Expression
-	const Last = Parse(`return {Source}`).Body.Last :: Tree.Return
+local function Expression(Source: string): Tree.Expression
+	local Last = Parse(`return {Source}`).Body.Last :: Tree.Return
 
 	return Last.Values.Items[1]
 end
 
 -- New with the trivia before the first token of LeadingFrom and after the last token of TrailingFrom.
-const function Transplant<T>(New: T, LeadingFrom: unknown, TrailingFrom: unknown): T
-	const First = Tree.FirstToken(LeadingFrom)
-	const Last = Tree.LastToken(TrailingFrom)
+local function Transplant<T>(New: T, LeadingFrom: unknown, TrailingFrom: unknown): T
+	local First = Tree.FirstToken(LeadingFrom)
+	local Last = Tree.LastToken(TrailingFrom)
 
 	return Trivia.WithTrailing(Trivia.WithLeading(New, if First then First.Leading else {}), if Last then Last.Trailing else {})
 end

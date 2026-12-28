@@ -17,7 +17,7 @@
         - Option caches are filled only for ancestors of the objects asked about, so a leaf adds no cache entry.
 ]]
 
-const NamePolicy = require("@Shared/NamePolicy")
+local NamePolicy = require("@Shared/NamePolicy")
 
 export type Kind = "Service" | "Module" | "Reference" | "Definition"
 
@@ -50,8 +50,8 @@ export type Candidate = {
 local NextSerial = 0
 
 -- Whether neither the object nor an ancestor below the tree root carries the tag.
-const function IsAllowed(Object: Instance, Tag: string, Cache: {[Instance]: boolean}): boolean
-	const Parent = Object.Parent
+local function IsAllowed(Object: Instance, Tag: string, Cache: {[Instance]: boolean}): boolean
+	local Parent = Object.Parent
 
 	if not Parent then
 		return true
@@ -70,8 +70,8 @@ const function IsAllowed(Object: Instance, Tag: string, Cache: {[Instance]: bool
 end
 
 -- Returns the object's path and its `/`-joined text, extending the parent's cached path so each ancestor is read once per pass.
-const function ReadPath(Object: Instance, Name: string, Cache: {[Instance]: PathEntry}): ({string}, string)
-	const Parent = Object.Parent
+local function ReadPath(Object: Instance, Name: string, Cache: {[Instance]: PathEntry}): ({string}, string)
+	local Parent = Object.Parent
 
 	if not Parent then
 		return {}, ""
@@ -80,20 +80,20 @@ const function ReadPath(Object: Instance, Name: string, Cache: {[Instance]: Path
 	local ParentEntry = Cache[Parent]
 
 	if not ParentEntry then
-		const ParentPath, ParentText = ReadPath(Parent, Parent.Name, Cache)
+		local ParentPath, ParentText = ReadPath(Parent, Parent.Name, Cache)
 
 		ParentEntry = {Path = ParentPath, Text = ParentText}
 		Cache[Parent] = ParentEntry
 	end
 
-	const Path = table.clone(ParentEntry.Path)
+	local Path = table.clone(ParentEntry.Path)
 
 	Path[#Path + 1] = Name
 
 	return Path, if #Path == 1 then Name else `{ParentEntry.Text}/{Name}`
 end
 
-const function BuildObjectCandidate(
+local function BuildObjectCandidate(
 	Kind: Kind,
 	Object: Instance,
 	Mode: NamePolicy.CaseMode,
@@ -103,19 +103,19 @@ const function BuildObjectCandidate(
 		return nil
 	end
 
-	const ObjectName = Object.Name
-	const CustomName = if Options.CustomNameAttribute == "" then nil else Object:GetAttribute(Options.CustomNameAttribute)
-	const Name = if type(CustomName) == "string" and CustomName ~= "" then CustomName else ObjectName
+	local ObjectName = Object.Name
+	local CustomName = if Options.CustomNameAttribute == "" then nil else Object:GetAttribute(Options.CustomNameAttribute)
+	local Name = if type(CustomName) == "string" and CustomName ~= "" then CustomName else ObjectName
 	-- A custom name that cannot become an identifier falls back to the object's own name.
-	const ImportName = NamePolicy.ToImportAlias(Name, Mode)
+	local ImportName = NamePolicy.ToImportAlias(Name, Mode)
 		or (if Name ~= ObjectName then NamePolicy.ToImportAlias(ObjectName, Mode) else nil)
 
 	if not ImportName then
 		return nil
 	end
 
-	const Path, PathText = ReadPath(Object, ObjectName, Options.PathCache)
-	const SearchText = if PathText == "" then Name elseif Name == ObjectName then PathText else `{Name} {PathText}`
+	local Path, PathText = ReadPath(Object, ObjectName, Options.PathCache)
+	local SearchText = if PathText == "" then Name elseif Name == ObjectName then PathText else `{Name} {PathText}`
 
 	NextSerial += 1
 
@@ -133,7 +133,7 @@ const function BuildObjectCandidate(
 	}
 end
 
-const function FromModule(
+local function FromModule(
 	Object: Instance,
 	Mode: NamePolicy.CaseMode,
 	Options: ObjectOptions
@@ -141,7 +141,7 @@ const function FromModule(
 	return BuildObjectCandidate("Module", Object, Mode, Options)
 end
 
-const function FromReference(
+local function FromReference(
 	Object: Instance,
 	Mode: NamePolicy.CaseMode,
 	Options: ObjectOptions
@@ -149,19 +149,19 @@ const function FromReference(
 	return BuildObjectCandidate("Reference", Object, Mode, Options)
 end
 
-const function FromDefinition(
+local function FromDefinition(
 	Name: string,
 	Mode: NamePolicy.CaseMode,
 	Flags: number?,
 	LocalName: string?
 ): Candidate?
-	const ImportName = NamePolicy.ToImportAlias(LocalName or Name, Mode)
+	local ImportName = NamePolicy.ToImportAlias(LocalName or Name, Mode)
 
 	if not ImportName then
 		return nil
 	end
 
-	const Path: {string} = {}
+	local Path: {string} = {}
 
 	NextSerial += 1
 

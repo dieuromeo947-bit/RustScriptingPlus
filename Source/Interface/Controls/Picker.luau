@@ -18,13 +18,13 @@
         highlighted item so the caller can rebuild them.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Button = require("./Button")
-const IconButton = require("./IconButton")
-const Modal = require("./Modal")
-const Scroll = require("./Scroll")
-const Style = require("@Interface/Style")
-const Text = require("@Interface/Text")
+local Builder = require("@Interface/Builder")
+local Button = require("./Button")
+local IconButton = require("./IconButton")
+local Modal = require("./Modal")
+local Scroll = require("./Scroll")
+local Style = require("@Interface/Style")
+local Text = require("@Interface/Text")
 
 export type Item<T> = {
 	Name: string,
@@ -44,11 +44,11 @@ export type Options<T> = {
 	OnPick: (Item: Item<T>) -> (),
 }
 
-const RowHeight = 44
-const VisibleRows = 6
-const DoubleClickSeconds = 0.35
+local RowHeight = 44
+local VisibleRows = 6
+local DoubleClickSeconds = 0.35
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Picker",
 		Priority = 3,
@@ -171,27 +171,27 @@ const Rules = {
 	{Selector = ".PickerNote", Properties = {Size = UDim2.fromOffset(0, 26), AutomaticSize = Enum.AutomaticSize.X, TextSize = 12, TextColor3 = "$Muted"}},
 } :: {Style.Rule}
 
-const function Open<T>(Options: Options<T>)
+local function Open<T>(Options: Options<T>)
 	Modal.Open(function(Dialog: Frame, Close: () -> ())
-		const Query = Builder.Create(Instance.new("TextBox"), "Query")
-		const Count = Builder.Create(Instance.new("TextLabel"), "Count")
-		const List = Builder.Create(Instance.new("ScrollingFrame"), "PickerList")
-		const Empty = Builder.Create(Instance.new("TextLabel"), "PickerEmpty")
-		const Box = Builder.Create(Instance.new("Frame"), "PickerBox", {
+		local Query = Builder.Create(Instance.new("TextBox"), "Query")
+		local Count = Builder.Create(Instance.new("TextLabel"), "Count")
+		local List = Builder.Create(Instance.new("ScrollingFrame"), "PickerList")
+		local Empty = Builder.Create(Instance.new("TextLabel"), "PickerEmpty")
+		local Box = Builder.Create(Instance.new("Frame"), "PickerBox", {
 			Builder.Create(Instance.new("Frame"), "PickerSearch", {Builder.Icon("Search"), Query, Count}),
 			Builder.Create(Instance.new("Frame"), "PickerLine"),
 			List,
 			Empty,
 		})
-		const Rows: {[Item<T>]: TextButton} = {}
-		const Names: {[Item<T>]: TextLabel} = {}
-		const Shown: {Item<T>} = {}
+		local Rows: {[Item<T>]: TextButton} = {}
+		local Names: {[Item<T>]: TextLabel} = {}
+		local Shown: {Item<T>} = {}
 		local Active: Item<T>? = nil
 		local LastClick = 0
 		local LastClicked: Item<T>? = nil
 
-		const function Submit()
-			if const Item = Active then
+		local function Submit()
+			if local Item = Active then
 				if not Item.Disabled then
 					Close()
 					Options.OnPick(Item)
@@ -199,10 +199,10 @@ const function Open<T>(Options: Options<T>)
 			end
 		end
 
-		const PickButton = Button.Create(Options.ActionLabel, "Primary", Submit, "Plus")
+		local PickButton = Button.Create(Options.ActionLabel, "Primary", Submit, "Plus")
 
-		const function Activate(Item: Item<T>?)
-			if const Previous = Active then
+		local function Activate(Item: Item<T>?)
+			if local Previous = Active then
 				Builder.SetTag(Rows[Previous], "Active", false)
 			end
 
@@ -215,27 +215,27 @@ const function Open<T>(Options: Options<T>)
 
 			PickButton.Interactable = Item ~= nil and not Item.Disabled
 
-			if const OnActivate = Options.OnActivate then
+			if local OnActivate = Options.OnActivate then
 				OnActivate(Item)
 			end
 		end
 
-		const function Rank(Item: Item<T>, Lower: string): number
-			const Name = string.lower(Item.Name)
+		local function Rank(Item: Item<T>, Lower: string): number
+			local Name = string.lower(Item.Name)
 
 			return if Name == Lower then 0 elseif string.sub(Name, 1, #Lower) == Lower then 1 else 2
 		end
 
-		const function Render()
-			const Search = Text.Trim(Query.Text)
-			const Lower = string.lower(Search)
+		local function Render()
+			local Search = Text.Trim(Query.Text)
+			local Lower = string.lower(Search)
 			local FirstAvailable: Item<T>? = nil
 
 			table.clear(Shown)
 
 			for _, Item in Options.Items do
-				const Row = Rows[Item]
-				const Visible = Text.Matches(Item.Name, Search)
+				local Row = Rows[Item]
+				local Visible = Text.Matches(Item.Name, Search)
 
 				Row.Visible = Visible
 
@@ -245,8 +245,8 @@ const function Open<T>(Options: Options<T>)
 			end
 
 			table.sort(Shown, function(Left: Item<T>, Right: Item<T>): boolean
-				const LeftRank = Rank(Left, Lower)
-				const RightRank = Rank(Right, Lower)
+				local LeftRank = Rank(Left, Lower)
+				local RightRank = Rank(Right, Lower)
 
 				return if LeftRank == RightRank then Left.Name < Right.Name else LeftRank < RightRank
 			end)
@@ -268,10 +268,10 @@ const function Open<T>(Options: Options<T>)
 		end
 
 		for _, Item in Options.Items do
-			const Name = Builder.Create(Instance.new("TextLabel"), "Name")
-			const Tag = Builder.Create(Instance.new("TextLabel"), "Tag")
-			const Detail = Builder.Create(Instance.new("TextLabel"), "Detail")
-			const Row = Builder.Create(Instance.new("TextButton"), if Item.Disabled then "PickerItem Taken" else "PickerItem", {Name, Tag, Detail})
+			local Name = Builder.Create(Instance.new("TextLabel"), "Name")
+			local Tag = Builder.Create(Instance.new("TextLabel"), "Tag")
+			local Detail = Builder.Create(Instance.new("TextLabel"), "Detail")
+			local Row = Builder.Create(Instance.new("TextButton"), if Item.Disabled then "PickerItem Taken" else "PickerItem", {Name, Tag, Detail})
 
 			Tag.Text = Item.Tag or ""
 			Detail.Text = Item.Detail
@@ -284,7 +284,7 @@ const function Open<T>(Options: Options<T>)
 				end
 			end)
 			Row.Activated:Connect(function()
-				const Now = os.clock()
+				local Now = os.clock()
 
 				if LastClicked == Item and Now - LastClick < DoubleClickSeconds then
 					Submit()
@@ -300,8 +300,8 @@ const function Open<T>(Options: Options<T>)
 			end)
 		end
 
-		const Title = Builder.Create(Instance.new("TextLabel"), "DialogTitle")
-		const Footer: {Instance} = table.clone(Options.Footer or {})
+		local Title = Builder.Create(Instance.new("TextLabel"), "DialogTitle")
+		local Footer: {Instance} = table.clone(Options.Footer or {})
 
 		table.insert(Footer, Builder.Create(Instance.new("Frame"), "DialogButtons", {Button.Create("Cancel", "Default", Close), PickButton}))
 		Title.Text = Options.Title
@@ -326,7 +326,7 @@ const function Open<T>(Options: Options<T>)
 			end
 		end)
 		Query.InputBegan:Connect(function(Input: InputObject)
-			const Index = if Active then table.find(Shown, Active) or 0 else 0
+			local Index = if Active then table.find(Shown, Active) or 0 else 0
 
 			if Input.KeyCode == Enum.KeyCode.Down then
 				Activate(Shown[math.min(#Shown, Index + 1)])

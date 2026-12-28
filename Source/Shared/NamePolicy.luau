@@ -14,7 +14,7 @@
 
 export type CaseMode = "Automatic" | "Pascal" | "Camel" | "Snake"
 
-const Keywords = {
+local Keywords = {
 	["and"] = true,
 	["break"] = true,
 	["do"] = true,
@@ -39,7 +39,7 @@ const Keywords = {
 }
 
 -- Globals an import binding must not shadow: later generated code reads them.
-const ShadowedGlobals = {
+local ShadowedGlobals = {
 	["game"] = true,
 	["script"] = true,
 	["workspace"] = true,
@@ -47,7 +47,7 @@ const ShadowedGlobals = {
 
 -- Members of Instance (every class has them) that a dot index would read instead of a child with the same name: every
 -- property, method and event scripts can reach, as Studio's ReflectionService lists them for Instance.
-const InstanceMembers = {
+local InstanceMembers = {
 	AddTag = true,
 	AncestryChanged = true,
 	Archivable = true,
@@ -113,33 +113,33 @@ const InstanceMembers = {
 	["remove"] = true,
 }
 
-const function NormalizeCaseMode(Value: string?): CaseMode
+local function NormalizeCaseMode(Value: string?): CaseMode
 	return if Value == "Pascal" or Value == "Camel" or Value == "Snake" then Value else "Automatic"
 end
 
-const function IsIdentifier(Name: string): boolean
+local function IsIdentifier(Name: string): boolean
 	return string.find(Name, "^[%a_][%w_]*$") ~= nil
 end
 
-const function IsKeyword(Name: string): boolean
+local function IsKeyword(Name: string): boolean
 	return Keywords[Name] == true
 end
 
 -- Whether `.Name` indexes a child of that name: Name is an identifier, no keyword, and no Instance member.
-const function IsDotName(Name: string): boolean
+local function IsDotName(Name: string): boolean
 	return IsIdentifier(Name) and not Keywords[Name] and not InstanceMembers[Name]
 end
 
 -- A word starts at an uppercase letter after a lowercase letter or digit, or at the last capital of an acronym (`HTTPService`).
 -- Neither rule can insert an underscore inside a match of the other, so the two passes see the same boundaries.
-const function ToSnakeCase(Name: string): string
-	const Words = string.gsub(Name, "([%l%d])(%u)", "%1_%2")
-	const Acronyms = string.gsub(Words, "(%u)(%u%l)", "%1_%2")
+local function ToSnakeCase(Name: string): string
+	local Words = string.gsub(Name, "([%l%d])(%u)", "%1_%2")
+	local Acronyms = string.gsub(Words, "(%u)(%u%l)", "%1_%2")
 
 	return string.lower(Acronyms)
 end
 
-const function ApplyCase(Name: string, Mode: CaseMode): string
+local function ApplyCase(Name: string, Mode: CaseMode): string
 	if Mode == "Pascal" then
 		return `{string.upper(string.sub(Name, 1, 1))}{string.sub(Name, 2)}`
 	elseif Mode == "Camel" then
@@ -152,11 +152,11 @@ const function ApplyCase(Name: string, Mode: CaseMode): string
 end
 
 -- Returns Name when it is an identifier, or with spaces and dashes replaced by underscores when that makes it one.
-const function ToIdentifier(Name: string): string?
+local function ToIdentifier(Name: string): string?
 	if IsIdentifier(Name) then
 		return Name
 	elseif string.find(Name, "^[%a_ %-][%w_ %-]*$") then
-		const Identifier = string.gsub(Name, "[ %-]", "_")
+		local Identifier = string.gsub(Name, "[ %-]", "_")
 
 		return Identifier
 	end
@@ -165,14 +165,14 @@ const function ToIdentifier(Name: string): string?
 end
 
 -- A cased alias that is a keyword or a shadowed global gets a trailing underscore, which no reserved name has.
-const function ToImportAlias(Name: string, Mode: CaseMode): string?
-	const Identifier = ToIdentifier(Name)
+local function ToImportAlias(Name: string, Mode: CaseMode): string?
+	local Identifier = ToIdentifier(Name)
 
 	if not Identifier then
 		return nil
 	end
 
-	const Alias = ApplyCase(Identifier, Mode)
+	local Alias = ApplyCase(Identifier, Mode)
 
 	return if Keywords[Alias] or ShadowedGlobals[Alias] then `{Alias}_` else Alias
 end

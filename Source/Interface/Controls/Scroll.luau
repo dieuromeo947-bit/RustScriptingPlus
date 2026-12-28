@@ -20,8 +20,8 @@
         lined up with the scrollbar.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Style = require("@Interface/Style")
 
 export type Scroll = {
 	-- The frame pages lay out (tagged "Scroll").
@@ -30,9 +30,9 @@ export type Scroll = {
 }
 
 -- Matches the base ScrollingFrame rule's ScrollBarThickness.
-const TrackWidth = 6
+local TrackWidth = 6
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Scroll",
 		Properties = {Size = UDim2.fromScale(1, 1)},
@@ -68,8 +68,8 @@ const Rules = {
 	},
 } :: {Style.Rule}
 
-const function Create(Children: {Instance}): Scroll
-	const Area = Builder.Create(Instance.new("ScrollingFrame"), "ScrollArea", Children)
+local function Create(Children: {Instance}): Scroll
+	local Area = Builder.Create(Instance.new("ScrollingFrame"), "ScrollArea", Children)
 
 	return {
 		Instance = Builder.Create(Instance.new("Frame"), "Scroll", {Builder.Create(Instance.new("Frame"), "ScrollTrack"), Area}),
@@ -78,9 +78,9 @@ const function Create(Children: {Instance}): Scroll
 end
 
 -- Scrolls Area just enough to show Object, one of its descendants.
-const function Reveal(Area: ScrollingFrame, Object: GuiObject)
-	const Top = Object.AbsolutePosition.Y - Area.AbsolutePosition.Y
-	const Bottom = Top + Object.AbsoluteSize.Y - Area.AbsoluteWindowSize.Y
+local function Reveal(Area: ScrollingFrame, Object: GuiObject)
+	local Top = Object.AbsolutePosition.Y - Area.AbsolutePosition.Y
+	local Bottom = Top + Object.AbsoluteSize.Y - Area.AbsoluteWindowSize.Y
 
 	if Top < 0 then
 		Area.CanvasPosition += Vector2.new(0, Top)

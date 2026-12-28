@@ -17,14 +17,14 @@
         a field move after its comma; the field formatter hands them back for that.
 ]]
 
-const Rules = require("./Rules")
-const Measure = require("./Measure")
-const Shapes = require("./Shapes")
-const Space = require("./Space")
-const Style = require("./Style")
-const Tokens = require("./Tokens")
-const Tree = require("@Formatter/Syntax/Tree")
-const Trivia = require("./Trivia")
+local Rules = require("./Rules")
+local Measure = require("./Measure")
+local Shapes = require("./Shapes")
+local Space = require("./Space")
+local Style = require("./Style")
+local Tokens = require("./Tokens")
+local Tree = require("@Formatter/Syntax/Tree")
+local Trivia = require("./Trivia")
 
 type Context = Style.Context
 type Shape = Space.Shape
@@ -35,8 +35,8 @@ type Expression = Tree.Expression
 type TableKind = Rules.TableKind
 type FieldFormatter<T> = Rules.FieldFormatter<T>
 
-const function WithoutNewLines(List: {Trivia}): {Trivia}
-	const Result: {Trivia} = {}
+local function WithoutNewLines(List: {Trivia}): {Trivia}
+	local Result: {Trivia} = {}
 
 	for _, Item in List do
 		if not Trivia.IsNewLine(Item) then
@@ -49,20 +49,20 @@ end
 
 -- A field's value, hung at its operators when that is shorter or the single line is too wide. Its multiline
 -- comments stay; its single-line comments are dropped, as the caller moves them after the comma.
-const function FormatFieldValue(Context: Context, Value: Expression, Shape: Shape): Expression
-	const Comments = Trivia.TrailingComments(Value, "Multiline")
+local function FormatFieldValue(Context: Context, Value: Expression, Shape: Shape): Expression
+	local Comments = Trivia.TrailingComments(Value, "Multiline")
 
 	if not Shapes.CanHangExpression(Value) then
 		return Trivia.WithTrailing(Rules.Expression(Context, Value, Shape), Comments)
 	end
 
-	const Hanging = Trivia.WithTrailing(Rules.HangExpression(Context, Value, Shape, 1), Comments)
+	local Hanging = Trivia.WithTrailing(Rules.HangExpression(Context, Value, Shape, 1), Comments)
 
 	if Trivia.HasInlineComments(Value) then
 		return Hanging
 	end
 
-	const SingleLine = Trivia.WithTrailing(Rules.Expression(Context, Value, Shape), Comments)
+	local SingleLine = Trivia.WithTrailing(Rules.Expression(Context, Value, Shape), Comments)
 
 	if
 		Space.TestOverBudget(Shape, SingleLine)
@@ -76,7 +76,7 @@ end
 
 -- The equal sign and value of a keyed field: hung at the sign when single-line comments lead the value, otherwise
 -- the value laid out from ValueShape.
-const function FormatKeyedValue(
+local function FormatKeyedValue(
 	Context: Context,
 	Equal: Token,
 	Value: Expression,
@@ -87,15 +87,15 @@ const function FormatKeyedValue(
 		return Equal, FormatFieldValue(Context, Value, ValueShape)
 	end
 
-	const Comments = Trivia.TrailingComments(Value, "Multiline")
-	const HungEqual, Hung = Rules.HangAtEqualsDueToComments(Context, Equal, Value, Shape)
+	local Comments = Trivia.TrailingComments(Value, "Multiline")
+	local HungEqual, Hung = Rules.HangAtEqualsDueToComments(Context, Equal, Value, Shape)
 
 	return HungEqual, Trivia.WithTrailing(Hung, Comments)
 end
 
 -- The leading trivia of a field key: its own, then the comments after the key and around the equal sign, each on
 -- its own line before it (and the field's indent in a multiline table); and a new equal sign without comments.
-const function MoveKeyComments(
+local function MoveKeyComments(
 	Context: Context,
 	Leading: {Trivia},
 	Trailing: {Trivia},
@@ -103,8 +103,8 @@ const function MoveKeyComments(
 	Kind: TableKind,
 	Shape: Shape
 ): ({Trivia}, Token)
-	const Result = table.clone(Leading)
-	const Moved = Trivia.Comments(Trailing)
+	local Result = table.clone(Leading)
+	local Moved = Trivia.Comments(Trailing)
 
 	for _, Side in {Equal.Leading, Equal.Trailing} do
 		for _, Comment in Trivia.Comments(Side) do
@@ -126,27 +126,27 @@ const function MoveKeyComments(
 end
 
 -- A field of a table constructor, and the single-line comments taken from after it.
-const function FormatField(Context: Context, Field: Tree.Field, Kind: TableKind, Shape: Shape): (Tree.Field, {Trivia})
+local function FormatField(Context: Context, Field: Tree.Field, Kind: TableKind, Shape: Shape): (Tree.Field, {Trivia})
 	if not Style.ShouldFormat(Context, Field) then
 		return Field, {}
 	end
 
-	const Taken = Trivia.TrailingComments(Field.Value, "Single")
+	local Taken = Trivia.TrailingComments(Field.Value, "Single")
 
 	if Field.Kind == "KeyField" then
-		const Open = Tokens.Format(Context, Field.Open, Shape)
-		const Close = Tokens.Format(Context, Field.Close, Shape)
-		const SpaceBrackets = Rules.IsBracketsString(Field.Key)
+		local Open = Tokens.Format(Context, Field.Open, Shape)
+		local Close = Tokens.Format(Context, Field.Close, Shape)
+		local SpaceBrackets = Rules.IsBracketsString(Field.Key)
 		local Key = Rules.Expression(Context, Field.Key, Space.Add(Shape, if SpaceBrackets then 2 else 1))
 
 		if SpaceBrackets then
 			Key = Trivia.AppendTrailing(Trivia.AppendLeading(Key, {Style.Spaces(1)}), {Style.Spaces(1)})
 		end
 
-		const KeyLeading, Equal = MoveKeyComments(Context, Open.Leading, Close.Trailing, Field.Equal, Kind, Shape)
+		local KeyLeading, Equal = MoveKeyComments(Context, Open.Leading, Close.Trailing, Field.Equal, Kind, Shape)
 		-- 2 for the brackets, 3 for " = ", 2 for the spaces inside the brackets.
-		const ValueShape = Space.Add(Space.TakeLastLine(Shape, Key), if SpaceBrackets then 7 else 5)
-		const FieldEqual, Value = FormatKeyedValue(Context, Equal, Field.Value, Shape, ValueShape)
+		local ValueShape = Space.Add(Space.TakeLastLine(Shape, Key), if SpaceBrackets then 7 else 5)
+		local FieldEqual, Value = FormatKeyedValue(Context, Equal, Field.Value, Shape, ValueShape)
 
 		return {
 			Kind = "KeyField",
@@ -157,10 +157,10 @@ const function FormatField(Context: Context, Field: Tree.Field, Kind: TableKind,
 			Value = Value,
 		}, Taken
 	elseif Field.Kind == "NameField" then
-		const Name = Tokens.Format(Context, Field.Name, Shape)
-		const KeyLeading, Equal = MoveKeyComments(Context, Name.Leading, Name.Trailing, Field.Equal, Kind, Shape)
-		const ValueShape = Space.Add(Shape, #Name.Text + 3)
-		const FieldEqual, Value = FormatKeyedValue(Context, Equal, Field.Value, Shape, ValueShape)
+		local Name = Tokens.Format(Context, Field.Name, Shape)
+		local KeyLeading, Equal = MoveKeyComments(Context, Name.Leading, Name.Trailing, Field.Equal, Kind, Shape)
+		local ValueShape = Space.Add(Shape, #Name.Text + 3)
+		local FieldEqual, Value = FormatKeyedValue(Context, Equal, Field.Value, Shape, ValueShape)
 
 		return {
 			Kind = "NameField",
@@ -171,7 +171,7 @@ const function FormatField(Context: Context, Field: Tree.Field, Kind: TableKind,
 	end
 
 	if Kind == "MultiLine" then
-		const Value = FormatFieldValue(Context, Field.Value, Shape)
+		local Value = FormatFieldValue(Context, Field.Value, Shape)
 
 		return {Kind = "ValueField", Value = Trivia.AppendLeading(Value, {Style.Indent(Context, Shape)})}, Taken
 	end
@@ -179,12 +179,12 @@ const function FormatField(Context: Context, Field: Tree.Field, Kind: TableKind,
 	return {Kind = "ValueField", Value = Rules.Expression(Context, Field.Value, Shape)}, Taken
 end
 
-const function IsMultilineFunction(Context: Context, Node: Expression): boolean
+local function IsMultilineFunction(Context: Context, Node: Expression): boolean
 	return Node.Kind == "Function" and not Rules.ShouldCollapseFunctionBody(Context, Node.Body)
 end
 
 -- Whether the table must span several lines: it has comments inside, or a function that will not collapse.
-const function ShouldExpand(Context: Context, Node: Tree.Table): boolean
+local function ShouldExpand(Context: Context, Node: Tree.Table): boolean
 	if
 		Trivia.HasTrailingComments(Node.Open, "All")
 		or Trivia.HasLeadingComments(Node.Close, "All")
@@ -204,7 +204,7 @@ const function ShouldExpand(Context: Context, Node: Tree.Table): boolean
 	return false
 end
 
-const function ChooseKind(Context: Context, Node: Tree.Table, Shape: Shape, Trailing: number): TableKind
+local function ChooseKind(Context: Context, Node: Tree.Table, Shape: Shape, Trailing: number): TableKind
 	if #Node.Fields.Items == 0 then
 		return if ShouldExpand(Context, Node) then "MultiLine" else "Empty"
 	elseif Trivia.ContainsNewLine(Node.Open.Trailing) or ShouldExpand(Context, Node) then
@@ -217,13 +217,13 @@ const function ChooseKind(Context: Context, Node: Tree.Table, Shape: Shape, Trai
 	-- stays broken), so the trial matches the output. As in StyLua's guess, what follows the table is not counted,
 	-- except the Trailing width the caller asks for. (StyLua's guess also misses the opening brace; counting it
 	-- keeps the choice in line with the overflow tests on whole lines.)
-	const Width, OneLine = Measure(Context, "Table", Node, function(Unlimited: Shape): unknown
-		const Open, Laid, Close = Rules.SingleLineTable(Context, Node.Open, Node.Fields, Node.Close, FormatField, Unlimited)
+	local Width, OneLine = Measure(Context, "Table", Node, function(Unlimited: Shape): unknown
+		local Open, Laid, Close = Rules.SingleLineTable(Context, Node.Open, Node.Fields, Node.Close, FormatField, Unlimited)
 
 		return {Kind = "Table", Open = Open, Fields = Laid, Close = Close}
 	end)
 
-	const Limit = Space.WithColumnWidth(Shape, Context.Options.ColumnWidth)
+	local Limit = Space.WithColumnWidth(Shape, Context.Options.ColumnWidth)
 
 	return if not OneLine or Space.OverBudget(Space.Add(Limit, Width + Trailing)) then "MultiLine" else "SingleLine"
 end
@@ -236,8 +236,8 @@ function Rules.TableBraces(Context: Context, Open: Token, Close: Token, Kind: Ta
 		return Tokens.Spaced(Tokens.FormatSymbol(Context, Open, "{", Shape), false, true), Tokens.Spaced(Tokens.FormatSymbol(Context, Close, "}", Shape), true, false)
 	end
 
-	const FormattedOpen = Tokens.FormatSymbol(Context, Open, "{", Shape)
-	const FormattedClose = Tokens.FormatSymbol(Context, Close, "}", Shape)
+	local FormattedOpen = Tokens.FormatSymbol(Context, Open, "{", Shape)
+	local FormattedClose = Tokens.FormatSymbol(Context, Close, "}", Shape)
 
 	return Trivia.WithTrailing(FormattedOpen, WithoutNewLines(FormattedOpen.Trailing)),
 		Trivia.WithLeading(FormattedClose, WithoutNewLines(FormattedClose.Leading))
@@ -251,14 +251,14 @@ function Rules.SingleLineTable<T>(
 	Format: FieldFormatter<T>,
 	Shape: Shape
 ): (Token, List<T>, Token)
-	const FormattedOpen, FormattedClose = Rules.TableBraces(Context, Open, Close, "SingleLine", Shape)
-	const Result = {Kind = "List", Items = {}, Separators = {}} :: List<T>
-	const Count = #Fields.Items
+	local FormattedOpen, FormattedClose = Rules.TableBraces(Context, Open, Close, "SingleLine", Shape)
+	local Result = {Kind = "List", Items = {}, Separators = {}} :: List<T>
+	local Count = #Fields.Items
 	-- 2 for "{ ".
 	local Current = Space.Add(Shape, 2)
 
 	for Position, Field in Fields.Items do
-		const Formatted = Format(Context, Field, "SingleLine", Current)
+		local Formatted = Format(Context, Field, "SingleLine", Current)
 
 		Result.Items[Position] = Formatted
 
@@ -280,14 +280,14 @@ function Rules.MultilineTable<T>(
 	Format: FieldFormatter<T>,
 	Shape: Shape
 ): (Token, List<T>, Token)
-	const FormattedOpen, FormattedClose = Rules.TableBraces(Context, Open, Close, "MultiLine", Shape)
-	const Result = {Kind = "List", Items = {}, Separators = {}} :: List<T>
+	local FormattedOpen, FormattedClose = Rules.TableBraces(Context, Open, Close, "MultiLine", Shape)
+	local Result = {Kind = "List", Items = {}, Separators = {}} :: List<T>
 	-- Each field starts a new line one level deeper; 1 for the comma after it.
-	const FieldShape = Space.Add(Space.Reset(Space.IncrementAdditionalIndent(Shape)), 1)
+	local FieldShape = Space.Add(Space.Reset(Space.IncrementAdditionalIndent(Shape)), 1)
 	local Current = Context
 
 	for Position, Field in Fields.Items do
-		const Separator = Fields.Separators[Position]
+		local Separator = Fields.Separators[Position]
 
 		Current = Style.Toggle(Current, Field)
 
@@ -298,8 +298,8 @@ function Rules.MultilineTable<T>(
 			continue
 		end
 
-		const Formatted, Taken = Format(Current, Field, "MultiLine", FieldShape)
-		const Comments: {Trivia} = {}
+		local Formatted, Taken = Format(Current, Field, "MultiLine", FieldShape)
+		local Comments: {Trivia} = {}
 
 		for _, Item in Taken do
 			if not Trivia.IsWhitespace(Item) then
@@ -307,8 +307,8 @@ function Rules.MultilineTable<T>(
 			end
 		end
 
-		const Trailing = Tokens.LoadTrivia(Current, Comments, "Trailing", FieldShape)
-		const Comma = if Separator then Tokens.FormatSymbol(Current, Separator, ",", FieldShape) else Tokens.Symbol(",")
+		local Trailing = Tokens.LoadTrivia(Current, Comments, "Trailing", FieldShape)
+		local Comma = if Separator then Tokens.FormatSymbol(Current, Separator, ",", FieldShape) else Tokens.Symbol(",")
 
 		table.insert(Trailing, Style.NewLine())
 		Result.Items[Position] = Formatted
@@ -319,16 +319,16 @@ function Rules.MultilineTable<T>(
 end
 
 function Rules.Table(Context: Context, Node: Tree.Table, Shape: Shape, Trailing: number?): Tree.Table
-	const Kind = ChooseKind(Context, Node, Shape, Trailing or 0)
+	local Kind = ChooseKind(Context, Node, Shape, Trailing or 0)
 
 	if Kind == "Empty" then
-		const Open, Close = Rules.TableBraces(Context, Node.Open, Node.Close, Kind, Shape)
+		local Open, Close = Rules.TableBraces(Context, Node.Open, Node.Close, Kind, Shape)
 
 		return {Kind = "Table", Open = Open, Fields = Node.Fields, Close = Close}
 	end
 
-	const Layout = if Kind == "SingleLine" then Rules.SingleLineTable else Rules.MultilineTable
-	const Open, Fields, Close = Layout(Context, Node.Open, Node.Fields, Node.Close, FormatField, Shape)
+	local Layout = if Kind == "SingleLine" then Rules.SingleLineTable else Rules.MultilineTable
+	local Open, Fields, Close = Layout(Context, Node.Open, Node.Fields, Node.Close, FormatField, Shape)
 
 	return {Kind = "Table", Open = Open, Fields = Fields, Close = Close}
 end

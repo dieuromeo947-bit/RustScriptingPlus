@@ -14,7 +14,7 @@
         BuildReplaceEdit stores the typed word's range on the context, so every edit of one request shares it.
 ]]
 
-const CompletionContext = require("./Context")
+local CompletionContext = require("./Context")
 
 export type TextEdit = CompletionContext.TextEdit
 
@@ -26,8 +26,8 @@ type MultiEdit = {
 	EndCharacter: number,
 }
 
-const function BuildReplaceEdit(Context: CompletionContext.Result, Text: string): TextEdit
-	const Range = Context.ReplaceRange or {
+local function BuildReplaceEdit(Context: CompletionContext.Result, Text: string): TextEdit
+	local Range = Context.ReplaceRange or {
 		["start"] = {
 			["line"] = Context.Position.Line,
 			["character"] = Context.Position.Character - Context.ReplaceLength,
@@ -46,8 +46,8 @@ const function BuildReplaceEdit(Context: CompletionContext.Result, Text: string)
 	}
 end
 
-const function ToMultiEdit(Edit: TextEdit): MultiEdit
-	const Range = Edit.replace
+local function ToMultiEdit(Edit: TextEdit): MultiEdit
+	local Range = Edit.replace
 
 	return {
 		NewText = Edit.newText,

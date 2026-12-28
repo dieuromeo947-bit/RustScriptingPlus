@@ -13,15 +13,15 @@
         server-only roots from client scripts.
 ]]
 
-const ProjectWorld = require("./World")
+local ProjectWorld = require("./World")
 
-const SettingsStore = require("@Settings/Store")
-const SettingsSnapshot = require("@Settings/Snapshot")
-const Entries = require("@Settings/Entries")
-const ScriptContext = require("@Shared/ScriptContext")
+local SettingsStore = require("@Settings/Store")
+local SettingsSnapshot = require("@Settings/Snapshot")
+local Entries = require("@Settings/Entries")
+local ScriptContext = require("@Shared/ScriptContext")
 
-const PluginDebugServiceName = "PluginDebugService"
-const PluginDebugServiceKey = "plugindebugservice"
+local PluginDebugServiceName = "PluginDebugService"
+local PluginDebugServiceKey = "plugindebugservice"
 
 export type Roots = {
 	Modules: {Instance},
@@ -42,12 +42,12 @@ type RootSet = {
 	Seen: {[Instance]: boolean},
 }
 
-const function FindService(Scope: Scope, Name: string): Instance?
-	if const Cached = Scope.Services[Name] then
+local function FindService(Scope: Scope, Name: string): Instance?
+	if local Cached = Scope.Services[Name] then
 		return Cached
 	end
 
-	const Service = Scope.World:FindService(Name)
+	local Service = Scope.World:FindService(Name)
 
 	if Service then
 		Scope.Services[Name] = Service
@@ -56,19 +56,19 @@ const function FindService(Scope: Scope, Name: string): Instance?
 	return Service
 end
 
-const function AddRoot(Set: RootSet, Root: Instance)
+local function AddRoot(Set: RootSet, Root: Instance)
 	if not Set.Seen[Root] then
 		Set.Seen[Root] = true
 		Set.Roots[#Set.Roots + 1] = Root
 	end
 end
 
-const function CanAccessRoot(Scope: Scope, Root: Instance): boolean
+local function CanAccessRoot(Scope: Scope, Root: Instance): boolean
 	return not Scope.IsClient or (Root ~= Scope.ServerStorage and Root ~= Scope.ServerScriptService)
 end
 
-const function CanIndexDefaultModuleRoot(Scope: Scope, Root: Instance, ModuleServices: {[string]: boolean}): boolean
-	const ServiceName = Root.ClassName
+local function CanIndexDefaultModuleRoot(Scope: Scope, Root: Instance, ModuleServices: {[string]: boolean}): boolean
+	local ServiceName = Root.ClassName
 
 	if ServiceName == ""
 		or (ServiceName == PluginDebugServiceName and not Scope.IsPluginDebug)
@@ -82,13 +82,13 @@ const function CanIndexDefaultModuleRoot(Scope: Scope, Root: Instance, ModuleSer
 end
 
 -- Adds the accessible services named in a comma or whitespace separated setting value.
-const function AddConfiguredServices(Set: RootSet, Scope: Scope, Text: string)
+local function AddConfiguredServices(Set: RootSet, Scope: Scope, Text: string)
 	for ServiceName in string.gmatch(Text, "[^,%s]+") do
 		if ServiceName == PluginDebugServiceName and not Scope.IsPluginDebug then
 			continue
 		end
 
-		const Service = FindService(Scope, ServiceName)
+		local Service = FindService(Scope, ServiceName)
 
 		if Service and CanAccessRoot(Scope, Service) then
 			AddRoot(Set, Service)
@@ -96,10 +96,10 @@ const function AddConfiguredServices(Set: RootSet, Scope: Scope, Text: string)
 	end
 end
 
-const function Resolve(Settings: SettingsStore.Store, ActiveScript: LuaSourceContainer?, World: ProjectWorld.Adapter): Roots
-	const Context = ScriptContext.Read(ActiveScript)
-	const IsClient = Context == "Client"
-	const Scope = {
+local function Resolve(Settings: SettingsStore.Store, ActiveScript: LuaSourceContainer?, World: ProjectWorld.Adapter): Roots
+	local Context = ScriptContext.Read(ActiveScript)
+	local IsClient = Context == "Client"
+	local Scope = {
 		World = World,
 		Services = {},
 		IsClient = IsClient,
@@ -107,13 +107,13 @@ const function Resolve(Settings: SettingsStore.Store, ActiveScript: LuaSourceCon
 		ServerStorage = World:GetServerStorage(),
 		ServerScriptService = if IsClient then World:GetServerScriptService() else nil,
 	}
-	const Modules = {Roots = {}, Seen = {}}
-	const References = {Roots = {}, Seen = {}}
-	const ModuleServices: {[string]: boolean} = {}
-	const InstanceServices: {[string]: boolean} = {}
-	const CustomServiceObjects: {[string]: Instance} = {}
+	local Modules = {Roots = {}, Seen = {}}
+	local References = {Roots = {}, Seen = {}}
+	local ModuleServices: {[string]: boolean} = {}
+	local InstanceServices: {[string]: boolean} = {}
+	local CustomServiceObjects: {[string]: Instance} = {}
 
-	const PluginDebugService = FindService(Scope, PluginDebugServiceName)
+	local PluginDebugService = FindService(Scope, PluginDebugServiceName)
 
 	Scope.IsPluginDebug = Context == "Plugin"
 		or (ActiveScript ~= nil and PluginDebugService ~= nil and ActiveScript:IsDescendantOf(PluginDebugService))
@@ -122,7 +122,7 @@ const function Resolve(Settings: SettingsStore.Store, ActiveScript: LuaSourceCon
 		ModuleServices[Entry.ServiceKey] = Entry.ModuleAutocomplete
 		InstanceServices[Entry.ServiceKey] = Entry.InstanceAutocomplete
 
-		if const Service = FindService(Scope, Entry.Service) then
+		if local Service = FindService(Scope, Entry.Service) then
 			CustomServiceObjects[Entry.ServiceKey] = Service
 		end
 	end
@@ -133,7 +133,7 @@ const function Resolve(Settings: SettingsStore.Store, ActiveScript: LuaSourceCon
 		end
 	end
 
-	const ReplicatedStorage = World:GetReplicatedStorage()
+	local ReplicatedStorage = World:GetReplicatedStorage()
 
 	if InstanceServices.replicatedstorage ~= false and CanAccessRoot(Scope, ReplicatedStorage) then
 		AddRoot(References, ReplicatedStorage)
@@ -155,7 +155,7 @@ const function Resolve(Settings: SettingsStore.Store, ActiveScript: LuaSourceCon
 	AddConfiguredServices(References, Scope, SettingsSnapshot.GetString(Settings, "ReferenceRootServices", ""))
 
 	for _, Entry in Settings.CustomServices do
-		const Service = CustomServiceObjects[Entry.ServiceKey]
+		local Service = CustomServiceObjects[Entry.ServiceKey]
 
 		if Service
 			and (Entry.ServiceKey ~= PluginDebugServiceKey or Scope.IsPluginDebug)
@@ -177,7 +177,7 @@ const function Resolve(Settings: SettingsStore.Store, ActiveScript: LuaSourceCon
 	}
 end
 
-const function Equal(Left: {Instance}, Right: {Instance}): boolean
+local function Equal(Left: {Instance}, Right: {Instance}): boolean
 	if #Left ~= #Right then
 		return false
 	end

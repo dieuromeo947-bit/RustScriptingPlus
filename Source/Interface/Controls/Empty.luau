@@ -12,17 +12,17 @@
         NoMatch is the message every page shows when a search matches nothing.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Style = require("@Interface/Style")
 
 export type Empty = {
 	Instance: Frame,
 	Label: TextLabel,
 }
 
-const NoMatch = "Cannot find anything? Did you mean something else?"
+local NoMatch = "Cannot find anything? Did you mean something else?"
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Empty",
 		Properties = {Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y},
@@ -41,8 +41,8 @@ const Rules = {
 	},
 } :: {Style.Rule}
 
-const function Create(Text: string, Icon: string?): Empty
-	const Label = Builder.Create(Instance.new("TextLabel"), "Message")
+local function Create(Text: string, Icon: string?): Empty
+	local Label = Builder.Create(Instance.new("TextLabel"), "Message")
 
 	Label.Text = Text
 

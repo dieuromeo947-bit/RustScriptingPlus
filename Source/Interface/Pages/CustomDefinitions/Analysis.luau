@@ -19,13 +19,13 @@
         Renames maps a definition's old name to the draft renamed away from it; it lives while the page is mounted.
 ]]
 
-const CompletionContext = require("@Completion/Context")
-const Dictionary = require("@Shared/Dictionary")
-const Identifiers = require("@Shared/Identifiers")
-const ImportDeclarations = require("@Completion/ImportDeclarations")
-const ImportSource = require("@Completion/ImportSource")
-const SettingsDefinitions = require("@Settings/Definitions")
-const SettingsStore = require("@Settings/Store")
+local CompletionContext = require("@Completion/Context")
+local Dictionary = require("@Shared/Dictionary")
+local Identifiers = require("@Shared/Identifiers")
+local ImportDeclarations = require("@Completion/ImportDeclarations")
+local ImportSource = require("@Completion/ImportSource")
+local SettingsDefinitions = require("@Settings/Definitions")
+local SettingsStore = require("@Settings/Store")
 
 type Draft = SettingsDefinitions.Draft
 
@@ -48,7 +48,7 @@ export type Result = {
 
 export type Renames = {[string]: Draft}
 
-const function Find(Drafts: {Draft}, Name: string): Draft?
+local function Find(Drafts: {Draft}, Name: string): Draft?
 	for _, Draft in Drafts do
 		if Draft.Name == Name then
 			return Draft
@@ -58,7 +58,7 @@ const function Find(Drafts: {Draft}, Name: string): Draft?
 	return nil
 end
 
-const function Imported(Draft: Draft, Name: string): SettingsDefinitions.Import?
+local function Imported(Draft: Draft, Name: string): SettingsDefinitions.Import?
 	for _, Import in Draft.Imports do
 		if Import.Name == Name then
 			return Import
@@ -69,15 +69,15 @@ const function Imported(Draft: Draft, Name: string): SettingsDefinitions.Import?
 end
 
 -- The draft that was renamed away from Name, while nothing else has taken Name.
-const function Successor(Drafts: {Draft}, Renames: Renames, Name: string): Draft?
-	const Renamed = Renames[Name]
+local function Successor(Drafts: {Draft}, Renames: Renames, Name: string): Draft?
+	local Renamed = Renames[Name]
 
 	return if Renamed and not Find(Drafts, Name) and table.find(Drafts, Renamed) then Renamed else nil
 end
 
 -- Drafts importing the definition Name.
-const function Dependents(Drafts: {Draft}, Name: string): {Draft}
-	const Found: {Draft} = {}
+local function Dependents(Drafts: {Draft}, Name: string): {Draft}
+	local Found: {Draft} = {}
 
 	for _, Draft in Drafts do
 		for _, Import in Draft.Imports do
@@ -93,8 +93,8 @@ const function Dependents(Drafts: {Draft}, Name: string): {Draft}
 end
 
 -- Points Draft's import of Old at New, renaming Old where the expression reads it.
-const function Retarget(Draft: Draft, Old: string, New: string)
-	if const Import = Imported(Draft, Old) then
+local function Retarget(Draft: Draft, Old: string, New: string)
+	if local Import = Imported(Draft, Old) then
 		Import.Name = New
 	end
 
@@ -103,18 +103,18 @@ end
 
 -- Everything a completion of Root declares: the services and drafts it reads (transitively, each before its readers)
 -- and Root itself; or the cycle when there is one.
-const function Collect(Drafts: {Draft}, Root: Draft): ({string}, {Draft}, {string}?)
-	const Services: {string} = {}
-	const Done: {Draft} = {}
-	const Visiting: {string} = {}
+local function Collect(Drafts: {Draft}, Root: Draft): ({string}, {Draft}, {string}?)
+	local Services: {string} = {}
+	local Done: {Draft} = {}
+	local Visiting: {string} = {}
 
-	const function Visit(Draft: Draft): {string}?
+	local function Visit(Draft: Draft): {string}?
 		if table.find(Done, Draft) then
 			return nil
 		end
 
-		if const Start = table.find(Visiting, Draft.Name) then
-			const Cycle = table.move(Visiting, Start, #Visiting, 1, {})
+		if local Start = table.find(Visiting, Draft.Name) then
+			local Cycle = table.move(Visiting, Start, #Visiting, 1, {})
 
 			table.insert(Cycle, Draft.Name)
 
@@ -128,8 +128,8 @@ const function Collect(Drafts: {Draft}, Root: Draft): ({string}, {Draft}, {strin
 				if not table.find(Services, Import.Name) then
 					table.insert(Services, Import.Name)
 				end
-			elseif const Dependency = Find(Drafts, Import.Name) then
-				if const Cycle = Visit(Dependency) then
+			elseif local Dependency = Find(Drafts, Import.Name) then
+				if local Cycle = Visit(Dependency) then
 					return Cycle
 				end
 			end
@@ -141,15 +141,15 @@ const function Collect(Drafts: {Draft}, Root: Draft): ({string}, {Draft}, {strin
 		return nil
 	end
 
-	const Cycle = Visit(Root)
+	local Cycle = Visit(Root)
 
 	return Services, Done, Cycle
 end
 
 -- The draft's expression with each import read through the local name the completion gives it.
-const function Render(Settings: SettingsStore.Store, Draft: Draft): string
-	const function Visit(Word: string): string?
-		const Import = Imported(Draft, Word)
+local function Render(Settings: SettingsStore.Store, Draft: Draft): string
+	local function Visit(Word: string): string?
+		local Import = Imported(Draft, Word)
 
 		if not Import then
 			return nil
@@ -165,10 +165,10 @@ end
 
 -- The generated import block: services, a blank line, then definitions in list order with a blank line above each
 -- spaced one.
-const function Layout(Settings: SettingsStore.Store, Drafts: {Draft}, Services: {string}, Done: {Draft}): {string}
-	const Options = CompletionContext.BuildSourceOptions(Settings, "Server")
-	const Lines: {string} = {}
-	const Positions: {[Draft]: number} = {}
+local function Layout(Settings: SettingsStore.Store, Drafts: {Draft}, Services: {string}, Done: {Draft}): {string}
+	local Options = CompletionContext.BuildSourceOptions(Settings, "Server")
+	local Lines: {string} = {}
+	local Positions: {[Draft]: number} = {}
 	local Position = 0
 
 	for _, Draft in Drafts do
@@ -179,7 +179,7 @@ const function Layout(Settings: SettingsStore.Store, Drafts: {Draft}, Services: 
 	table.sort(Services)
 
 	for _, Service in Services do
-		if const LocalName = ImportDeclarations.ReadServiceLocalName(Settings, Service) then
+		if local LocalName = ImportDeclarations.ReadServiceLocalName(Settings, Service) then
 			table.insert(
 				Lines,
 				ImportDeclarations.BuildDeclaration(Settings, "Service", LocalName, ImportSource.BuildServiceExpression(Options, Service), Service)
@@ -187,15 +187,15 @@ const function Layout(Settings: SettingsStore.Store, Drafts: {Draft}, Services: 
 		end
 	end
 
-	const Sorted = table.clone(Done)
+	local Sorted = table.clone(Done)
 
 	table.sort(Sorted, function(Left: Draft, Right: Draft): boolean
 		return Positions[Left] < Positions[Right]
 	end)
 
 	for Index, Draft in Sorted do
-		const Previous = Sorted[Index - 1]
-		const Separated = if Previous then Positions[Draft] ~= Positions[Previous] + 1 else #Lines > 0
+		local Previous = Sorted[Index - 1]
+		local Separated = if Previous then Positions[Draft] ~= Positions[Previous] + 1 else #Lines > 0
 
 		if Separated then
 			table.insert(Lines, "")
@@ -216,23 +216,23 @@ const function Layout(Settings: SettingsStore.Store, Drafts: {Draft}, Services: 
 	return Lines
 end
 
-const function Analyze(Settings: SettingsStore.Store, Drafts: {Draft}, Draft: Draft, Renames: Renames): Result
-	const Errors: {Problem} = {}
-	const Cautions: {Problem} = {}
-	const Used = Identifiers.Roots(Draft.Expression)
+local function Analyze(Settings: SettingsStore.Store, Drafts: {Draft}, Draft: Draft, Renames: Renames): Result
+	local Errors: {Problem} = {}
+	local Cautions: {Problem} = {}
+	local Used = Identifiers.Roots(Draft.Expression)
 
 	if Draft.Expression == "" then
 		table.insert(Errors, {Text = "The expression is empty."})
 	end
 
 	for _, Import in Draft.Imports do
-		const Renamed = if Import.Kind == "Definition" then Successor(Drafts, Renames, Import.Name) else nil
+		local Renamed = if Import.Kind == "Definition" then Successor(Drafts, Renames, Import.Name) else nil
 
 		if Renamed then
-			const Old = Import.Name
-			const New = Renamed.Name
+			local Old = Import.Name
+			local New = Renamed.Name
 
-			const function UseNew()
+			local function UseNew()
 				Retarget(Draft, Old, New)
 			end
 
@@ -244,7 +244,7 @@ const function Analyze(Settings: SettingsStore.Store, Drafts: {Draft}, Draft: Dr
 		end
 	end
 
-	const UsedNames: {string} = {}
+	local UsedNames: {string} = {}
 
 	for Name in Used do
 		table.insert(UsedNames, Name)
@@ -253,10 +253,10 @@ const function Analyze(Settings: SettingsStore.Store, Drafts: {Draft}, Draft: Dr
 	table.sort(UsedNames)
 
 	for _, Name in UsedNames do
-		const IsDefinition = Find(Drafts, Name) ~= nil
+		local IsDefinition = Find(Drafts, Name) ~= nil
 
 		if not Imported(Draft, Name) and Name ~= Draft.Name and (IsDefinition or Dictionary.Services[Name] ~= nil) then
-			const function AddImport()
+			local function AddImport()
 				table.insert(Draft.Imports, {Kind = if IsDefinition then "Definition" else "Service", Name = Name} :: SettingsDefinitions.Import)
 			end
 
@@ -266,16 +266,16 @@ const function Analyze(Settings: SettingsStore.Store, Drafts: {Draft}, Draft: Dr
 
 	-- Old names of this definition that others still import.
 	for Old, Renamed in Renames do
-		const Stale = if Renamed == Draft and Successor(Drafts, Renames, Old) == Draft then Dependents(Drafts, Old) else {}
+		local Stale = if Renamed == Draft and Successor(Drafts, Renames, Old) == Draft then Dependents(Drafts, Old) else {}
 
 		if #Stale > 0 then
-			const Names: {string} = {}
+			local Names: {string} = {}
 
 			for _, Other in Stale do
 				table.insert(Names, Other.Name)
 			end
 
-			const function UpdateAll()
+			local function UpdateAll()
 				for _, Other in Stale do
 					Retarget(Other, Old, Draft.Name)
 				end
@@ -289,7 +289,7 @@ const function Analyze(Settings: SettingsStore.Store, Drafts: {Draft}, Draft: Dr
 	end
 
 	if #Errors == 0 then
-		const Services, Done, Cycle = Collect(Drafts, Draft)
+		local Services, Done, Cycle = Collect(Drafts, Draft)
 
 		if Cycle then
 			table.insert(Errors, {Text = `Circular imports: {table.concat(Cycle, " → ")}.`})

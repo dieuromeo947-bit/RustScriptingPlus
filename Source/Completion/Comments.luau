@@ -17,24 +17,24 @@
         - A comment is compared in its normalized form, so `-- Services` and `--Services` are the same comment.
 ]]
 
-const SettingsStore = require("@Settings/Store")
-const SettingsSnapshot = require("@Settings/Snapshot")
+local SettingsStore = require("@Settings/Store")
+local SettingsSnapshot = require("@Settings/Snapshot")
 
-const SectionKeys = {
+local SectionKeys = {
 	Service = "ServiceComments",
 	Reference = "InstanceComments",
 	Module = "ModuleComments",
 	Definition = "DefinitionComments",
 }
 
-const MainKey = "MainComments"
+local MainKey = "MainComments"
 
-const function Trim(Text: string): string
+local function Trim(Text: string): string
 	return string.match(Text, "^%s*(.-)%s*$") or ""
 end
 
 -- The text of a comment without its leading dashes and spaces.
-const function ReadContent(Text: string): string
+local function ReadContent(Text: string): string
 	local Content = Trim(Text)
 
 	while string.sub(Content, 1, 2) == "--" do
@@ -45,11 +45,11 @@ const function ReadContent(Text: string): string
 end
 
 -- Each line of the setting with text as the comment it writes.
-const function ReadComments(Text: string): {string}
-	const Comments: {string} = {}
+local function ReadComments(Text: string): {string}
+	local Comments: {string} = {}
 
 	for Line in string.gmatch(Text, "[^\n]+") do
-		const Trimmed = Trim(Line)
+		local Trimmed = Trim(Line)
 
 		if ReadContent(Trimmed) ~= "" then
 			Comments[#Comments + 1] = if string.sub(Trimmed, 1, 2) == "--" then Trimmed else `--{Trimmed}`
@@ -61,30 +61,30 @@ end
 
 -- A document or setting line in the normalized form of a managed comment, or nil when it is no `--` comment
 -- with text.
-const function Normalize(Text: string): string?
-	const Trimmed = Trim(Text)
-	const Content = ReadContent(Trimmed)
+local function Normalize(Text: string): string?
+	local Trimmed = Trim(Text)
+	local Content = ReadContent(Trimmed)
 
 	return if string.sub(Trimmed, 1, 2) == "--" and Content ~= "" then `--{Content}` else nil
 end
 
 -- The comment lines that open a section of the given kind, or nil when none are configured.
-const function GetLines(Settings: SettingsStore.Store, Kind: string): {string}?
-	const Lines = ReadComments(SettingsSnapshot.GetString(Settings, SectionKeys[Kind] or SectionKeys.Definition, ""))
+local function GetLines(Settings: SettingsStore.Store, Kind: string): {string}?
+	local Lines = ReadComments(SettingsSnapshot.GetString(Settings, SectionKeys[Kind] or SectionKeys.Definition, ""))
 
 	return if #Lines > 0 then Lines else nil
 end
 
 -- The comment that closes the import block as one text, or nil when none is configured.
-const function GetMain(Settings: SettingsStore.Store): string?
-	const Lines = ReadComments(SettingsSnapshot.GetString(Settings, MainKey, ""))
+local function GetMain(Settings: SettingsStore.Store): string?
+	local Lines = ReadComments(SettingsSnapshot.GetString(Settings, MainKey, ""))
 
 	return if #Lines > 0 then table.concat(Lines, "\n") else nil
 end
 
 -- The normalized form of every comment line any section or the main comment can produce.
-const function BuildManagedSet(Settings: SettingsStore.Store): {[string]: boolean}
-	const Comments: {[string]: boolean} = {}
+local function BuildManagedSet(Settings: SettingsStore.Store): {[string]: boolean}
+	local Comments: {[string]: boolean} = {}
 
 	for _, Key in SectionKeys do
 		for _, Comment in ReadComments(SettingsSnapshot.GetString(Settings, Key, "")) do

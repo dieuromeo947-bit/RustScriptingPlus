@@ -26,13 +26,13 @@
         The token sheets, main sheet and StyleLink it creates, and the Studio theme connection.
 ]]
 
-const Motion = require("@Interface/Motion")
-const Tokens = require("@self/Tokens")
+local Motion = require("@Interface/Motion")
+local Tokens = require("@self/Tokens")
 
-const BasePriority = 0
-const ComponentPriority = 1
+local BasePriority = 0
+local ComponentPriority = 1
 -- More than the number of rules in the sheet, so a higher level always wins.
-const PriorityStride = 100000
+local PriorityStride = 100000
 
 export type Rule = {
 	Selector: string,
@@ -54,7 +54,7 @@ type StyleData = Style & {
 }
 
 -- Like the mockup's browser defaults: nothing has a background or border until a rule gives it one.
-const BaseRules = {
+local BaseRules = {
 	{Selector = "Frame", Properties = {BackgroundTransparency = 1, BorderSizePixel = 0}},
 	{Selector = "ImageLabel", Properties = {BackgroundTransparency = 1, BorderSizePixel = 0}},
 	{Selector = ".Icon", Properties = {ImageColor3 = "$Icon"}},
@@ -108,8 +108,8 @@ const BaseRules = {
 	},
 } :: {Rule}
 
-const function BuildRule(Spec: Rule, Nested: boolean): StyleRule
-	const Rule = Instance.new("StyleRule")
+local function BuildRule(Spec: Rule, Nested: boolean): StyleRule
+	local Rule = Instance.new("StyleRule")
 
 	Rule.Selector = Spec.Selector
 
@@ -119,16 +119,16 @@ const function BuildRule(Spec: Rule, Nested: boolean): StyleRule
 		error(`Nested style rule "{Spec.Selector}" sets Priority, which only a top-level rule can`)
 	end
 
-	if const Properties = Spec.Properties then
+	if local Properties = Spec.Properties then
 		Rule:SetProperties(Properties)
 	end
 
-	if const Transitions = Spec.Transitions then
+	if local Transitions = Spec.Transitions then
 		Rule:SetPropertyTransitions(Transitions)
 	end
 
-	if const Children = Spec.Rules then
-		const Built: {Instance} = {}
+	if local Children = Spec.Rules then
+		local Built: {Instance} = {}
 
 		for _, Child in Children do
 			table.insert(Built, BuildRule(Child, true))
@@ -140,8 +140,8 @@ const function BuildRule(Spec: Rule, Nested: boolean): StyleRule
 	return Rule
 end
 
-const function BuildTokenSheet(Name: string, Colors: Tokens.Palette, Parent: Instance): StyleSheet
-	const Sheet = Instance.new("StyleSheet")
+local function BuildTokenSheet(Name: string, Colors: Tokens.Palette, Parent: Instance): StyleSheet
+	local Sheet = Instance.new("StyleSheet")
 
 	Sheet.Name = Name
 
@@ -166,8 +166,8 @@ const function BuildTokenSheet(Name: string, Colors: Tokens.Palette, Parent: Ins
 	return Sheet
 end
 
-const function Destroy(self: Style)
-	const Data = self :: StyleData
+local function Destroy(self: Style)
+	local Data = self :: StyleData
 
 	Data.ThemeConnection:Disconnect()
 	Data.Link:Destroy()
@@ -175,22 +175,22 @@ const function Destroy(self: Style)
 end
 
 -- Styles Root's tree with the base rules followed by Rules (in order), and follows Studio's theme until destroyed.
-const function Create(Root: Instance, Rules: {Rule}): Style
-	const Studio = settings().Studio
-	const Folder = Instance.new("Folder")
-	const Sheet = Instance.new("StyleSheet")
-	const Derive = Instance.new("StyleDerive")
-	const Link = Instance.new("StyleLink")
-	const Built: {Instance} = {}
-	const Levels: {number} = {}
+local function Create(Root: Instance, Rules: {Rule}): Style
+	local Studio = settings().Studio
+	local Folder = Instance.new("Folder")
+	local Sheet = Instance.new("StyleSheet")
+	local Derive = Instance.new("StyleDerive")
+	local Link = Instance.new("StyleLink")
+	local Built: {Instance} = {}
+	local Levels: {number} = {}
 
 	Folder.Name = "Style"
 	Folder.Parent = Root
 
-	const Dark = BuildTokenSheet("Dark", Tokens.Dark, Folder)
-	const Light = BuildTokenSheet("Light", Tokens.Light, Folder)
+	local Dark = BuildTokenSheet("Dark", Tokens.Dark, Folder)
+	local Light = BuildTokenSheet("Light", Tokens.Light, Folder)
 
-	const function FollowStudioTheme()
+	local function FollowStudioTheme()
 		Derive.StyleSheet = if Studio.Theme.Name == "Light" then Light else Dark
 	end
 

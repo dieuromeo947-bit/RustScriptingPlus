@@ -14,11 +14,11 @@
         focused > filled > hovered > idle. Escape or the clear button empties it.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Hover = require("@Interface/Hover")
-const Icons = require("@Interface/Icons")
-const Style = require("@Interface/Style")
-const Tooltip = require("@Interface/Controls/Tooltip")
+local Builder = require("@Interface/Builder")
+local Hover = require("@Interface/Hover")
+local Icons = require("@Interface/Icons")
+local Style = require("@Interface/Style")
+local Tooltip = require("@Interface/Controls/Tooltip")
 
 export type SearchBar = {
 	Instance: Frame,
@@ -27,13 +27,13 @@ export type SearchBar = {
 	SetCount: (Text: string) -> (),
 }
 
-const HintLeft = 28
+local HintLeft = 28
 
-const function HintPosition(Shift: number): UDim2
+local function HintPosition(Shift: number): UDim2
 	return UDim2.new(0, HintLeft + Shift, 0.5, 0)
 end
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Search",
 		Properties = {Size = UDim2.fromScale(0, 1), BackgroundTransparency = 0, BackgroundColor3 = "$Field"},
@@ -108,17 +108,17 @@ const Rules = {
 	{Selector = ".Search.Focused.Filled", Priority = 5, Rules = {{Selector = ">.Hint", Properties = {Position = HintPosition(-6), TextTransparency = 1}}}},
 } :: {Style.Rule}
 
-const function Create(OnInput: (Query: string) -> ()): SearchBar
-	const Input = Builder.Create(Instance.new("TextBox"), "SearchInput")
-	const Count = Builder.Create(Instance.new("TextLabel"), "Count")
-	const Hint = Builder.Create(Instance.new("TextLabel"), "Hint")
-	const Icon = Builder.Icon("Search")
-	const Glyph = Builder.Create(Instance.new("TextButton"), "Glyph", {Icon})
-	const Root = Builder.Create(Instance.new("Frame"), "Search", {Builder.Create(Instance.new("Frame"), "Field", {Input, Count}), Hint, Glyph})
+local function Create(OnInput: (Query: string) -> ()): SearchBar
+	local Input = Builder.Create(Instance.new("TextBox"), "SearchInput")
+	local Count = Builder.Create(Instance.new("TextLabel"), "Count")
+	local Hint = Builder.Create(Instance.new("TextLabel"), "Hint")
+	local Icon = Builder.Icon("Search")
+	local Glyph = Builder.Create(Instance.new("TextButton"), "Glyph", {Icon})
+	local Root = Builder.Create(Instance.new("Frame"), "Search", {Builder.Create(Instance.new("Frame"), "Field", {Input, Count}), Hint, Glyph})
 
-	const function Refresh()
-		const Filled = Input.Text ~= ""
-		const Focused = Input:IsFocused()
+	local function Refresh()
+		local Filled = Input.Text ~= ""
+		local Focused = Input:IsFocused()
 
 		Builder.SetTag(Root, "Filled", Filled)
 		Builder.SetTag(Root, "Focused", Focused)
@@ -127,17 +127,17 @@ const function Create(OnInput: (Query: string) -> ()): SearchBar
 		Tooltip.SetText(Glyph, if Filled then "Clear" else "")
 	end
 
-	const function Reset()
+	local function Reset()
 		Input.Text = ""
 		Input:ReleaseFocus()
 		Refresh()
 	end
 
-	const function SetPlaceholder(Text: string)
+	local function SetPlaceholder(Text: string)
 		Hint.Text = Text
 	end
 
-	const function SetCount(Text: string)
+	local function SetCount(Text: string)
 		Count.Text = Text
 	end
 

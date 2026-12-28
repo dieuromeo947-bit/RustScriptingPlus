@@ -17,11 +17,11 @@
         still under the pointer light again. The engine's own hover state already stops at the covering control.
 ]]
 
-const Inside: {[GuiObject]: boolean} = {}
+local Inside: {[GuiObject]: boolean} = {}
 local Blocks = 0
 
 -- Tags Object "Hovered" while the pointer is over it and nothing blocks hover.
-const function Track(Object: GuiObject)
+local function Track(Object: GuiObject)
 	Object.MouseEnter:Connect(function()
 		Inside[Object] = true
 
@@ -39,7 +39,7 @@ const function Track(Object: GuiObject)
 end
 
 -- Blocks hover until the returned function is called; calling it again does nothing.
-const function Block(): () -> ()
+local function Block(): () -> ()
 	local Released = false
 
 	Blocks += 1

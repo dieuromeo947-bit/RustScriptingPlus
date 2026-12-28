@@ -18,15 +18,15 @@
         comments around) and the laid-out types are put back into them afterwards.
 ]]
 
-const Lists = require("./Lists")
-const Rules = require("./Rules")
-const Measure = require("./Measure")
-const Shapes = require("./Shapes")
-const Space = require("./Space")
-const Style = require("./Style")
-const Tokens = require("./Tokens")
-const Tree = require("@Formatter/Syntax/Tree")
-const Trivia = require("./Trivia")
+local Lists = require("./Lists")
+local Rules = require("./Rules")
+local Measure = require("./Measure")
+local Shapes = require("./Shapes")
+local Space = require("./Space")
+local Style = require("./Style")
+local Tokens = require("./Tokens")
+local Tree = require("@Formatter/Syntax/Tree")
+local Trivia = require("./Trivia")
 
 type Context = Style.Context
 type Shape = Space.Shape
@@ -41,17 +41,17 @@ type ArgumentState = "None" | "SeenMultiline" | "StandardAfterMultiline"
 -- Nodes searched for a nested function.
 type NestedNode = Expression | Tree.Suffix | Tree.ArgumentList
 
-const function IsIndex(Suffix: Tree.Suffix?): boolean
+local function IsIndex(Suffix: Tree.Suffix?): boolean
 	return Suffix ~= nil and (Suffix.Kind == "BracketIndex" or Suffix.Kind == "DotIndex")
 end
 
 -- Block shape
 
-const function IsBlockEmpty(Block: Tree.Block): boolean
+local function IsBlockEmpty(Block: Tree.Block): boolean
 	return #Block.Statements == 0 and Block.Last == nil
 end
 
-const function ContainsNestedFunction(Node: NestedNode): boolean
+local function ContainsNestedFunction(Node: NestedNode): boolean
 	if Node.Kind == "Function" then
 		return true
 	elseif Node.Kind == "Call" or Node.Kind == "Index" then
@@ -95,7 +95,7 @@ const function ContainsNestedFunction(Node: NestedNode): boolean
 	return false
 end
 
-const function AnyContainsNestedFunction(Expressions: {Expression}): boolean
+local function AnyContainsNestedFunction(Expressions: {Expression}): boolean
 	for _, Expression in Expressions do
 		if ContainsNestedFunction(Expression) then
 			return true
@@ -106,8 +106,8 @@ const function AnyContainsNestedFunction(Expressions: {Expression}): boolean
 end
 
 -- For a simple block only.
-const function BlockContainsNestedFunction(Block: Tree.Block): boolean
-	const Statement = Block.Statements[1]
+local function BlockContainsNestedFunction(Block: Tree.Block): boolean
+	local Statement = Block.Statements[1]
 
 	if Statement then
 		if Statement.Kind == "Assignment" then
@@ -123,7 +123,7 @@ const function BlockContainsNestedFunction(Block: Tree.Block): boolean
 		end
 	end
 
-	const Last = Block.Last
+	local Last = Block.Last
 
 	return Last ~= nil and Last.Kind == "Return" and AnyContainsNestedFunction(Last.Values.Items)
 end
@@ -131,19 +131,19 @@ end
 -- Arguments
 
 -- A single-line comment, or a block comment whose text spans several lines.
-const function IsForcingComment(Item: Tree.Trivia): boolean
+local function IsForcingComment(Item: Tree.Trivia): boolean
 	if Item.Kind == "Comment" then
 		return true
 	elseif Item.Kind ~= "BlockComment" then
 		return false
 	end
 
-	const Opening = string.match(Item.Text, "^%-%-%[=*%[") :: string
+	local Opening = string.match(Item.Text, "^%-%-%[=*%[") :: string
 
 	return #Space.Lines(string.sub(Item.Text, #Opening + 1, -(#Opening - 1))) > 1
 end
 
-const function HasForcingComment(List: {Tree.Trivia}): boolean
+local function HasForcingComment(List: {Tree.Trivia}): boolean
 	for _, Item in List do
 		if IsForcingComment(Item) then
 			return true
@@ -154,13 +154,13 @@ const function HasForcingComment(List: {Tree.Trivia}): boolean
 end
 
 -- Whether comments between the parentheses force one argument per line.
-const function ArgumentsContainComments(Arguments: Tree.ArgumentList): boolean
+local function ArgumentsContainComments(Arguments: Tree.ArgumentList): boolean
 	if Trivia.HasTrailingComments(Arguments.Open, "Single") or Trivia.HasLeadingComments(Arguments.Close, "Single") then
 		return true
 	end
 
 	for Position, Argument in Arguments.Arguments.Items do
-		const Separator = Arguments.Arguments.Separators[Position]
+		local Separator = Arguments.Arguments.Separators[Position]
 
 		if
 			HasForcingComment(Trivia.Leading(Argument))
@@ -176,7 +176,7 @@ const function ArgumentsContainComments(Arguments: Tree.ArgumentList): boolean
 end
 
 -- How many tables in Node are laid out over several lines.
-const function BrokenTables(Node: unknown): number
+local function BrokenTables(Node: unknown): number
 	local Count = 0
 
 	Tree.EachToken(Node, function(Token: Token)
@@ -190,18 +190,18 @@ end
 
 -- StyLua's heuristic for putting parenthesised arguments one per line: when they do not fit on the line, or when
 -- a multiline table or function is followed by a plain argument and then another multiline one.
-const function ArgumentsNeedMultiline(Context: Context, Arguments: List<Expression>, Shape: Shape): boolean
+local function ArgumentsNeedMultiline(Context: Context, Arguments: List<Expression>, Shape: Shape): boolean
 	if #Arguments.Items == 0 or Shape.Simple then
 		return false
 	end
 
-	const Padding = Style.CallPadding(Context)
+	local Padding = Style.CallPadding(Context)
 	local Line = Space.Add(Shape, 1 + Padding)
 	local State: ArgumentState = "None"
 	-- Each argument is tried where it would sit with one argument per line: a table in it breaks in the trial only
 	-- when it would break there too, so the choice is the same when the output is formatted again.
-	const OwnLine = Space.Reset(Space.IncrementAdditionalIndent(Shape))
-	const TrialShape = Space.WithInfiniteWidth(Space.WithSimpleHeuristics(OwnLine))
+	local OwnLine = Space.Reset(Space.IncrementAdditionalIndent(Shape))
+	local TrialShape = Space.WithInfiniteWidth(Space.WithSimpleHeuristics(OwnLine))
 
 	for Position, Source in Arguments.Items do
 		local Argument = Rules.Expression(Context, Source, TrialShape)
@@ -212,7 +212,7 @@ const function ArgumentsNeedMultiline(Context: Context, Arguments: List<Expressi
 			Shapes.CanHangExpression(Source)
 			and Space.OverBudget(Space.Add(OwnLine, #Tree.Print(Trivia.Strip(Argument))))
 		then
-			const Hung = Rules.HangExpression(Context, Source, OwnLine, 1)
+			local Hung = Rules.HangExpression(Context, Source, OwnLine, 1)
 
 			if BrokenTables(Hung) > BrokenTables(Argument) then
 				Argument = Hung
@@ -281,7 +281,7 @@ const function ArgumentsNeedMultiline(Context: Context, Arguments: List<Expressi
 			return true
 		end
 
-		const Separator = Arguments.Separators[Position]
+		local Separator = Arguments.Separators[Position]
 
 		if Separator then
 			-- `, ` and any comments after the comma.
@@ -301,8 +301,8 @@ const function ArgumentsNeedMultiline(Context: Context, Arguments: List<Expressi
 end
 
 -- One argument on its own line: on one line if it fits, hung at its operators otherwise.
-const function FormatArgumentMultiline(Context: Context, Argument: Expression, Shape: Shape): Expression
-	const Unbounded = Rules.Expression(Context, Argument, Space.WithInfiniteWidth(Shape))
+local function FormatArgumentMultiline(Context: Context, Argument: Expression, Shape: Shape): Expression
+	local Unbounded = Rules.Expression(Context, Argument, Space.WithInfiniteWidth(Shape))
 
 	if
 		Trivia.HasInlineComments(Argument)
@@ -319,9 +319,9 @@ const function FormatArgumentMultiline(Context: Context, Argument: Expression, S
 end
 
 -- A string or table argument put inside parentheses, its trailing comments moved after the `)`.
-const function Parenthesize(Context: Context, Argument: Expression, Shape: Shape): Tree.ArgumentList
-	const Padding = Style.CallPadding(Context)
-	const Formatted, Comments = Trivia.TakeTrailingComments(Rules.Expression(Context, Argument, Space.Add(Shape, 1 + Padding)))
+local function Parenthesize(Context: Context, Argument: Expression, Shape: Shape): Tree.ArgumentList
+	local Padding = Style.CallPadding(Context)
+	local Formatted, Comments = Trivia.TakeTrailingComments(Rules.Expression(Context, Argument, Space.Add(Shape, 1 + Padding)))
 
 	return {
 		Kind = "ArgumentList",
@@ -332,12 +332,12 @@ const function Parenthesize(Context: Context, Argument: Expression, Shape: Shape
 end
 
 -- KeepParentheses: an index or method call follows, so a string or table argument keeps its parentheses.
-const function FormatArguments(Context: Context, Arguments: Tree.Arguments, Shape: Shape, KeepParentheses: boolean): Tree.Arguments
-	const Mode = Context.Options.CallParentheses
+local function FormatArguments(Context: Context, Arguments: Tree.Arguments, Shape: Shape, KeepParentheses: boolean): Tree.Arguments
+	local Mode = Context.Options.CallParentheses
 
 	if Arguments.Kind == "Literal" then
 		if Mode == "Input" or (Style.OmitStringParentheses(Context) and not KeepParentheses) then
-			const Literal = {Kind = "Literal", Token = Tokens.Format(Context, Arguments.Token, Shape)} :: Tree.Literal
+			local Literal = {Kind = "Literal", Token = Tokens.Format(Context, Arguments.Token, Shape)} :: Tree.Literal
 
 			return Trivia.AppendLeading(Literal, {Style.Spaces(1)})
 		end
@@ -351,8 +351,8 @@ const function FormatArguments(Context: Context, Arguments: Tree.Arguments, Shap
 		return Parenthesize(Context, Arguments, Shape)
 	end
 
-	const Source = Arguments.Arguments
-	const First = Source.Items[1]
+	local Source = Arguments.Arguments
+	local First = Source.Items[1]
 
 	if
 		Mode ~= "Input"
@@ -370,13 +370,13 @@ const function FormatArguments(Context: Context, Arguments: Tree.Arguments, Shap
 		end
 	end
 
-	const ForceMultiline = ArgumentsContainComments(Arguments)
-	const Multiline = ForceMultiline or ArgumentsNeedMultiline(Context, Source, Shape)
+	local ForceMultiline = ArgumentsContainComments(Arguments)
+	local Multiline = ForceMultiline or ArgumentsNeedMultiline(Context, Source, Shape)
 	-- A lone table hugs the parentheses instead: `call({` ... `})`.
-	const HugTable = Multiline and not ForceMultiline and #Source.Items == 1 and First.Kind == "Table"
+	local HugTable = Multiline and not ForceMultiline and #Source.Items == 1 and First.Kind == "Table"
 
 	if Multiline and not HugTable then
-		const Open, List, Close = Lists.FormatContainedMultiline(
+		local Open, List, Close = Lists.FormatContainedMultiline(
 			Context,
 			Arguments.Open,
 			Source,
@@ -389,11 +389,11 @@ const function FormatArguments(Context: Context, Arguments: Tree.Arguments, Shap
 	end
 
 	local Open = Tokens.Format(Context, Arguments.Open, Shape)
-	const Padding = if #Source.Items > 0 then Style.CallPadding(Context) else 0
+	local Padding = if #Source.Items > 0 then Style.CallPadding(Context) else 0
 
 	-- The padding goes right after `(`, before any comment there; a comment written after a space keeps that space.
 	if Padding > 0 and not (Open.Trailing[1] and Trivia.IsWhitespace(Open.Trailing[1])) then
-		const Trailing = table.clone(Open.Trailing)
+		local Trailing = table.clone(Open.Trailing)
 
 		table.insert(Trailing, 1, Style.Spaces(Padding))
 		Open = Trivia.WithTrailing(Open, Trailing)
@@ -403,11 +403,11 @@ const function FormatArguments(Context: Context, Arguments: Tree.Arguments, Shap
 		Open = Trivia.AppendTrailing(Open, {Style.Spaces(1)})
 	end
 
-	const List = Lists.Format(Context, Source, Space.Add(Shape, (if HugTable then 2 else 1) + Padding), Rules.Expression)
+	local List = Lists.Format(Context, Source, Space.Add(Shape, (if HugTable then 2 else 1) + Padding), Rules.Expression)
 
 	-- StyLua drops the whitespace before each argument's leading comments, so blank lines are not kept.
 	for Position, Argument in List.Items do
-		const Leading = Trivia.Leading(Argument)
+		local Leading = Trivia.Leading(Argument)
 		local Start = 1
 
 		while Leading[Start] and Trivia.IsWhitespace(Leading[Start]) do
@@ -428,15 +428,15 @@ end
 -- Calls
 
 -- Whether the prefix is short or capitalized enough to keep the first call of a hung chain on its line.
-const function ShouldInlinePrefix(Context: Context, Prefix: Tree.Prefix): boolean
-	const Text = Tree.Print(Trivia.Strip(Prefix))
-	const First = string.byte(Text, 1) :: number
+local function ShouldInlinePrefix(Context: Context, Prefix: Tree.Prefix): boolean
+	local Text = Tree.Print(Trivia.Strip(Prefix))
+	local First = string.byte(Text, 1) :: number
 
 	return (First >= 65 and First <= 90) or #Text <= Context.Options.IndentWidth
 end
 
 -- Comments inside a suffix that force its chain to hang.
-const function SuffixContainsComments(Suffix: Tree.Suffix): boolean
+local function SuffixContainsComments(Suffix: Tree.Suffix): boolean
 	if Suffix.Kind == "DotIndex" then
 		return Trivia.HasTrailingComments(Suffix.Dot, "All") or Trivia.HasLeadingComments(Suffix.Name, "All")
 	elseif Suffix.Kind == "MethodCall" then
@@ -447,12 +447,12 @@ const function SuffixContainsComments(Suffix: Tree.Suffix): boolean
 end
 
 -- Whether comments within the chain force every call onto its own line.
-const function ChainMustHang(Call: Tree.Call): boolean
+local function ChainMustHang(Call: Tree.Call): boolean
 	if Trivia.HasTrailingComments(Call.Prefix, "Single") then
 		return true
 	end
 
-	const Suffixes = Call.Suffixes
+	local Suffixes = Call.Suffixes
 
 	for Position, Suffix in Suffixes do
 		if
@@ -468,7 +468,7 @@ const function ChainMustHang(Call: Tree.Call): boolean
 end
 
 -- Whether a call before the last one spans several lines.
-const function HasMultilineInnerCall(Suffixes: {Tree.Suffix}): boolean
+local function HasMultilineInnerCall(Suffixes: {Tree.Suffix}): boolean
 	local LastCall = 0
 
 	for Position, Suffix in Suffixes do
@@ -478,7 +478,7 @@ const function HasMultilineInnerCall(Suffixes: {Tree.Suffix}): boolean
 	end
 
 	for Position = 1, LastCall - 1 do
-		const Suffix = Suffixes[Position]
+		local Suffix = Suffixes[Position]
 
 		if
 			(Suffix.Kind == "AnonymousCall" or Suffix.Kind == "MethodCall")
@@ -493,16 +493,16 @@ end
 
 -- Functions
 
-const function FormatParameterName(Context: Context, Parameter: Parameter, Shape: Shape): Parameter
+local function FormatParameterName(Context: Context, Parameter: Parameter, Shape: Shape): Parameter
 	return {Kind = "Parameter", Name = Tokens.Format(Context, Parameter.Name, Shape)}
 end
 
 -- The parameter names on one line, without their types.
-const function FormatSingleLineParameters(Context: Context, Parameters: List<Parameter>, Shape: Shape): List<Parameter>
-	const Result = Lists.New<<Parameter>>()
+local function FormatSingleLineParameters(Context: Context, Parameters: List<Parameter>, Shape: Shape): List<Parameter>
+	local Result = Lists.New<<Parameter>>()
 
 	for Position, Parameter in Parameters.Items do
-		const Separator = Parameters.Separators[Position]
+		local Separator = Parameters.Separators[Position]
 
 		Result.Items[Position] = FormatParameterName(Context, Parameter, Shape)
 
@@ -514,9 +514,9 @@ const function FormatSingleLineParameters(Context: Context, Parameters: List<Par
 	return Result
 end
 
-const function ParametersContainComments(Parameters: List<Parameter>): boolean
+local function ParametersContainComments(Parameters: List<Parameter>): boolean
 	for Position, Parameter in Parameters.Items do
-		const Separator = Parameters.Separators[Position]
+		local Separator = Parameters.Separators[Position]
 
 		if (Separator and Trivia.TokenContainsComments(Separator)) or Trivia.ContainsComments(Parameter) then
 			return true
@@ -527,8 +527,8 @@ const function ParametersContainComments(Parameters: List<Parameter>): boolean
 end
 
 -- Whether the parameters go one per line: they do not fit, or a type spans several lines among several parameters.
-const function ParametersNeedMultiline(Context: Context, Body: Tree.FunctionBody, Shape: Shape, Collapse: boolean): boolean
-	const Parameters = Body.Parameters
+local function ParametersNeedMultiline(Context: Context, Body: Tree.FunctionBody, Shape: Shape, Collapse: boolean): boolean
+	local Parameters = Body.Parameters
 
 	if #Parameters.Items == 0 then
 		return false
@@ -537,7 +537,7 @@ const function ParametersNeedMultiline(Context: Context, Body: Tree.FunctionBody
 	-- The names and `()`.
 	local Width = #Tree.Print(FormatSingleLineParameters(Context, Parameters, Shape)) + 2
 	local MultilineType = false
-	const Specifiers: {Tree.TypeSpecifier} = {}
+	local Specifiers: {Tree.TypeSpecifier} = {}
 
 	for _, Parameter in Parameters.Items do
 		if Parameter.Type then
@@ -550,7 +550,7 @@ const function ParametersNeedMultiline(Context: Context, Body: Tree.FunctionBody
 	end
 
 	for _, Specifier in Specifiers do
-		const Lines = Space.Lines(Tree.Print(Rules.TypeSpecifier(Context, Specifier, Shape)))
+		local Lines = Space.Lines(Tree.Print(Rules.TypeSpecifier(Context, Specifier, Shape)))
 
 		Width += #(Lines[#Lines] or "")
 		MultilineType = MultilineType or #Lines > 1
@@ -569,15 +569,15 @@ const function ParametersNeedMultiline(Context: Context, Body: Tree.FunctionBody
 end
 
 -- A simple, non-empty block laid out on the function's first line, or nil when it does not fit there.
-const function CollapseBlock(Context: Context, Block: Tree.Block, Shape: Shape): Tree.Block?
+local function CollapseBlock(Context: Context, Block: Tree.Block, Shape: Shape): Tree.Block?
 	local Collapsed: Tree.Block
 
-	if const Last = Block.Last then
-		const Formatted = Trivia.AppendTrailing(Rules.LastStatementNoTrivia(Context, Last, Shape), {Style.Spaces(1)})
+	if local Last = Block.Last then
+		local Formatted = Trivia.AppendTrailing(Rules.LastStatementNoTrivia(Context, Last, Shape), {Style.Spaces(1)})
 
 		Collapsed = {Kind = "Block", Statements = {}, Semicolons = {}, Last = Formatted} :: Tree.Block
 	else
-		const Formatted = Trivia.AppendTrailing(Rules.StatementNoTrivia(Context, Block.Statements[1], Shape), {Style.Spaces(1)})
+		local Formatted = Trivia.AppendTrailing(Rules.StatementNoTrivia(Context, Block.Statements[1], Shape), {Style.Spaces(1)})
 
 		Collapsed = {Kind = "Block", Statements = {Formatted}, Semicolons = {}} :: Tree.Block
 	end
@@ -589,11 +589,11 @@ const function CollapseBlock(Context: Context, Block: Tree.Block, Shape: Shape):
 	return Collapsed
 end
 
-const function FormatFunctionName(Context: Context, Name: Tree.FunctionName, Shape: Shape): Tree.FunctionName
-	const Names = Lists.New<<Token>>()
+local function FormatFunctionName(Context: Context, Name: Tree.FunctionName, Shape: Shape): Tree.FunctionName
+	local Names = Lists.New<<Token>>()
 
 	for Position, Item in Name.Names.Items do
-		const Separator = Name.Names.Separators[Position]
+		local Separator = Name.Names.Separators[Position]
 
 		Names.Items[Position] = Tokens.Format(Context, Item, Shape)
 
@@ -615,11 +615,11 @@ const function FormatFunctionName(Context: Context, Name: Tree.FunctionName, Sha
 end
 
 -- Attributes of a declaration, each on its own line.
-const function FormatDeclarationAttributes(Context: Context, Attributes: {Tree.Attribute}, Shape: Shape): {Tree.Attribute}
-	const Result: {Tree.Attribute} = {}
+local function FormatDeclarationAttributes(Context: Context, Attributes: {Tree.Attribute}, Shape: Shape): {Tree.Attribute}
+	local Result: {Tree.Attribute} = {}
 
 	for _, Attribute in Attributes do
-		const Formatted = Trivia.AppendLeading(Rules.Attribute(Context, Attribute, Shape), {Style.Indent(Context, Shape)})
+		local Formatted = Trivia.AppendLeading(Rules.Attribute(Context, Attribute, Shape), {Style.Indent(Context, Shape)})
 
 		table.insert(Result, Trivia.AppendTrailing(Formatted, {Style.NewLine()}))
 	end
@@ -628,11 +628,11 @@ const function FormatDeclarationAttributes(Context: Context, Attributes: {Tree.A
 end
 
 -- The width of the suffixes on one line, up to the first that spans lines.
-const function SuffixesWidth(Context: Context, Suffixes: {Tree.Suffix}): number
+local function SuffixesWidth(Context: Context, Suffixes: {Tree.Suffix}): number
 	local Total = 0
 
 	for Position, Suffix in Suffixes do
-		const Width, OneLine = Measure(Context, "Suffix", Suffix, function(Unlimited: Shape): unknown
+		local Width, OneLine = Measure(Context, "Suffix", Suffix, function(Unlimited: Shape): unknown
 			return Rules.Suffix(Context, Suffix, Unlimited, Suffixes[Position + 1] ~= nil)
 		end)
 
@@ -649,13 +649,13 @@ end
 -- Rules
 
 function Rules.AnonymousFunction(Context: Context, Node: Tree.Function, Shape: Shape): Tree.Function
-	const Attributes: {Tree.Attribute} = {}
+	local Attributes: {Tree.Attribute} = {}
 
 	for _, Attribute in Node.Attributes do
 		table.insert(Attributes, Trivia.AppendTrailing(Rules.Attribute(Context, Attribute, Shape), {Style.Spaces(1)}))
 	end
 
-	const Function = Trivia.AppendTrailing(
+	local Function = Trivia.AppendTrailing(
 		Tokens.FormatSymbol(Context, Node.Function, "function", Shape),
 		{Style.DefinitionSpace(Context)}
 	)
@@ -674,26 +674,26 @@ function Rules.CallSuffix(
 	Shape: Shape,
 	KeepParentheses: boolean
 ): Tree.Suffix
-	const CallSpace = {Style.CallSpace(Context)}
+	local CallSpace = {Style.CallSpace(Context)}
 
 	if Suffix.Kind == "AnonymousCall" then
-		const Args = FormatArguments(Context, Suffix.Args, Shape, KeepParentheses)
+		local Args = FormatArguments(Context, Suffix.Args, Shape, KeepParentheses)
 
 		return {Kind = "AnonymousCall", Args = Trivia.AppendLeading(Args, CallSpace)}
 	end
 
-	const Colon, Name = Rules.DotName(Context, Suffix.Colon, Suffix.Name, Shape)
+	local Colon, Name = Rules.DotName(Context, Suffix.Colon, Suffix.Name, Shape)
 	local Current = Space.Add(Shape, #Tree.Print(Colon) + #Tree.Print(Name))
 	local TypeArguments: Tree.TypeInstantiation? = nil
 
-	if const Instantiation = Suffix.TypeArguments then
-		const Formatted = Rules.TypeInstantiation(Context, Instantiation, Current)
+	if local Instantiation = Suffix.TypeArguments then
+		local Formatted = Rules.TypeInstantiation(Context, Instantiation, Current)
 
 		Current = Space.Add(Current, #Tree.Print(Trivia.Strip(Formatted)))
 		TypeArguments = Formatted
 	end
 
-	const Args = FormatArguments(Context, Suffix.Args, Current, KeepParentheses)
+	local Args = FormatArguments(Context, Suffix.Args, Current, KeepParentheses)
 
 	return {
 		Kind = "MethodCall",
@@ -705,9 +705,9 @@ function Rules.CallSuffix(
 end
 
 function Rules.Call(Context: Context, Call: Tree.Call, Shape: Shape): Tree.Call
-	const Suffixes = Call.Suffixes
-	const Prefix = Rules.Prefix(Context, Call.Prefix, Shape, SuffixesWidth(Context, Suffixes))
-	const MustHang = ChainMustHang(Call)
+	local Suffixes = Call.Suffixes
+	local Prefix = Rules.Prefix(Context, Call.Prefix, Shape, SuffixesWidth(Context, Suffixes))
+	local MustHang = ChainMustHang(Call)
 	local CallCount = 0
 	local IndexOrMethodCount = 0
 
@@ -728,12 +728,12 @@ function Rules.Call(Context: Context, Call: Tree.Call, Shape: Shape): Tree.Call
 	if CallCount > 1 then
 		-- Hang when the chain does not fit, or when a call before the last spans several lines. A suffix that
 		-- breaks a table when hung is judged as hung: the table then stays broken when formatted again.
-		const Trial: {Tree.Suffix} = {}
-		const HungShape = Space.IncrementAdditionalIndent(Space.Reset(Shape))
+		local Trial: {Tree.Suffix} = {}
+		local HungShape = Space.IncrementAdditionalIndent(Space.Reset(Shape))
 
 		for _, Suffix in Suffixes do
 			local Laid = Rules.Suffix(Context, Suffix, Shape, false)
-			const Hung = Rules.Suffix(Context, Suffix, HungShape, false)
+			local Hung = Rules.Suffix(Context, Suffix, HungShape, false)
 
 			if BrokenTables(Hung) > BrokenTables(Laid) then
 				Laid = Hung
@@ -745,7 +745,7 @@ function Rules.Call(Context: Context, Call: Tree.Call, Shape: Shape): Tree.Call
 		KeepFirstCallInlined = ShouldInlinePrefix(Context, Call.Prefix)
 			and not Space.TestOverBudget(Space.TakeLastLine(Shape, Trivia.StripLeading(Prefix)), Trial[1])
 
-		const TrialCall = {Kind = "Call", Prefix = Prefix, Suffixes = Trial} :: Tree.Call
+		local TrialCall = {Kind = "Call", Prefix = Prefix, Suffixes = Trial} :: Tree.Call
 
 		if Space.OverBudget(Space.TakeFirstLine(Shape, Trivia.Strip(TrialCall))) then
 			ShouldHang = true
@@ -757,13 +757,13 @@ function Rules.Call(Context: Context, Call: Tree.Call, Shape: Shape): Tree.Call
 	end
 
 	local Current = Space.TakeLastLine(Shape, Trivia.StripLeading(Prefix))
-	const Formatted: {Tree.Suffix} = {}
+	local Formatted: {Tree.Suffix} = {}
 	-- The prefix counts as an index, so `A()` does not hang.
 	local PreviousWasIndex = true
 
 	for Position, Suffix in Suffixes do
-		const Next = Suffixes[Position + 1]
-		const WillHang = MustHang
+		local Next = Suffixes[Position + 1]
+		local WillHang = MustHang
 			or (
 				ShouldHang
 				and (Suffix.Kind == "MethodCall" or (IsIndex(Suffix) and Next ~= nil and Next.Kind == "AnonymousCall"))
@@ -785,11 +785,11 @@ function Rules.Call(Context: Context, Call: Tree.Call, Shape: Shape): Tree.Call
 			SuffixShape = Space.IncrementAdditionalIndent(Current)
 		end
 
-		const KeepParentheses = IsIndex(Next) or (Next ~= nil and Next.Kind == "MethodCall")
+		local KeepParentheses = IsIndex(Next) or (Next ~= nil and Next.Kind == "MethodCall")
 		local Result = Rules.Suffix(Context, Suffix, SuffixShape, KeepParentheses)
-		const Previous = Formatted[#Formatted]
+		local Previous = Formatted[#Formatted]
 		-- A single-line comment before the call would comment out its `(`, so the call hangs after it.
-		const PreviousEndsInComment = Previous ~= nil and Trivia.HasTrailingComments(Previous, "Single")
+		local PreviousEndsInComment = Previous ~= nil and Trivia.HasTrailingComments(Previous, "Single")
 
 		if WillHang and not (PreviousWasIndex and Result.Kind == "AnonymousCall" and not PreviousEndsInComment) then
 			Result = Trivia.PrependNewLineIndent(Context, Result, SuffixShape)
@@ -804,7 +804,7 @@ function Rules.Call(Context: Context, Call: Tree.Call, Shape: Shape): Tree.Call
 end
 
 function Rules.ShouldCollapseFunctionBody(Context: Context, Body: Tree.FunctionBody): boolean
-	const Block = Body.Body
+	local Block = Body.Body
 
 	if
 		Trivia.HasTrailingComments(Body.Close, "All")
@@ -819,12 +819,12 @@ function Rules.ShouldCollapseFunctionBody(Context: Context, Body: Tree.FunctionB
 end
 
 function Rules.FunctionBody(Context: Context, Body: Tree.FunctionBody, Shape: Shape): Tree.FunctionBody
-	const EndIndent = Style.Indent(Context, Shape)
-	const Collapse = Rules.ShouldCollapseFunctionBody(Context, Body)
-	const Source = Body.Parameters
-	const MultilineParameters = ParametersContainComments(Source) or ParametersNeedMultiline(Context, Body, Shape, Collapse)
-	const Generics = if Body.Generics then Rules.GenericDeclaration(Context, Body.Generics, Shape) else nil
-	const Start = if Generics then Space.Add(Shape, #Tree.Print(Generics)) else Shape
+	local EndIndent = Style.Indent(Context, Shape)
+	local Collapse = Rules.ShouldCollapseFunctionBody(Context, Body)
+	local Source = Body.Parameters
+	local MultilineParameters = ParametersContainComments(Source) or ParametersNeedMultiline(Context, Body, Shape, Collapse)
+	local Generics = if Body.Generics then Rules.GenericDeclaration(Context, Body.Generics, Shape) else nil
+	local Start = if Generics then Space.Add(Shape, #Tree.Print(Generics)) else Shape
 	local Open: Token, Names: List<Parameter>, Close: Token
 
 	if MultilineParameters then
@@ -835,14 +835,14 @@ function Rules.FunctionBody(Context: Context, Body: Tree.FunctionBody, Shape: Sh
 		Close = Tokens.Format(Context, Body.Close, Start)
 	end
 
-	const TypeShape = if MultilineParameters then Space.IncrementAdditionalIndent(Start) else Start
-	const Parameters = {Kind = "List", Items = {}, Separators = Names.Separators} :: List<Parameter>
+	local TypeShape = if MultilineParameters then Space.IncrementAdditionalIndent(Start) else Start
+	local Parameters = {Kind = "List", Items = {}, Separators = Names.Separators} :: List<Parameter>
 	local TypesWidth = 0
 
 	for Position, Parameter in Source.Items do
 		local Type: Tree.TypeSpecifier? = nil
 
-		if const Specifier = Parameter.Type then
+		if local Specifier = Parameter.Type then
 			Type = Rules.TypeSpecifier(Context, Specifier, TypeShape)
 			TypesWidth += #Tree.Print(Type)
 		end
@@ -858,15 +858,15 @@ function Rules.FunctionBody(Context: Context, Body: Tree.FunctionBody, Shape: Sh
 			Block = {Kind = "Block", Statements = {}, Semicolons = {}} :: Tree.Block
 		else
 			-- After the parameters, their parentheses and their types.
-			const ReturnWidth = if ReturnType then #Tree.Print(ReturnType) else 0
-			const BlockShape = Space.Add(Space.TakeFirstLine(Start, Names), 2 + TypesWidth + ReturnWidth)
+			local ReturnWidth = if ReturnType then #Tree.Print(ReturnType) else 0
+			local BlockShape = Space.Add(Space.TakeFirstLine(Start, Names), 2 + TypesWidth + ReturnWidth)
 
 			Block = CollapseBlock(Context, Body.Body, BlockShape)
 		end
 	end
 
-	const SingleLine = Block ~= nil
-	const LineEnd = {if SingleLine then Style.Spaces(1) else Style.NewLine()}
+	local SingleLine = Block ~= nil
+	local LineEnd = {if SingleLine then Style.Spaces(1) else Style.NewLine()}
 
 	if ReturnType then
 		ReturnType = Trivia.AppendTrailing(ReturnType, LineEnd)
@@ -893,10 +893,10 @@ function Rules.FunctionBody(Context: Context, Body: Tree.FunctionBody, Shape: Sh
 end
 
 function Rules.FunctionDeclaration(Context: Context, Node: Tree.FunctionDeclaration, Shape: Shape): Tree.FunctionDeclaration
-	const Function = Trivia.AppendLeading(Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Function, "function", Shape), false, true), {Style.Indent(Context, Shape)})
-	const Name = Trivia.AppendTrailing(FormatFunctionName(Context, Node.Name, Shape), {Style.DefinitionSpace(Context)})
+	local Function = Trivia.AppendLeading(Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Function, "function", Shape), false, true), {Style.Indent(Context, Shape)})
+	local Name = Trivia.AppendTrailing(FormatFunctionName(Context, Node.Name, Shape), {Style.DefinitionSpace(Context)})
 	-- `function ` and the name.
-	const BodyShape = Space.Add(Shape, 9 + #Tree.Print(Trivia.Strip(Name)))
+	local BodyShape = Space.Add(Shape, 9 + #Tree.Print(Trivia.Strip(Name)))
 
 	return {
 		Kind = "FunctionDeclaration",
@@ -908,10 +908,10 @@ function Rules.FunctionDeclaration(Context: Context, Node: Tree.FunctionDeclarat
 end
 
 function Rules.LocalFunction(Context: Context, Node: Tree.LocalFunction, Shape: Shape): Tree.LocalFunction
-	const Keyword = Trivia.AppendLeading(Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Keyword, Node.Keyword.Text, Shape), false, true), {Style.Indent(Context, Shape)})
-	const Name = Trivia.AppendTrailing(Tokens.Format(Context, Node.Name, Shape), {Style.DefinitionSpace(Context)})
+	local Keyword = Trivia.AppendLeading(Tokens.Spaced(Tokens.FormatSymbol(Context, Node.Keyword, Node.Keyword.Text, Shape), false, true), {Style.Indent(Context, Shape)})
+	local Name = Trivia.AppendTrailing(Tokens.Format(Context, Node.Name, Shape), {Style.DefinitionSpace(Context)})
 	-- `local ` or `const `, `function ` and the name.
-	const BodyShape = Space.Add(Shape, 6 + 9 + #Tree.Print(Trivia.Strip(Name)))
+	local BodyShape = Space.Add(Shape, 6 + 9 + #Tree.Print(Trivia.Strip(Name)))
 
 	return {
 		Kind = "LocalFunction",

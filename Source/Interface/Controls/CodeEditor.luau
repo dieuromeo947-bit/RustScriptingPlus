@@ -25,10 +25,10 @@
         Everything repaints when Studio's editor colors may have changed, since they are literal colors.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Style = require("@Interface/Style")
-const Syntax = require("@Interface/Syntax")
-const Text = require("@Interface/Text")
+local Builder = require("@Interface/Builder")
+local Style = require("@Interface/Style")
+local Syntax = require("@Interface/Syntax")
+local Text = require("@Interface/Text")
 
 export type Options = {
 	Value: string,
@@ -36,20 +36,20 @@ export type Options = {
 	OnChange: (Source: string) -> (),
 }
 
-const MinHeight = 92
-const FontSize = 13
-const LineSpacing = 1.2
+local MinHeight = 92
+local FontSize = 13
+local LineSpacing = 1.2
 -- Distance between the tops of two lines.
-const Pitch = FontSize * LineSpacing
-const PadLeft = 12
-const PadTop = 8
-const BlinkSeconds = 0.53
-const TextPadding = {PaddingLeft = UDim.new(0, PadLeft), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, PadTop), PaddingBottom = UDim.new(0, 8)}
+local Pitch = FontSize * LineSpacing
+local PadLeft = 12
+local PadTop = 8
+local BlinkSeconds = 0.53
+local TextPadding = {PaddingLeft = UDim.new(0, PadLeft), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, PadTop), PaddingBottom = UDim.new(0, 8)}
 
 -- Lines ending like these open a block, so the next line is indented one level deeper.
-const BlockOpeners = {"%f[%w]do%s*$", "%f[%w]then%s*$", "%f[%w]else%s*$", "%f[%w]repeat%s*$", "%f[%w]function%f[%W].*%)%s*$", "[{%(]%s*$"}
+local BlockOpeners = {"%f[%w]do%s*$", "%f[%w]then%s*$", "%f[%w]else%s*$", "%f[%w]repeat%s*$", "%f[%w]function%f[%W].*%)%s*$", "[{%(]%s*$"}
 
-const Rules = {
+local Rules = {
 	-- Sized by its code: the gutter, line and code area stretch to the tallest of them (each at least MinHeight)
 	-- instead of filling the editor, as a child sized by scale inside an automatic size grows without end.
 	{
@@ -146,7 +146,7 @@ const Rules = {
 	{Selector = ".CodeEditor.Focused", Priority = 2, Rules = {{Selector = "::UIStroke", Properties = {Transparency = 0}}}},
 } :: {Style.Rule}
 
-const function OpensBlock(Line: string): boolean
+local function OpensBlock(Line: string): boolean
 	for _, Pattern in BlockOpeners do
 		if string.find(Line, Pattern) then
 			return true
@@ -158,17 +158,17 @@ end
 
 -- Each line's indentation level (a tab, or four spaces, to a level). A blank line takes the smaller level of the
 -- lines around it, so guides run through blank lines inside a block.
-const function IndentLevels(Source: string): {number}
-	const Lines = string.split(Source, "\n")
-	const Own: {number?} = {}
-	const Before: {number} = {}
-	const Levels: {number} = {}
+local function IndentLevels(Source: string): {number}
+	local Lines = string.split(Source, "\n")
+	local Own: {number?} = {}
+	local Before: {number} = {}
+	local Levels: {number} = {}
 	local Last = 0
 
 	for Index, Line in Lines do
 		if string.find(Line, "%S") then
-			const Lead = string.match(Line, "^[ \t]*") :: string
-			const Tabs = #(string.gsub(Lead, " ", ""))
+			local Lead = string.match(Line, "^[ \t]*") :: string
+			local Tabs = #(string.gsub(Lead, " ", ""))
 
 			Own[Index] = Tabs + (#Lead - Tabs) // 4
 			Last = Own[Index] :: number
@@ -180,7 +180,7 @@ const function IndentLevels(Source: string): {number}
 	local Next = 0
 
 	for Index = #Lines, 1, -1 do
-		const Level = Own[Index]
+		local Level = Own[Index]
 
 		if Level then
 			Next = Level
@@ -193,48 +193,48 @@ const function IndentLevels(Source: string): {number}
 	return Levels
 end
 
-const function Create(Options: Options): Frame
-	const Gutter = Builder.Create(Instance.new("TextLabel"), "CodeGutter")
-	const Painted = Builder.Create(Instance.new("TextLabel"), "CodePainted")
-	const Input = Builder.Create(Instance.new("TextBox"), "CodeInput")
-	const Measure = Builder.Create(Instance.new("TextLabel"), "CodeMeasure")
-	const Caret = Builder.Create(Instance.new("Frame"), "CodeCursor")
-	const CurrentLine = Builder.Create(Instance.new("Frame"), "CodeCurrentLine")
-	const Guides = Builder.Create(Instance.new("Frame"), "CodeGuides")
-	const Area = Builder.Create(Instance.new("ScrollingFrame"), "CodeArea", {CurrentLine, Guides, Painted, Input, Caret, Measure})
-	const Root = Builder.Create(Instance.new("Frame"), "CodeEditor", {Gutter, Builder.Create(Instance.new("Frame"), "CodeLine"), Area})
+local function Create(Options: Options): Frame
+	local Gutter = Builder.Create(Instance.new("TextLabel"), "CodeGutter")
+	local Painted = Builder.Create(Instance.new("TextLabel"), "CodePainted")
+	local Input = Builder.Create(Instance.new("TextBox"), "CodeInput")
+	local Measure = Builder.Create(Instance.new("TextLabel"), "CodeMeasure")
+	local Caret = Builder.Create(Instance.new("Frame"), "CodeCursor")
+	local CurrentLine = Builder.Create(Instance.new("Frame"), "CodeCurrentLine")
+	local Guides = Builder.Create(Instance.new("Frame"), "CodeGuides")
+	local Area = Builder.Create(Instance.new("ScrollingFrame"), "CodeArea", {CurrentLine, Guides, Painted, Input, Caret, Measure})
+	local Root = Builder.Create(Instance.new("Frame"), "CodeEditor", {Gutter, Builder.Create(Instance.new("Frame"), "CodeLine"), Area})
 	local Previous = Options.Value
 	local DrawnGuides = ""
 	local Blink: thread? = nil
 
 	-- Width of Line as drawn in the editor's font.
-	const function Width(Line: string): number
+	local function Width(Line: string): number
 		Measure.Text = Line
 
 		return Measure.TextBounds.X
 	end
 
 	-- One guide per run of lines indented past each level, at that level's tab stop.
-	const function DrawGuides(Source: string, Color: Color3)
-		const Levels = IndentLevels(Source)
-		const Key = table.concat(Levels, ",")
+	local function DrawGuides(Source: string, Color: Color3)
+		local Levels = IndentLevels(Source)
+		local Key = table.concat(Levels, ",")
 
 		if Key ~= DrawnGuides then
 			DrawnGuides = Key
 			Guides:ClearAllChildren()
 
 			for Depth = 1, math.max(0, table.unpack(Levels)) do
-				const Left = PadLeft + Width(string.rep("\t", Depth - 1))
+				local Left = PadLeft + Width(string.rep("\t", Depth - 1))
 				local Start: number? = nil
 
 				for Line = 1, #Levels + 1 do
-					const Inside = (Levels[Line] or 0) >= Depth
+					local Inside = (Levels[Line] or 0) >= Depth
 
 					if Inside and not Start then
 						Start = Line
 					elseif not Inside then
-						if const First = Start then
-							const Guide = Builder.Create(Instance.new("Frame"), "CodeGuide")
+						if local First = Start then
+							local Guide = Builder.Create(Instance.new("Frame"), "CodeGuide")
 
 							Guide.Position = UDim2.fromOffset(Left, PadTop + (First - 1) * Pitch)
 							Guide.Size = UDim2.fromOffset(1, (Line - First) * Pitch)
@@ -251,15 +251,15 @@ const function Create(Options: Options): Frame
 		end
 	end
 
-	const function StopBlink()
-		if const Running = Blink then
+	local function StopBlink()
+		if local Running = Blink then
 			Blink = nil
 			task.cancel(Running)
 		end
 	end
 
 	-- Shows the caret and restarts its blinking, as Studio does after every move.
-	const function StartBlink()
+	local function StartBlink()
 		StopBlink()
 		Caret.Visible = true
 		Blink = task.spawn(function()
@@ -271,8 +271,8 @@ const function Create(Options: Options): Frame
 	end
 
 	-- Puts the caret and the line highlight at the cursor, and scrolls sideways to keep the caret in view.
-	const function PlaceCaret()
-		const Cursor = Input.CursorPosition
+	local function PlaceCaret()
+		local Cursor = Input.CursorPosition
 
 		if Cursor < 1 or not Input:IsFocused() then
 			StopBlink()
@@ -282,11 +282,11 @@ const function Create(Options: Options): Frame
 			return
 		end
 
-		const Before = string.sub(Input.Text, 1, Cursor - 1)
-		const Top = PadTop + (#string.split(Before, "\n") - 1) * Pitch
-		const Left = PadLeft + Width(string.match(Before, "[^\n]*$") or "")
-		const Scrolled = Area.CanvasPosition.X
-		const Shown = Area.AbsoluteSize.X
+		local Before = string.sub(Input.Text, 1, Cursor - 1)
+		local Top = PadTop + (#string.split(Before, "\n") - 1) * Pitch
+		local Left = PadLeft + Width(string.match(Before, "[^\n]*$") or "")
+		local Scrolled = Area.CanvasPosition.X
+		local Shown = Area.AbsoluteSize.X
 
 		Caret.Position = UDim2.fromOffset(Left, Top)
 		CurrentLine.Position = UDim2.fromOffset(0, Top)
@@ -301,11 +301,11 @@ const function Create(Options: Options): Frame
 		StartBlink()
 	end
 
-	const function Paint()
-		const Source = Input.Text
-		const LineCount = #string.split(Source, "\n")
-		const Numbers: {string} = {}
-		const Colors = Syntax.Colors()
+	local function Paint()
+		local Source = Input.Text
+		local LineCount = #string.split(Source, "\n")
+		local Numbers: {string} = {}
+		local Colors = Syntax.Colors()
 
 		for Line = 1, LineCount do
 			Numbers[Line] = tostring(Line)
@@ -322,16 +322,16 @@ const function Create(Options: Options): Frame
 
 	-- After a line break is typed, repeats the previous line's indentation (one tab more after a block opener).
 	-- Setting the text fires the text signal again; that pass sees more than one new character and leaves it alone.
-	const function Indent()
-		const Source = Input.Text
-		const Cursor = Input.CursorPosition
+	local function Indent()
+		local Source = Input.Text
+		local Cursor = Input.CursorPosition
 
 		if #Source ~= #Previous + 1 or string.sub(Source, Cursor - 1, Cursor - 1) ~= "\n" then
 			return
 		end
 
-		const Line = string.match(string.sub(Source, 1, Cursor - 2), "[^\n]*$") or ""
-		const Indentation = `{string.match(Line, "^%s*")}{if OpensBlock(Line) then "\t" else ""}`
+		local Line = string.match(string.sub(Source, 1, Cursor - 2), "[^\n]*$") or ""
+		local Indentation = `{string.match(Line, "^%s*")}{if OpensBlock(Line) then "\t" else ""}`
 
 		if Indentation == "" then
 			return
@@ -363,7 +363,7 @@ const function Create(Options: Options): Frame
 		PlaceCaret()
 	end)
 
-	const StopWatching = Syntax.WatchColors(Paint)
+	local StopWatching = Syntax.WatchColors(Paint)
 
 	Root.Destroying:Connect(function()
 		StopWatching()

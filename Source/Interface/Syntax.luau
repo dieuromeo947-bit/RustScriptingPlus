@@ -19,7 +19,7 @@
         starts a type annotation. Keywords and built-ins used as members stay members.
 ]]
 
-const Text = require("@Interface/Text")
+local Text = require("@Interface/Text")
 
 export type Colors = {
 	Text: Color3,
@@ -39,7 +39,7 @@ export type Colors = {
 	CurrentLine: Color3,
 }
 
-const Keywords = {
+local Keywords = {
 	["and"] = true,
 	["break"] = true,
 	["do"] = true,
@@ -62,19 +62,19 @@ const Keywords = {
 }
 
 -- Keywords Luau added to Lua, which Studio colors apart.
-const LuauKeywords = {
+local LuauKeywords = {
 	["const"] = true,
 	["continue"] = true,
 	["export"] = true,
 	["type"] = true,
 }
 
-const Bools = {
+local Bools = {
 	["true"] = true,
 	["false"] = true,
 }
 
-const Builtins = {
+local Builtins = {
 	["game"] = true,
 	["workspace"] = true,
 	["script"] = true,
@@ -126,10 +126,10 @@ const Builtins = {
 }
 
 -- Operators read as one token, so ".." is not taken for a member access.
-const LongOperators = {"^%.%.%.", "^%.%.=?", "^::", "^[=~<>]=", "^//=?", "^%->", "^[%+%-%*/%%%^]="}
+local LongOperators = {"^%.%.%.", "^%.%.=?", "^::", "^[=~<>]=", "^//=?", "^%->", "^[%+%-%*/%%%^]="}
 
-const function Colors(): Colors
-	const Studio = settings().Studio
+local function Colors(): Colors
+	local Studio = settings().Studio
 
 	return {
 		Text = Studio["Text Color"],
@@ -152,10 +152,10 @@ end
 
 -- Calls Callback when Studio's editor colors may have changed (a theme switch or an edited color); returns a
 -- function that stops watching.
-const function WatchColors(Callback: () -> ()): () -> ()
-	const Studio = settings().Studio
-	const Theme = Studio.ThemeChanged:Connect(Callback)
-	const Edited = Studio.Changed:Connect(function(Name: string)
+local function WatchColors(Callback: () -> ()): () -> ()
+	local Studio = settings().Studio
+	local Theme = Studio.ThemeChanged:Connect(Callback)
+	local Edited = Studio.Changed:Connect(function(Name: string)
 		if string.sub(Name, -5) == "Color" then
 			Callback()
 		end
@@ -167,16 +167,16 @@ const function WatchColors(Callback: () -> ()): () -> ()
 	end
 end
 
-const function Paint(Color: Color3, Source: string): string
+local function Paint(Color: Color3, Source: string): string
 	return `<font color="#{Color:ToHex()}">{Text.Escape(Source)}</font>`
 end
 
 -- End of the quoted string starting at Start (inclusive); single-quoted strings stop at a line break.
-const function QuotedEnd(Source: string, Start: number, Quote: string): number
+local function QuotedEnd(Source: string, Start: number, Quote: string): number
 	local Position = Start + 1
 
 	while Position <= #Source do
-		const Character = string.sub(Source, Position, Position)
+		local Character = string.sub(Source, Position, Position)
 
 		if Character == "\\" then
 			Position += 2
@@ -193,23 +193,23 @@ const function QuotedEnd(Source: string, Start: number, Quote: string): number
 end
 
 -- End of the long bracket ([[ ]], [==[ ]==]) whose opening brackets start at Start, or nil when Start opens none.
-const function LongEnd(Source: string, Start: number): number?
-	const Equals = string.match(Source, "^%[(=*)%[", Start)
+local function LongEnd(Source: string, Start: number): number?
+	local Equals = string.match(Source, "^%[(=*)%[", Start)
 
 	if not Equals then
 		return nil
 	end
 
-	const Close = `]{Equals}]`
-	const CloseStart = string.find(Source, Close, Start + #Equals + 2, true)
+	local Close = `]{Equals}]`
+	local CloseStart = string.find(Source, Close, Start + #Equals + 2, true)
 
 	return if CloseStart then CloseStart + #Close - 1 else #Source
 end
 
 -- Length of the operator starting at Index.
-const function OperatorLength(Source: string, Index: number): number
+local function OperatorLength(Source: string, Index: number): number
 	for _, Pattern in LongOperators do
-		if const Operator = string.match(Source, Pattern, Index) then
+		if local Operator = string.match(Source, Pattern, Index) then
 			return #Operator
 		end
 	end
@@ -218,8 +218,8 @@ const function OperatorLength(Source: string, Index: number): number
 end
 
 -- The color of the name Word ending at Finish, given the token before it.
-const function NameColor(Palette: Colors, Source: string, Word: string, Finish: number, Previous: string): Color3?
-	const Called = string.match(Source, "^%s*[%({\"'`]", Finish + 1) ~= nil
+local function NameColor(Palette: Colors, Source: string, Word: string, Finish: number, Previous: string): Color3?
+	local Called = string.match(Source, "^%s*[%({\"'`]", Finish + 1) ~= nil
 
 	if Previous == "." or (Previous == ":" and Called) then
 		return if Called then Palette.Method else Palette.Property
@@ -240,14 +240,14 @@ const function NameColor(Palette: Colors, Source: string, Word: string, Finish: 
 	return nil
 end
 
-const function Highlight(Source: string): string
-	const Palette = Colors()
-	const Parts: {string} = {}
+local function Highlight(Source: string): string
+	local Palette = Colors()
+	local Parts: {string} = {}
 	local Previous = ""
 	local Index = 1
 
 	while Index <= #Source do
-		const Character = string.sub(Source, Index, Index)
+		local Character = string.sub(Source, Index, Index)
 		local Finish = Index
 		local Color: Color3? = nil
 
@@ -259,13 +259,13 @@ const function Highlight(Source: string): string
 		elseif Character == '"' or Character == "'" or Character == "`" then
 			Finish = QuotedEnd(Source, Index, Character)
 			Color = Palette.String
-		elseif const LongFinish = LongEnd(Source, Index) then
+		elseif local LongFinish = LongEnd(Source, Index) then
 			Finish = LongFinish
 			Color = Palette.String
-		elseif const Number = string.match(Source, "^%d[%w_%.]*", Index) or string.match(Source, "^%.%d[%w_]*", Index) then
+		elseif local Number = string.match(Source, "^%d[%w_%.]*", Index) or string.match(Source, "^%.%d[%w_]*", Index) then
 			Finish = Index + #Number - 1
 			Color = Palette.Number
-		elseif const Word = string.match(Source, "^[%a_][%w_]*", Index) then
+		elseif local Word = string.match(Source, "^[%a_][%w_]*", Index) then
 			Finish = Index + #Word - 1
 			Color = NameColor(Palette, Source, Word, Finish, Previous)
 		else
@@ -273,7 +273,7 @@ const function Highlight(Source: string): string
 			Color = Palette.Operator
 		end
 
-		const Token = string.sub(Source, Index, Finish)
+		local Token = string.sub(Source, Index, Finish)
 
 		table.insert(Parts, if Color then Paint(Color, Token) else Text.Escape(Token))
 

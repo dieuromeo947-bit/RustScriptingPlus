@@ -21,11 +21,11 @@
         becomes a change of its own, so applying the result costs what the edit alters rather than its span.
 ]]
 
-const Buffer = require("./Buffer")
+local Buffer = require("./Buffer")
 
 type Change = Buffer.Change
 
-const function BuildChange(StartLine: number, StartCharacter: number, EndLine: number, EndCharacter: number, Text: string): Change
+local function BuildChange(StartLine: number, StartCharacter: number, EndLine: number, EndCharacter: number, Text: string): Change
 	return {
 		["range"] = {
 			["start"] = {["line"] = StartLine, ["character"] = StartCharacter},
@@ -37,7 +37,7 @@ end
 
 -- The change replacing old lines First..Last with NewLines From..To, either side possibly empty; Last is above the
 -- last line of the document.
-const function ReplaceLines(Lines: {string}, First: number, Last: number, NewLines: {string}, From: number, To: number): Change?
+local function ReplaceLines(Lines: {string}, First: number, Last: number, NewLines: {string}, From: number, To: number): Change?
 	if Last < First and To < From then
 		return nil
 	elseif Last < First then
@@ -49,24 +49,24 @@ const function ReplaceLines(Lines: {string}, First: number, Last: number, NewLin
 	return BuildChange(First, 1, Last, #Lines[Last] + 1, table.concat(NewLines, "\n", From, To))
 end
 
-const function NarrowChange(Lines: {string}, Change: Change): {Change}
-	const Range = Change.range
-	const StartLine = Range.start.line
-	const EndLine = Range["end"].line
+local function NarrowChange(Lines: {string}, Change: Change): {Change}
+	local Range = Change.range
+	local StartLine = Range.start.line
+	local EndLine = Range["end"].line
 
 	if StartLine == EndLine or not string.find(Change.text, "\n", 1, true) then
 		return {Change}
 	end
 
-	const EndText = Lines[EndLine] or ""
-	const NewLines = string.split(Change.text, "\n")
-	const Count = #NewLines
+	local EndText = Lines[EndLine] or ""
+	local NewLines = string.split(Change.text, "\n")
+	local Count = #NewLines
 
 	NewLines[1] = `{string.sub(Lines[StartLine] or "", 1, Range.start.character - 1)}{NewLines[1]}`
 	NewLines[Count] = `{NewLines[Count]}{string.sub(EndText, Range["end"].character)}`
 
 	-- Kept lines leave out both last lines, which are compared on their own.
-	const Limit = math.min(Count, EndLine - StartLine + 1) - 1
+	local Limit = math.min(Count, EndLine - StartLine + 1) - 1
 	local KeptAbove = 0
 	local KeptBelow = 0
 
@@ -78,13 +78,13 @@ const function NarrowChange(Lines: {string}, Change: Change): {Change}
 		KeptBelow += 1
 	end
 
-	const Changes: {Change} = {}
+	local Changes: {Change} = {}
 
 	if NewLines[Count] ~= EndText then
 		Changes[1] = BuildChange(EndLine, 1, EndLine, #EndText + 1, NewLines[Count])
 	end
 
-	if const Above = ReplaceLines(Lines, StartLine + KeptAbove, EndLine - 1 - KeptBelow, NewLines, KeptAbove + 1, Count - 1 - KeptBelow) then
+	if local Above = ReplaceLines(Lines, StartLine + KeptAbove, EndLine - 1 - KeptBelow, NewLines, KeptAbove + 1, Count - 1 - KeptBelow) then
 		Changes[#Changes + 1] = Above
 	end
 

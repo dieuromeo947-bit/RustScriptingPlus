@@ -14,9 +14,9 @@
         binding never written.
 ]]
 
-const Resolve = require("./Scope")
-const Tree = require("@Formatter/Syntax/Tree")
-const Walk = require("./Walk")
+local Resolve = require("./Scope")
+local Tree = require("@Formatter/Syntax/Tree")
+local Walk = require("./Walk")
 
 type Token = Tree.Token
 
@@ -24,15 +24,15 @@ type State = {
 	Resolution: Resolve.Resolution,
 }
 
-const function NeverWritten(State: State, Name: Token): boolean
-	const Binding = State.Resolution.Bindings[Name]
+local function NeverWritten(State: State, Name: Token): boolean
+	local Binding = State.Resolution.Bindings[Name]
 
 	return Binding ~= nil and #Binding.Writes == 0
 end
 
 -- The `local` token as a `const` token, its trivia and position kept.
-const function ConstToken(Local: Token): Token
-	const Token = table.clone(Local)
+local function ConstToken(Local: Token): Token
+	local Token = table.clone(Local)
 
 	Token.Kind = "Identifier"
 	Token.Text = "const"
@@ -41,8 +41,8 @@ const function ConstToken(Local: Token): Token
 end
 
 -- Luau's isEnoughValues: a `const` needs a value for every name.
-const function HasEnoughValues(Names: number, Values: {Tree.Expression}): boolean
-	const Last = Values[#Values]
+local function HasEnoughValues(Names: number, Values: {Tree.Expression}): boolean
+	local Last = Values[#Values]
 
 	if Last and (Last.Kind == "Call" or (Last.Kind == "Literal" and Last.Token.Text == "...")) then
 		return true
@@ -51,12 +51,12 @@ const function HasEnoughValues(Names: number, Values: {Tree.Expression}): boolea
 	return #Values == Names
 end
 
-const function IsLocal(Keyword: Token): boolean
+local function IsLocal(Keyword: Token): boolean
 	return Keyword.Kind == "Symbol" and Keyword.Text == "local"
 end
 
-const function VisitLocal(State: State, Node: unknown): unknown
-	const Declaration = Node :: Tree.Local
+local function VisitLocal(State: State, Node: unknown): unknown
+	local Declaration = Node :: Tree.Local
 
 	if not IsLocal(Declaration.Keyword) or Declaration.Equal == nil then
 		return Node
@@ -70,43 +70,43 @@ const function VisitLocal(State: State, Node: unknown): unknown
 		end
 	end
 
-	const Copy = table.clone(Declaration)
+	local Copy = table.clone(Declaration)
 
 	Copy.Keyword = ConstToken(Declaration.Keyword)
 
 	return Copy
 end
 
-const function VisitLocalFunction(State: State, Node: unknown): unknown
-	const Function = Node :: Tree.LocalFunction
+local function VisitLocalFunction(State: State, Node: unknown): unknown
+	local Function = Node :: Tree.LocalFunction
 
 	if not IsLocal(Function.Keyword) or not NeverWritten(State, Function.Name) then
 		return Node
 	end
 
-	const Copy = table.clone(Function)
+	local Copy = table.clone(Function)
 
 	Copy.Keyword = ConstToken(Function.Keyword)
 
 	return Copy
 end
 
-const function VisitBinding(State: State, Node: unknown): unknown
-	const Binding = Node :: Tree.ConditionBinding
+local function VisitBinding(State: State, Node: unknown): unknown
+	local Binding = Node :: Tree.ConditionBinding
 
 	if not IsLocal(Binding.Keyword) or not NeverWritten(State, Binding.Name) then
 		return Node
 	end
 
-	const Copy = table.clone(Binding)
+	local Copy = table.clone(Binding)
 
 	Copy.Keyword = ConstToken(Binding.Keyword)
 
 	return Copy
 end
 
-const function Const(Ast: Tree.Ast): Tree.Ast
-	const Hooks = {
+local function Const(Ast: Tree.Ast): Tree.Ast
+	local Hooks = {
 		Local = VisitLocal,
 		LocalFunction = VisitLocalFunction,
 		ConditionBinding = VisitBinding,

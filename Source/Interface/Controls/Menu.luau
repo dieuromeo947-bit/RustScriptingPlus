@@ -20,11 +20,11 @@
         The menu's border is a stroke outside it, so it is not clipped while the height animates.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Hover = require("@Interface/Hover")
-const Motion = require("@Interface/Motion")
-const Overlay = require("./Overlay")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Hover = require("@Interface/Hover")
+local Motion = require("@Interface/Motion")
+local Overlay = require("./Overlay")
+local Style = require("@Interface/Style")
 
 export type Option = {
 	Key: string,
@@ -40,14 +40,14 @@ type Open = {
 	OnClose: (() -> ())?,
 }
 
-const ScreenMargin = 4
+local ScreenMargin = 4
 -- Space between the anchor and the menu.
-const AnchorGap = 4
-const OptionHeight = 26
-const OptionGap = 2
-const ItemsPadding = 4
+local AnchorGap = 4
+local OptionHeight = 26
+local OptionGap = 2
+local ItemsPadding = 4
 
-const Rules = {
+local Rules = {
 	{Selector = ".MenuCatcher", Properties = {Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 40}},
 	{
 		Selector = ".Menu",
@@ -102,8 +102,8 @@ const Rules = {
 
 local Current: Open? = nil
 
-const function Close()
-	const Menu = Current
+local function Close()
+	local Menu = Current
 
 	if not Menu then
 		return
@@ -119,14 +119,14 @@ const function Close()
 		Menu.Menu:Destroy()
 	end)
 
-	if const OnClose = Menu.OnClose then
+	if local OnClose = Menu.OnClose then
 		OnClose()
 	end
 end
 
 -- Options under Anchor with Current marked; picking one reports its key and closes the menu.
-const function Open(Anchor: GuiObject, Options: {Option}, Selected: string, OnChoose: (Key: string) -> (), OnClose: (() -> ())?)
-	const Reopened = Current ~= nil and Current.Anchor == Anchor
+local function Open(Anchor: GuiObject, Options: {Option}, Selected: string, OnChoose: (Key: string) -> (), OnClose: (() -> ())?)
+	local Reopened = Current ~= nil and Current.Anchor == Anchor
 
 	Close()
 
@@ -134,25 +134,25 @@ const function Open(Anchor: GuiObject, Options: {Option}, Selected: string, OnCh
 		return
 	end
 
-	const Layer = Overlay.GetLayer()
-	const Menu = Builder.Create(Instance.new("Frame"), "Menu")
-	const Catcher = Builder.Create(Instance.new("TextButton"), "MenuCatcher")
-	const Buttons: {TextButton} = {}
+	local Layer = Overlay.GetLayer()
+	local Menu = Builder.Create(Instance.new("Frame"), "Menu")
+	local Catcher = Builder.Create(Instance.new("TextButton"), "MenuCatcher")
+	local Buttons: {TextButton} = {}
 	local Active = 1
 
-	const function Activate(Index: number)
+	local function Activate(Index: number)
 		Builder.SetTag(Buttons[Active], "Active", false)
 		Active = Index
 		Builder.SetTag(Buttons[Active], "Active", true)
 	end
 
-	const function Choose(Index: number)
+	local function Choose(Index: number)
 		OnChoose(Options[Index].Key)
 		Close()
 	end
 
 	for Index, Option in Options do
-		const Button = Builder.Create(Instance.new("TextButton"), if Option.Key == Selected then "Option Current" else "Option", {
+		local Button = Builder.Create(Instance.new("TextButton"), if Option.Key == Selected then "Option Current" else "Option", {
 			Builder.Create(Instance.new("TextLabel"), "OptionCheck"),
 		})
 
@@ -176,14 +176,14 @@ const function Open(Anchor: GuiObject, Options: {Option}, Selected: string, OnCh
 	Catcher.Parent = Layer
 	Menu.Parent = Layer
 
-	const Offset = Overlay.Offset(Anchor)
+	local Offset = Overlay.Offset(Anchor)
 	-- Computed rather than measured: the items' automatic size is not laid out yet.
-	const Height = #Options * OptionHeight + (#Options - 1) * OptionGap + ItemsPadding * 2
-	const Below = Offset.Y + Anchor.AbsoluteSize.Y + AnchorGap
-	const Above = Offset.Y - AnchorGap
-	const Up = Below + Height > Layer.AbsoluteSize.Y - ScreenMargin and Above - Height > ScreenMargin
-	const Width = Anchor.AbsoluteSize.X
-	const Channel = Motion.Channel(Menu, Motion.Smooth)
+	local Height = #Options * OptionHeight + (#Options - 1) * OptionGap + ItemsPadding * 2
+	local Below = Offset.Y + Anchor.AbsoluteSize.Y + AnchorGap
+	local Above = Offset.Y - AnchorGap
+	local Up = Below + Height > Layer.AbsoluteSize.Y - ScreenMargin and Above - Height > ScreenMargin
+	local Width = Anchor.AbsoluteSize.X
+	local Channel = Motion.Channel(Menu, Motion.Smooth)
 
 	Menu.AnchorPoint = Vector2.new(0, if Up then 1 else 0)
 	Menu.Position = UDim2.fromOffset(Offset.X, if Up then Above else Below)

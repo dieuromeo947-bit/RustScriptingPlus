@@ -20,11 +20,11 @@
         - Alias names hold only letters, digits, `-`, `_` and `.`; `self`, `game`, `.` and `..` are not aliases.
 ]]
 
-const ConfigSource = require("./ConfigSource")
+local ConfigSource = require("./ConfigSource")
 
-const StringPath = require("@Shared/StringPath")
+local StringPath = require("@Shared/StringPath")
 
-const MaxAliasDepth = 8
+local MaxAliasDepth = 8
 
 export type Alias = {
 	Name: string,
@@ -46,18 +46,18 @@ type VisibleValue = AliasValue & {
 	Folder: Instance,
 }
 
-const ParsedConfigs: {[ModuleScript]: ParsedConfig} = {}
+local ParsedConfigs: {[ModuleScript]: ParsedConfig} = {}
 
-const function IsAliasName(Name: string): boolean
-	const Key = string.lower(Name)
+local function IsAliasName(Name: string): boolean
+	local Key = string.lower(Name)
 
 	return string.find(Name, "^[%w%-_%.]+$") ~= nil and Key ~= "." and Key ~= ".." and Key ~= "self" and Key ~= "game"
 end
 
 -- Maps each lowercased alias name in `luau.aliases` to its entry; a later field wins over an earlier one.
-const function ParseAliases(Source: string): {[string]: AliasValue}
-	const Aliases = ConfigSource.ReadField(ConfigSource.ReadField(ConfigSource.Parse(Source), "luau"), "aliases")
-	const Values: {[string]: AliasValue} = {}
+local function ParseAliases(Source: string): {[string]: AliasValue}
+	local Aliases = ConfigSource.ReadField(ConfigSource.ReadField(ConfigSource.Parse(Source), "luau"), "aliases")
+	local Values: {[string]: AliasValue} = {}
 
 	if type(Aliases) ~= "table" then
 		return Values
@@ -68,7 +68,7 @@ const function ParseAliases(Source: string): {[string]: AliasValue}
 			continue
 		end
 
-		const Value = Field.Value
+		local Value = Field.Value
 
 		Values[string.lower(Field.Key)] = if type(Value) == "string" then {Name = Field.Key, Value = Value} else nil
 	end
@@ -76,15 +76,15 @@ const function ParseAliases(Source: string): {[string]: AliasValue}
 	return Values
 end
 
-const function ReadConfig(Config: ModuleScript): {[string]: AliasValue}
-	const Source = Config.Source
-	const Cached = ParsedConfigs[Config]
+local function ReadConfig(Config: ModuleScript): {[string]: AliasValue}
+	local Source = Config.Source
+	local Cached = ParsedConfigs[Config]
 
 	if Cached and Cached.Source == Source then
 		return Cached.Values
 	end
 
-	const Values = ParseAliases(Source)
+	local Values = ParseAliases(Source)
 
 	ParsedConfigs[Config] = {Source = Source, Values = Values}
 
@@ -92,12 +92,12 @@ const function ReadConfig(Config: ModuleScript): {[string]: AliasValue}
 end
 
 -- Collects the aliases defined by the `.config` in Folder and in each of its ancestors, the nearest winning.
-const function ReadVisibleValues(Folder: Instance?): {[string]: VisibleValue}
-	const Visible: {[string]: VisibleValue} = {}
+local function ReadVisibleValues(Folder: Instance?): {[string]: VisibleValue}
+	local Visible: {[string]: VisibleValue} = {}
 	local Current = Folder
 
 	while Current do
-		const Config = Current:FindFirstChild(".config")
+		local Config = Current:FindFirstChild(".config")
 
 		if Config and Config:IsA("ModuleScript") then
 			for Key, Entry in ReadConfig(Config) do
@@ -113,29 +113,29 @@ const function ReadVisibleValues(Folder: Instance?): {[string]: VisibleValue}
 	return Visible
 end
 
-const function FindRoot(Object: Instance): Instance
+local function FindRoot(Object: Instance): Instance
 	local Current = Object
 
-	while const Parent = Current.Parent do
+	while local Parent = Current.Parent do
 		Current = Parent
 	end
 
 	return Current
 end
 
-const function ResolveValue(Entry: VisibleValue, Depth: number): (Instance?, boolean)
-	const Prefix, Remainder = string.match(Entry.Value, "^@([^/]+)/?(.*)$")
+local function ResolveValue(Entry: VisibleValue, Depth: number): (Instance?, boolean)
+	local Prefix, Remainder = string.match(Entry.Value, "^@([^/]+)/?(.*)$")
 	local Current: Instance? = Entry.Folder
 	local IsAbsolute = false
 	local Rest = Entry.Value
 
 	if Prefix and Remainder then
-		const Key = string.lower(Prefix)
+		local Key = string.lower(Prefix)
 
 		if Key == "game" then
 			Current = FindRoot(Entry.Folder)
 			IsAbsolute = true
-		elseif const Target = if Depth < MaxAliasDepth then ReadVisibleValues(Entry.Folder)[Key] else nil then
+		elseif local Target = if Depth < MaxAliasDepth then ReadVisibleValues(Entry.Folder)[Key] else nil then
 			Current, IsAbsolute = ResolveValue(Target, Depth + 1)
 		else
 			return nil, false
@@ -157,7 +157,7 @@ const function ResolveValue(Entry: VisibleValue, Depth: number): (Instance?, boo
 	return Current, IsAbsolute
 end
 
-const function IsBefore(Left: Alias, Right: Alias): boolean
+local function IsBefore(Left: Alias, Right: Alias): boolean
 	return Left.Name < Right.Name
 end
 
@@ -165,11 +165,11 @@ end
 	Returns the aliases visible to `Script` with their resolved roots, sorted by name.
 	Aliases whose value does not resolve to an instance are left out.
 ]=]
-const function Read(Script: Instance): {Alias}
-	const Aliases: {Alias} = {}
+local function Read(Script: Instance): {Alias}
+	local Aliases: {Alias} = {}
 
 	for _, Entry in ReadVisibleValues(Script.Parent) do
-		const Root, IsAbsolute = ResolveValue(Entry, 0)
+		local Root, IsAbsolute = ResolveValue(Entry, 0)
 
 		if Root then
 			Aliases[#Aliases + 1] = {Name = Entry.Name, Root = Root, IsAbsolute = IsAbsolute}
@@ -186,7 +186,7 @@ end
 	Aliases resolved through `@game` are skipped unless `AllowAbsolute` is true.
 	There is none when every alias path holds a name that cannot be a require string segment.
 ]=]
-const function Format(Aliases: {Alias}, Target: Instance, AllowAbsolute: boolean): string?
+local function Format(Aliases: {Alias}, Target: Instance, AllowAbsolute: boolean): string?
 	local Best: string?
 	local BestDepth = math.huge
 
@@ -195,7 +195,7 @@ const function Format(Aliases: {Alias}, Target: Instance, AllowAbsolute: boolean
 			continue
 		end
 
-		const Names: {string} = {}
+		local Names: {string} = {}
 		local Current: Instance? = Target
 
 		while Current and Current ~= Alias.Root do
@@ -207,7 +207,7 @@ const function Format(Aliases: {Alias}, Target: Instance, AllowAbsolute: boolean
 			continue
 		end
 
-		if const Path = StringPath.JoinRequirePath(`@{Alias.Name}`, Names) then
+		if local Path = StringPath.JoinRequirePath(`@{Alias.Name}`, Names) then
 			Best = Path
 			BestDepth = #Names
 		end

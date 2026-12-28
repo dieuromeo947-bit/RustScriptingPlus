@@ -17,11 +17,11 @@
         - A service whose name is taken by another binding is reached inline.
 ]]
 
-const ImportDeclarations = require("./ImportDeclarations")
-const ImportSource = require("./ImportSource")
+local ImportDeclarations = require("./ImportDeclarations")
+local ImportSource = require("./ImportSource")
 
-const Identifiers = require("@Shared/Identifiers")
-const SettingsDefinitions = require("@Settings/Definitions")
+local Identifiers = require("@Shared/Identifiers")
+local SettingsDefinitions = require("@Settings/Definitions")
 
 type Site = ImportDeclarations.Site
 type Definition = SettingsDefinitions.Definition
@@ -34,12 +34,12 @@ type State = {
 }
 
 -- Rewrites each definition name (and alias) in an expression to the local name its definition was given.
-const function RewriteDefinitionNames(State: State, Expression: string): string
-	const Replacements: {[string]: string} = {}
-	const ByIdentity = State.Site.Settings.Definitions.ByIdentity
+local function RewriteDefinitionNames(State: State, Expression: string): string
+	local Replacements: {[string]: string} = {}
+	local ByIdentity = State.Site.Settings.Definitions.ByIdentity
 
 	for Identity, LocalName in State.IdentityToName do
-		if const Group = ByIdentity[Identity] then
+		if local Group = ByIdentity[Identity] then
 			for _, Definition in Group do
 				if LocalName == Definition.Name then
 					continue
@@ -58,12 +58,12 @@ const function RewriteDefinitionNames(State: State, Expression: string): string
 end
 
 -- The name or alias of a definition that is already bound at the usage line, in its own or the configured case.
-const function FindVisibleDefinitionName(Site: Site, Name: string): string?
+local function FindVisibleDefinitionName(Site: Site, Name: string): string?
 	if ImportDeclarations.HasVisibleBinding(Site, Name) then
 		return Name
 	end
 
-	const CasedName = ImportDeclarations.ReadCasedAlias(Site.Settings, "DefinitionCase", Name)
+	local CasedName = ImportDeclarations.ReadCasedAlias(Site.Settings, "DefinitionCase", Name)
 
 	if CasedName ~= Name and ImportDeclarations.HasVisibleBinding(Site, CasedName) then
 		return CasedName
@@ -72,14 +72,14 @@ const function FindVisibleDefinitionName(Site: Site, Name: string): string?
 	return nil
 end
 
-const function FindVisibleDefinitionAlias(Site: Site, Name: string): string?
-	if const Visible = FindVisibleDefinitionName(Site, Name) then
+local function FindVisibleDefinitionAlias(Site: Site, Name: string): string?
+	if local Visible = FindVisibleDefinitionName(Site, Name) then
 		return Visible
 	end
 
-	if const Definition = Site.Settings.Definitions.ByName[Name] then
+	if local Definition = Site.Settings.Definitions.ByName[Name] then
 		for _, Alias in Definition.Aliases do
-			if const Visible = FindVisibleDefinitionName(Site, Alias) then
+			if local Visible = FindVisibleDefinitionName(Site, Alias) then
 				return Visible
 			end
 		end
@@ -89,17 +89,17 @@ const function FindVisibleDefinitionAlias(Site: Site, Name: string): string?
 end
 
 -- The definition's expression with every import written out from its service, as an instance path is matched by.
-const function ReadDefinitionSource(Site: Site, Name: string): string?
-	const Definition = Site.Settings.Definitions.ByName[Name]
+local function ReadDefinitionSource(Site: Site, Name: string): string?
+	local Definition = Site.Settings.Definitions.ByName[Name]
 
 	if not Definition then
 		return nil
 	end
 
-	const Sources: {[string]: string} = {}
+	local Sources: {[string]: string} = {}
 
 	for Index, Dependency in Definition.Imports do
-		const Source = if Dependency.Kind == "Service"
+		local Source = if Dependency.Kind == "Service"
 			then ImportSource.BuildServiceExpression(Site.Options, Dependency.Name)
 			else ReadDefinitionSource(Site, Dependency.Name)
 
@@ -112,37 +112,37 @@ const function ReadDefinitionSource(Site: Site, Name: string): string?
 end
 
 -- The local name a definition is already bound to at the usage line: its own name or alias, or an import of the same instance.
-const function FindExistingDefinition(Site: Site, Name: string): string?
-	if const Visible = FindVisibleDefinitionAlias(Site, Name) then
+local function FindExistingDefinition(Site: Site, Name: string): string?
+	if local Visible = FindVisibleDefinitionAlias(Site, Name) then
 		return Visible
 	end
 
-	const Source = ReadDefinitionSource(Site, Name)
+	local Source = ReadDefinitionSource(Site, Name)
 
 	return if Source then ImportDeclarations.FindVisibleReferenceAlias(Site, Source) else nil
 end
 
-const function ReadDependencyName(State: State, Dependency: SettingsDefinitions.Import): string
-	const Site = State.Site
+local function ReadDependencyName(State: State, Dependency: SettingsDefinitions.Import): string
+	local Site = State.Site
 
 	if Dependency.Kind == "Service" then
 		return State.IdentityToName[`Service:{Dependency.Name}`] or (ImportDeclarations.BuildServiceImport(Site, Dependency.Name))
 	end
 
-	const Definition = Site.Settings.Definitions.ByName[Dependency.Name]
-	const Identity = if Definition then Definition.Identity else Dependency.Name
+	local Definition = Site.Settings.Definitions.ByName[Dependency.Name]
+	local Identity = if Definition then Definition.Identity else Dependency.Name
 
 	return State.IdentityToName[Identity]
 		or FindExistingDefinition(Site, Dependency.Name)
 		or ImportDeclarations.ReadCasedAlias(Site.Settings, "DefinitionCase", Dependency.Name)
 end
 
-const function RenderExpression(State: State, Definition: Definition): string
+local function RenderExpression(State: State, Definition: Definition): string
 	if not string.find(Definition.Expression, "<$", 1, true) then
 		return RewriteDefinitionNames(State, Definition.Expression)
 	end
 
-	const Names: {[string]: string} = {}
+	local Names: {[string]: string} = {}
 
 	for Index, Dependency in Definition.Imports do
 		Names[tostring(Index)] = ReadDependencyName(State, Dependency)
@@ -152,29 +152,29 @@ const function RenderExpression(State: State, Definition: Definition): string
 end
 
 -- Declares a definition after the services and definitions it reads, each at most once.
-const function AddLines(State: State, Name: string, LocalName: string)
+local function AddLines(State: State, Name: string, LocalName: string)
 	if State.Visited[Name] then
 		return
 	end
 
 	State.Visited[Name] = true
 
-	const Site = State.Site
-	const Definition = Site.Settings.Definitions.ByName[Name]
+	local Site = State.Site
+	local Definition = Site.Settings.Definitions.ByName[Name]
 
 	if not Definition then
 		return
 	end
 
-	const IdentityToName = State.IdentityToName
-	const Lines = State.Lines
+	local IdentityToName = State.IdentityToName
+	local Lines = State.Lines
 
 	for _, Dependency in Definition.Imports do
 		if Dependency.Kind == "Service" then
-			const ServiceIdentity = `Service:{Dependency.Name}`
+			local ServiceIdentity = `Service:{Dependency.Name}`
 
 			if not IdentityToName[ServiceIdentity] then
-				const Alias, Declaration = ImportDeclarations.BuildServiceImport(Site, Dependency.Name)
+				local Alias, Declaration = ImportDeclarations.BuildServiceImport(Site, Dependency.Name)
 
 				IdentityToName[ServiceIdentity] = Alias
 
@@ -182,12 +182,12 @@ const function AddLines(State: State, Name: string, LocalName: string)
 					Lines[#Lines + 1] = Declaration
 				end
 			end
-		elseif const DependencyDefinition = Site.Settings.Definitions.ByName[Dependency.Name] then
-			const Identity = DependencyDefinition.Identity
+		elseif local DependencyDefinition = Site.Settings.Definitions.ByName[Dependency.Name] then
+			local Identity = DependencyDefinition.Identity
 
 			if IdentityToName[Identity] then
 				continue
-			elseif const ExistingName = FindExistingDefinition(Site, Dependency.Name) then
+			elseif local ExistingName = FindExistingDefinition(Site, Dependency.Name) then
 				IdentityToName[Identity] = ExistingName
 			else
 				AddLines(State, Dependency.Name, ImportDeclarations.ReadCasedAlias(Site.Settings, "DefinitionCase", Dependency.Name))
@@ -201,12 +201,12 @@ end
 
 -- The declaration lines that bind the named definition and the name it is bound to: an existing binding
 -- (with no lines) when there is one, else LocalName.
-const function Build(Site: Site, Name: string, LocalName: string): ({string}, string)
-	if const ExistingName = FindExistingDefinition(Site, Name) then
+local function Build(Site: Site, Name: string, LocalName: string): ({string}, string)
+	if local ExistingName = FindExistingDefinition(Site, Name) then
 		return {}, ExistingName
 	end
 
-	const State = {
+	local State = {
 		Site = Site,
 		Visited = {},
 		IdentityToName = {},

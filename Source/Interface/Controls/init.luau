@@ -12,27 +12,27 @@
         they use directly.
 ]]
 
-const Button = require("@self/Button")
-const Checkbox = require("@self/Checkbox")
-const CodeEditor = require("@self/CodeEditor")
-const Collapse = require("@self/Collapse")
-const DeleteButton = require("@self/DeleteButton")
-const Empty = require("@self/Empty")
-const EntryCard = require("@self/EntryCard")
-const IconButton = require("@self/IconButton")
-const Menu = require("@self/Menu")
-const Modal = require("@self/Modal")
-const Picker = require("@self/Picker")
-const Scroll = require("@self/Scroll")
-const Section = require("@self/Section")
-const Segmented = require("@self/Segmented")
-const Style = require("@Interface/Style")
-const Toggle = require("@self/Toggle")
-const Tooltip = require("@self/Tooltip")
-const ValidatedInput = require("@self/ValidatedInput")
-const ValueRow = require("@self/ValueRow")
+local Button = require("@self/Button")
+local Checkbox = require("@self/Checkbox")
+local CodeEditor = require("@self/CodeEditor")
+local Collapse = require("@self/Collapse")
+local DeleteButton = require("@self/DeleteButton")
+local Empty = require("@self/Empty")
+local EntryCard = require("@self/EntryCard")
+local IconButton = require("@self/IconButton")
+local Menu = require("@self/Menu")
+local Modal = require("@self/Modal")
+local Picker = require("@self/Picker")
+local Scroll = require("@self/Scroll")
+local Section = require("@self/Section")
+local Segmented = require("@self/Segmented")
+local Style = require("@Interface/Style")
+local Toggle = require("@self/Toggle")
+local Tooltip = require("@self/Tooltip")
+local ValidatedInput = require("@self/ValidatedInput")
+local ValueRow = require("@self/ValueRow")
 
-const Rules: {Style.Rule} = {}
+local Rules: {Style.Rule} = {}
 
 -- Base controls first: a control's rules may restyle the controls it contains (Picker, EntryCard).
 for _, Group in {

@@ -19,15 +19,15 @@
 		- Existing host items do not count toward the plugin item limit.
 ]]
 
-const CompletionContext = require("./Context")
-const Constants = require("./Constants")
-const EditPlan = require("./EditPlan")
-const CompletionItems = require("./Items")
+local CompletionContext = require("./Context")
+local Constants = require("./Constants")
+local EditPlan = require("./EditPlan")
+local CompletionItems = require("./Items")
 
-const DocumentRegistry = require("@Documents/Registry")
-const ProjectCandidates = require("@Project/Candidates")
-const ProjectIndex = require("@Project/Index")
-const SettingsStore = require("@Settings/Store")
+local DocumentRegistry = require("@Documents/Registry")
+local ProjectCandidates = require("@Project/Candidates")
+local ProjectIndex = require("@Project/Index")
+local SettingsStore = require("@Settings/Store")
 
 export type Session = {
 	Settings: SettingsStore.Store,
@@ -49,8 +49,8 @@ type SessionData = Session & {
 	SameNameCount: number,
 }
 
-const function CanAdd(self: Session, Label: string, InsertText: string?): boolean
-	const Data = self :: SessionData
+local function CanAdd(self: Session, Label: string, InsertText: string?): boolean
+	local Data = self :: SessionData
 
 	return #Data.Items < Constants.ItemLimit
 		and not Data.BlockedLabels[Label]
@@ -60,10 +60,10 @@ end
 -- The label to offer the candidate under, or nil when it cannot be offered. The first candidate of a name gets the
 -- plain name; later ones add their parent's path (`Trove (ReplicatedStorage/Packages)`) while the typed word is
 -- part of the name.
-const function GetCandidateLabel(self: Session, Candidate: ProjectCandidates.Candidate): string?
-	const Data = self :: SessionData
-	const Label = CompletionItems.GetCandidateName(Candidate)
-	const ImportName = Candidate.ImportName
+local function GetCandidateLabel(self: Session, Candidate: ProjectCandidates.Candidate): string?
+	local Data = self :: SessionData
+	local Label = CompletionItems.GetCandidateName(Candidate)
+	local ImportName = Candidate.ImportName
 
 	if CanAdd(self, Label, ImportName) then
 		return Label
@@ -76,20 +76,20 @@ const function GetCandidateLabel(self: Session, Candidate: ProjectCandidates.Can
 		return nil
 	end
 
-	const SearchKey = self.Context.SearchKey
+	local SearchKey = self.Context.SearchKey
 
 	if SearchKey == "" or not string.find(string.lower(Label), SearchKey, 1, true) then
 		return nil
 	end
 
-	const LocatedLabel = `{Label} ({table.concat(Candidate.Path, "/", 1, #Candidate.Path - 1)})`
+	local LocatedLabel = `{Label} ({table.concat(Candidate.Path, "/", 1, #Candidate.Path - 1)})`
 
 	return if Data.BlockedLabels[LocatedLabel] then nil else LocatedLabel
 end
 
 -- Returns whether the item limit was reached.
-const function Append(self: Session, Item: CompletionItems.Item): boolean
-	const Data = self :: SessionData
+local function Append(self: Session, Item: CompletionItems.Item): boolean
+	local Data = self :: SessionData
 
 	Data.BlockedLabels[Item.label] = true
 	Data.Items[#Data.Items + 1] = Item
@@ -98,7 +98,7 @@ const function Append(self: Session, Item: CompletionItems.Item): boolean
 end
 
 -- Appends the candidate's item; Label comes from GetCandidateLabel. Returns whether the item limit was reached.
-const function AppendCandidate(
+local function AppendCandidate(
 	self: Session,
 	Candidate: ProjectCandidates.Candidate,
 	Label: string,
@@ -112,28 +112,28 @@ const function AppendCandidate(
 	return Append(self, CompletionItems.FromCandidate(Candidate, Label, self.Context, Edit, Pending))
 end
 
-const function GetItems(self: Session): {CompletionItems.Item}
+local function GetItems(self: Session): {CompletionItems.Item}
 	return (self :: SessionData).Items
 end
 
-const function IsFull(self: Session): boolean
+local function IsFull(self: Session): boolean
 	return #(self :: SessionData).Items >= Constants.ItemLimit
 end
 
-const function Build(
+local function Build(
 	Settings: SettingsStore.Store,
 	Project: ProjectIndex.Index,
 	Cache: DocumentRegistry.Cache,
 	Context: CompletionContext.Result,
 	ExistingItems: {CompletionContext.ResponseItem}?
 ): Session
-	const Existing: {[string]: boolean} = {}
+	local Existing: {[string]: boolean} = {}
 
 	if ExistingItems then
 		for _, Item in ExistingItems do
 			Existing[Item.label] = true
 
-			const Edit = Item.textEdit
+			local Edit = Item.textEdit
 
 			if Edit and Edit.newText ~= "" then
 				Existing[Edit.newText] = true

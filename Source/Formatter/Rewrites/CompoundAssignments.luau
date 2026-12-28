@@ -18,13 +18,13 @@
           statement, where one name is one variable.
 ]]
 
-const Build = require("./Build")
-const Tree = require("@Formatter/Syntax/Tree")
-const Walk = require("./Walk")
+local Build = require("./Build")
+local Tree = require("@Formatter/Syntax/Tree")
+local Walk = require("./Walk")
 
 type Expression = Tree.Expression
 
-const Operators = {
+local Operators = {
 	["+"] = "+=",
 	["-"] = "-=",
 	["*"] = "*=",
@@ -35,7 +35,7 @@ const Operators = {
 }
 
 -- The node under any parentheses.
-const function Unwrap(Node: Expression): Expression
+local function Unwrap(Node: Expression): Expression
 	local Current = Node
 
 	while Current.Kind == "Parentheses" do
@@ -46,9 +46,9 @@ const function Unwrap(Node: Expression): Expression
 end
 
 -- The resolver's samePureExpression: the same expression, which has no effect to repeat.
-const function SamePure(LeftNode: Expression, RightNode: Expression): boolean
-	const Left = Unwrap(LeftNode)
-	const Right = Unwrap(RightNode)
+local function SamePure(LeftNode: Expression, RightNode: Expression): boolean
+	local Left = Unwrap(LeftNode)
+	local Right = Unwrap(RightNode)
 
 	if Left.Kind == "Name" and Right.Kind == "Name" then
 		return Left.Token.Text == Right.Token.Text
@@ -58,7 +58,7 @@ const function SamePure(LeftNode: Expression, RightNode: Expression): boolean
 		end
 
 		for Index, Mine in Left.Suffixes do
-			const Theirs = Right.Suffixes[Index]
+			local Theirs = Right.Suffixes[Index]
 
 			if Mine.Kind == "DotIndex" and Theirs.Kind == "DotIndex" then
 				if Mine.Name.Text ~= Theirs.Name.Text then
@@ -75,8 +75,8 @@ const function SamePure(LeftNode: Expression, RightNode: Expression): boolean
 
 		return true
 	elseif Left.Kind == "Literal" and Right.Kind == "Literal" then
-		const Text = Left.Token.Text
-		const Kind = Left.Token.Kind
+		local Text = Left.Token.Text
+		local Kind = Left.Token.Kind
 
 		if Kind == "Number" or Kind == "String" then
 			return Right.Token.Kind == Kind and Text == Right.Token.Text
@@ -92,27 +92,27 @@ const function SamePure(LeftNode: Expression, RightNode: Expression): boolean
 	return false
 end
 
-const function VisitAssignment(State: nil, Node: unknown): unknown
-	const Assignment = Node :: Tree.Assignment
-	const Target = Build.Only(Assignment.Targets)
-	const Value = Build.Only(Assignment.Values)
+local function VisitAssignment(State: nil, Node: unknown): unknown
+	local Assignment = Node :: Tree.Assignment
+	local Target = Build.Only(Assignment.Targets)
+	local Value = Build.Only(Assignment.Values)
 
 	if Target == nil or Value == nil or Value.Kind ~= "Binary" then
 		return Node
 	end
 
-	const Operator = Operators[Value.Operator.Text]
+	local Operator = Operators[Value.Operator.Text]
 
 	if Operator == nil or not SamePure(Target, Value.Left) or Build.HasComments(Assignment, false, false) then
 		return Node
 	end
 
-	const Rewritten = Build.Statement(`{Build.Text(Target)} {Operator} {Build.Text(Value.Right)}`)
+	local Rewritten = Build.Statement(`{Build.Text(Target)} {Operator} {Build.Text(Value.Right)}`)
 
 	return Build.Transplant(Rewritten, Assignment, Assignment)
 end
 
-const function CompoundAssignments(Ast: Tree.Ast): Tree.Ast
+local function CompoundAssignments(Ast: Tree.Ast): Tree.Ast
 	return Walk(Ast, {Assignment = VisitAssignment} :: Walk.Hooks<nil>, nil) :: Tree.Ast
 end
 

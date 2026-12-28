@@ -30,27 +30,27 @@
         That release is reported to the pressed control rather than to the shield over it, so the card passes it on.
 ]]
 
-const Analysis = require("./Analysis")
-const Builder = require("@Interface/Builder")
-const Button = require("@Interface/Controls/Button")
-const Checkbox = require("@Interface/Controls/Checkbox")
-const Collapse = require("@Interface/Controls/Collapse")
-const DeleteButton = require("@Interface/Controls/DeleteButton")
-const Dictionary = require("@Shared/Dictionary")
-const EntryCard = require("@Interface/Controls/EntryCard")
-const Hover = require("@Interface/Hover")
-const IconButton = require("@Interface/Controls/IconButton")
-const Motion = require("@Interface/Motion")
-const Names = require("@Settings/Names")
-const Picker = require("@Interface/Controls/Picker")
-const SettingsDefinitions = require("@Settings/Definitions")
-const SettingsStore = require("@Settings/Store")
-const Style = require("@Interface/Style")
-const Syntax = require("@Interface/Syntax")
-const Text = require("@Interface/Text")
-const Tooltip = require("@Interface/Controls/Tooltip")
-const ValidatedInput = require("@Interface/Controls/ValidatedInput")
-const ValueRow = require("@Interface/Controls/ValueRow")
+local Analysis = require("./Analysis")
+local Builder = require("@Interface/Builder")
+local Button = require("@Interface/Controls/Button")
+local Checkbox = require("@Interface/Controls/Checkbox")
+local Collapse = require("@Interface/Controls/Collapse")
+local DeleteButton = require("@Interface/Controls/DeleteButton")
+local Dictionary = require("@Shared/Dictionary")
+local EntryCard = require("@Interface/Controls/EntryCard")
+local Hover = require("@Interface/Hover")
+local IconButton = require("@Interface/Controls/IconButton")
+local Motion = require("@Interface/Motion")
+local Names = require("@Settings/Names")
+local Picker = require("@Interface/Controls/Picker")
+local SettingsDefinitions = require("@Settings/Definitions")
+local SettingsStore = require("@Settings/Store")
+local Style = require("@Interface/Style")
+local Syntax = require("@Interface/Syntax")
+local Text = require("@Interface/Text")
+local Tooltip = require("@Interface/Controls/Tooltip")
+local ValidatedInput = require("@Interface/Controls/ValidatedInput")
+local ValueRow = require("@Interface/Controls/ValueRow")
 
 type Draft = SettingsDefinitions.Draft
 type Import = SettingsDefinitions.Import
@@ -97,13 +97,13 @@ export type Card = {
 	Destroy: () -> (),
 }
 
-const GapHeight = 8
-const SpacedGapHeight = 34
-const HoldSeconds = 0.25
-const DragDistance = 4
-const NoPreview = "Fix the errors above to see the generated lines."
+local GapHeight = 8
+local SpacedGapHeight = 34
+local HoldSeconds = 0.25
+local DragDistance = 4
+local NoPreview = "Fix the errors above to see the generated lines."
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".DefinitionSlot",
 		Properties = {Size = UDim2.fromScale(1, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1},
@@ -322,8 +322,8 @@ const Rules = {
 	{Selector = ".InsertPreview.Placeholder", Priority = 2, Properties = {FontFace = "$Sans", TextSize = 13, LineHeight = 1, TextColor3 = "$Placeholder"}},
 } :: {Style.Rule}
 
-const function BuildGrip(): TextButton
-	const Dots: {Instance} = {}
+local function BuildGrip(): TextButton
+	local Dots: {Instance} = {}
 
 	for _ = 1, 6 do
 		table.insert(Dots, Builder.Create(Instance.new("Frame"), "GripDot"))
@@ -332,14 +332,14 @@ const function BuildGrip(): TextButton
 	return Builder.Create(Instance.new("TextButton"), "Grip", Dots)
 end
 
-const function BuildChip(Name: string, Kind: string?, Missing: boolean, OnRemove: () -> ()): Frame
-	const Label = Builder.Create(Instance.new("TextLabel"), "DepName")
-	const Parts = {Label} :: {Instance}
+local function BuildChip(Name: string, Kind: string?, Missing: boolean, OnRemove: () -> ()): Frame
+	local Label = Builder.Create(Instance.new("TextLabel"), "DepName")
+	local Parts = {Label} :: {Instance}
 
 	Label.Text = if Missing then `<s>{Text.Escape(Name)}</s>` else Text.Escape(Name)
 
 	if Kind then
-		const KindLabel = Builder.Create(Instance.new("TextLabel"), "DepKind")
+		local KindLabel = Builder.Create(Instance.new("TextLabel"), "DepKind")
 
 		KindLabel.Text = Kind
 		table.insert(Parts, KindLabel)
@@ -347,7 +347,7 @@ const function BuildChip(Name: string, Kind: string?, Missing: boolean, OnRemove
 
 	table.insert(Parts, IconButton.Create("Close", OnRemove, "Small"))
 
-	const Chip = Builder.Create(Instance.new("Frame"), if Missing then "Dep Missing" else "Dep", Parts)
+	local Chip = Builder.Create(Instance.new("Frame"), if Missing then "Dep Missing" else "Dep", Parts)
 
 	if Missing then
 		Tooltip.Attach(Chip, `{Name} no longer exists`)
@@ -356,21 +356,21 @@ const function BuildChip(Name: string, Kind: string?, Missing: boolean, OnRemove
 	return Chip
 end
 
-const function Create(Options: Options): Card
-	const Settings = Options.Settings
-	const Drafts = Options.Drafts
-	const Draft = Options.Draft
-	const Imports = Builder.Create(Instance.new("Frame"), "Deps")
-	const Aliases = Builder.Create(Instance.new("Frame"), "Deps")
-	const ProblemList = Builder.Create(Instance.new("Frame"), "ProblemList")
-	const Preview = Builder.Create(Instance.new("TextLabel"), "InsertPreview")
-	const Grip = BuildGrip()
-	const GapLine = Builder.Create(Instance.new("Frame"), "GapLine")
-	const GapToggle = Builder.Create(Instance.new("TextButton"), "GapToggle")
-	const Gap = Builder.Create(Instance.new("Frame"), "Gap", {GapLine, GapToggle})
-	const GapResize = Motion.Channel(Gap, Motion.Fast)
-	const Chips: {Instance} = {}
-	const Fixes: {Analysis.Fix} = {}
+local function Create(Options: Options): Card
+	local Settings = Options.Settings
+	local Drafts = Options.Drafts
+	local Draft = Options.Draft
+	local Imports = Builder.Create(Instance.new("Frame"), "Deps")
+	local Aliases = Builder.Create(Instance.new("Frame"), "Deps")
+	local ProblemList = Builder.Create(Instance.new("Frame"), "ProblemList")
+	local Preview = Builder.Create(Instance.new("TextLabel"), "InsertPreview")
+	local Grip = BuildGrip()
+	local GapLine = Builder.Create(Instance.new("Frame"), "GapLine")
+	local GapToggle = Builder.Create(Instance.new("TextButton"), "GapToggle")
+	local Gap = Builder.Create(Instance.new("Frame"), "Gap", {GapLine, GapToggle})
+	local GapResize = Motion.Channel(Gap, Motion.Fast)
+	local Chips: {Instance} = {}
+	local Fixes: {Analysis.Fix} = {}
 	-- What the chips, problem lines, preview and gap were last drawn from; Sync redraws a part only when it changed.
 	local DrawnChips = ""
 	local DrawnProblems = ""
@@ -382,12 +382,12 @@ const function Create(Options: Options): Card
 	local PressY = 0
 	local PointerY = 0
 
-	const function SelfKey(): string
+	local function SelfKey(): string
 		return Names.DefinitionKey(Draft.Name)
 	end
 
-	const function ValidateName(Value: string): string
-		const Trimmed = Text.Trim(Value)
+	local function ValidateName(Value: string): string
+		local Trimmed = Text.Trim(Value)
 
 		for _, Alias in Draft.Aliases do
 			if string.lower(Alias) == string.lower(Trimmed) then
@@ -398,7 +398,7 @@ const function Create(Options: Options): Card
 		return Names.Problem(Settings, Value, SelfKey())
 	end
 
-	const function OnName(Value: string)
+	local function OnName(Value: string)
 		if Value ~= Draft.Name then
 			Options.Renames[Draft.Name] = Draft
 			Options.Renames[Value] = nil
@@ -408,9 +408,9 @@ const function Create(Options: Options): Card
 	end
 
 	-- Aliases share the name rules, and may not repeat the definition's own name or other aliases.
-	const function ValidateAlias(Value: string): string
-		const Trimmed = Text.Trim(Value)
-		const Lower = string.lower(Trimmed)
+	local function ValidateAlias(Value: string): string
+		local Trimmed = Text.Trim(Value)
+		local Lower = string.lower(Trimmed)
 
 		if Trimmed == "" then
 			return ""
@@ -427,7 +427,7 @@ const function Create(Options: Options): Card
 		return Names.Problem(Settings, Value, SelfKey())
 	end
 
-	const NameInput = ValidatedInput.Create({
+	local NameInput = ValidatedInput.Create({
 		Value = Draft.Name,
 		Placeholder = "DefinitionName",
 		Tags = "ValueInput Code",
@@ -435,14 +435,14 @@ const function Create(Options: Options): Card
 		OnCommit = OnName,
 	})
 
-	const function OnAlias(Value: string)
+	local function OnAlias(Value: string)
 		if Value ~= "" then
 			table.insert(Draft.Aliases, Value)
 			Options.Changed()
 		end
 	end
 
-	const AliasInput = ValidatedInput.Create({
+	local AliasInput = ValidatedInput.Create({
 		Value = "",
 		Placeholder = "Add alias",
 		Tags = "AliasInput",
@@ -450,14 +450,14 @@ const function Create(Options: Options): Card
 		OnCommit = OnAlias,
 	})
 
-	const function OnDescription(Value: string)
+	local function OnDescription(Value: string)
 		if Value ~= Draft.Detail then
 			Draft.Detail = Value
 			Options.Changed()
 		end
 	end
 
-	const DescriptionInput = ValidatedInput.Create({
+	local DescriptionInput = ValidatedInput.Create({
 		Value = Draft.Detail,
 		Placeholder = "Shown next to the completion",
 		Tags = "ValueInput",
@@ -465,14 +465,14 @@ const function Create(Options: Options): Card
 	})
 
 	-- The expression and type are taken while typing (below), so their commits have nothing left to do.
-	const function Ignore(Value: string) end
+	local function Ignore(Value: string) end
 
 	-- Expression and type update every card while typing (other definitions may import this one).
-	const ExpressionInput = ValidatedInput.Create({Value = Draft.Expression, Placeholder = "Players.LocalPlayer", Tags = "ValueInput Code", OnCommit = Ignore})
-	const KindInput = ValidatedInput.Create({Value = Draft.Kind, Placeholder = "None", Tags = "ValueInput Code", OnCommit = Ignore})
+	local ExpressionInput = ValidatedInput.Create({Value = Draft.Expression, Placeholder = "Players.LocalPlayer", Tags = "ValueInput Code", OnCommit = Ignore})
+	local KindInput = ValidatedInput.Create({Value = Draft.Kind, Placeholder = "None", Tags = "ValueInput Code", OnCommit = Ignore})
 
 	ExpressionInput:GetPropertyChangedSignal("Text"):Connect(function()
-		const Value = Text.Trim(ExpressionInput.Text)
+		local Value = Text.Trim(ExpressionInput.Text)
 
 		if Value ~= Draft.Expression then
 			Draft.Expression = Value
@@ -480,7 +480,7 @@ const function Create(Options: Options): Card
 		end
 	end)
 	KindInput:GetPropertyChangedSignal("Text"):Connect(function()
-		const Value = Text.Trim(KindInput.Text)
+		local Value = Text.Trim(KindInput.Text)
 
 		if Value ~= Draft.Kind then
 			Draft.Kind = Value
@@ -488,20 +488,20 @@ const function Create(Options: Options): Card
 		end
 	end)
 
-	const ClientCheck = Checkbox.Create("Client", Draft.Client, function(Value: boolean)
+	local ClientCheck = Checkbox.Create("Client", Draft.Client, function(Value: boolean)
 		Draft.Client = Value
 		Options.Changed()
 	end)
-	const ServerCheck = Checkbox.Create("Server", Draft.Server, function(Value: boolean)
+	local ServerCheck = Checkbox.Create("Server", Draft.Server, function(Value: boolean)
 		Draft.Server = Value
 		Options.Changed()
 	end)
-	const PluginCheck = Checkbox.Create("Plugins", Draft.Plugin, function(Value: boolean)
+	local PluginCheck = Checkbox.Create("Plugins", Draft.Plugin, function(Value: boolean)
 		Draft.Plugin = Value
 		Options.Changed()
 	end)
 
-	const function SyncInputs()
+	local function SyncInputs()
 		NameInput.Text = Draft.Name
 		Builder.SetTag(NameInput, "Invalid", false)
 		DescriptionInput.Text = Draft.Detail
@@ -512,9 +512,9 @@ const function Create(Options: Options): Card
 		PluginCheck.Set(Draft.Plugin)
 	end
 
-	const function OnReset()
-		if const Builtin = Draft.Builtin then
-			if const Default = SettingsDefinitions.BuiltinDraft(Builtin, Draft.Spaced) then
+	local function OnReset()
+		if local Builtin = Draft.Builtin then
+			if local Default = SettingsDefinitions.BuiltinDraft(Builtin, Draft.Spaced) then
 				if Default.Name ~= Draft.Name then
 					Options.Renames[Draft.Name] = Draft
 					Options.Renames[Default.Name] = nil
@@ -536,11 +536,11 @@ const function Create(Options: Options): Card
 		end
 	end
 
-	const ResetButton = Button.Create("Reset", "Default", OnReset)
-	const Actions = {ResetButton} :: {Instance}
+	local ResetButton = Button.Create("Reset", "Default", OnReset)
+	local Actions = {ResetButton} :: {Instance}
 
 	if Draft.Builtin then
-		const BuiltinTag = Builder.Create(Instance.new("TextLabel"), "EntryTag")
+		local BuiltinTag = Builder.Create(Instance.new("TextLabel"), "EntryTag")
 
 		BuiltinTag.Text = "Built-in"
 		table.insert(Actions, 1, BuiltinTag)
@@ -548,9 +548,9 @@ const function Create(Options: Options): Card
 		table.insert(Actions, DeleteButton.Create(Options.OnDelete))
 	end
 
-	const ProblemRow = ValueRow.Create({Label = "Problems", Value = ProblemList, Tags = "Tall"})
+	local ProblemRow = ValueRow.Create({Label = "Problems", Value = ProblemList, Tags = "Tall"})
 
-	const function OnToggle()
+	local function OnToggle()
 		if Held then
 			Held = false
 		else
@@ -558,7 +558,7 @@ const function Create(Options: Options): Card
 		end
 	end
 
-	const View = EntryCard.Create({
+	local View = EntryCard.Create({
 		Open = Options.Open,
 		OnToggle = OnToggle,
 		Actions = Actions,
@@ -577,16 +577,16 @@ const function Create(Options: Options): Card
 			ValueRow.Create({Label = "Preview", Value = Preview, Tags = "Tall"}).Instance,
 		},
 	})
-	const Body = Builder.Create(Instance.new("Frame"), "DefinitionBody")
-	const Holder = Builder.Create(Instance.new("Frame"), "DefinitionHolder", {Body})
-	const Slot = Builder.Create(Instance.new("Frame"), "DefinitionSlot", {Gap, Holder})
-	const Wrapper = Collapse.Create(View.Instance, not Options.Entering)
-	const Shift = Motion.Channel(Body, Motion.Smooth)
+	local Body = Builder.Create(Instance.new("Frame"), "DefinitionBody")
+	local Holder = Builder.Create(Instance.new("Frame"), "DefinitionHolder", {Body})
+	local Slot = Builder.Create(Instance.new("Frame"), "DefinitionSlot", {Gap, Holder})
+	local Wrapper = Collapse.Create(View.Instance, not Options.Entering)
+	local Shift = Motion.Channel(Body, Motion.Smooth)
 
 	-- The card goes into the finished slot, so its instances move once.
 	Wrapper.Instance.Parent = Body
 
-	const function PickImport(Picked: Picker.Item<Import>)
+	local function PickImport(Picked: Picker.Item<Import>)
 		table.insert(Draft.Imports, {Kind = Picked.Value.Kind, Name = Picked.Value.Name})
 
 		if Draft.Expression == "" then
@@ -598,12 +598,12 @@ const function Create(Options: Options): Card
 	end
 
 	-- Other definitions and every service; the picker orders them itself.
-	const function AddImport()
-		const Choices: {Picker.Item<Import>} = {}
+	local function AddImport()
+		local Choices: {Picker.Item<Import>} = {}
 
 		for _, Other in Drafts do
 			if Other ~= Draft then
-				const Taken = Analysis.Imported(Draft, Other.Name) ~= nil
+				local Taken = Analysis.Imported(Draft, Other.Name) ~= nil
 
 				table.insert(Choices, {
 					Name = Other.Name,
@@ -616,7 +616,7 @@ const function Create(Options: Options): Card
 		end
 
 		for Service, Info in Dictionary.Services do
-			const Taken = Analysis.Imported(Draft, Service) ~= nil
+			local Taken = Analysis.Imported(Draft, Service) ~= nil
 
 			table.insert(Choices, {
 				Name = Service,
@@ -636,11 +636,11 @@ const function Create(Options: Options): Card
 		})
 	end
 
-	const AddButton = Button.Create("Add", "Default", AddImport, "Plus")
+	local AddButton = Button.Create("Add", "Default", AddImport, "Plus")
 
 	-- Chips remove by name: a redraw is skipped while the names read the same, even when the import tables were
 	-- replaced (a reset).
-	const function RemoveImport(Name: string)
+	local function RemoveImport(Name: string)
 		for Index, Import in Draft.Imports do
 			if Import.Name == Name then
 				table.remove(Draft.Imports, Index)
@@ -652,13 +652,13 @@ const function Create(Options: Options): Card
 		Options.Changed()
 	end
 
-	const function RemoveAlias(Alias: string)
+	local function RemoveAlias(Alias: string)
 		table.remove(Draft.Aliases, table.find(Draft.Aliases, Alias) :: number)
 		Options.Changed()
 	end
 
-	const function SyncChips()
-		const Parts: {string} = {}
+	local function SyncChips()
+		local Parts: {string} = {}
 
 		-- A committed alias became a chip; text left in the box after a rejected commit is dropped on the next redraw.
 		if not AliasInput:IsFocused() then
@@ -672,7 +672,7 @@ const function Create(Options: Options): Card
 		table.insert(Parts, "Aliases")
 		table.move(Draft.Aliases, 1, #Draft.Aliases, #Parts + 1, Parts)
 
-		const Drawn = table.concat(Parts, "\n")
+		local Drawn = table.concat(Parts, "\n")
 
 		if Drawn == DrawnChips then
 			return
@@ -687,14 +687,14 @@ const function Create(Options: Options): Card
 		table.clear(Chips)
 
 		for Index, Import in Draft.Imports do
-			const Name = Import.Name
-			const Missing = Import.Kind == "Definition" and not Analysis.Find(Drafts, Name)
+			local Name = Import.Name
+			local Missing = Import.Kind == "Definition" and not Analysis.Find(Drafts, Name)
 
-			const function Remove()
+			local function Remove()
 				RemoveImport(Name)
 			end
 
-			const Chip = BuildChip(Name, if Import.Kind == "Service" then "service" else "definition", Missing, Remove)
+			local Chip = BuildChip(Name, if Import.Kind == "Service" then "service" else "definition", Missing, Remove)
 
 			Chip.LayoutOrder = Index
 			Chip.Parent = Imports
@@ -702,11 +702,11 @@ const function Create(Options: Options): Card
 		end
 
 		for Index, Alias in Draft.Aliases do
-			const function Remove()
+			local function Remove()
 				RemoveAlias(Alias)
 			end
 
-			const Chip = BuildChip(Alias, nil, false, Remove)
+			local Chip = BuildChip(Alias, nil, false, Remove)
 
 			Chip.LayoutOrder = Index
 			Chip.Parent = Aliases
@@ -718,9 +718,9 @@ const function Create(Options: Options): Card
 	end
 
 	-- Problem lines are rebuilt only when their text changes; a fix button runs the newest fix at its place in Fixes.
-	const function SyncProblems(Result: Analysis.Result)
-		const Groups = {{Level = "Error", Problems = Result.Errors}, {Level = "Caution", Problems = Result.Cautions}}
-		const Parts: {string} = {}
+	local function SyncProblems(Result: Analysis.Result)
+		local Groups = {{Level = "Error", Problems = Result.Errors}, {Level = "Caution", Problems = Result.Cautions}}
+		local Parts: {string} = {}
 
 		table.clear(Fixes)
 
@@ -728,7 +728,7 @@ const function Create(Options: Options): Card
 			table.insert(Parts, Group.Level)
 
 			for _, Problem in Group.Problems do
-				const Fix = Problem.Fix
+				local Fix = Problem.Fix
 
 				table.insert(Parts, if Fix then `{Problem.Text}\t{Fix.Label}` else Problem.Text)
 
@@ -738,7 +738,7 @@ const function Create(Options: Options): Card
 			end
 		end
 
-		const Drawn = table.concat(Parts, "\n")
+		local Drawn = table.concat(Parts, "\n")
 
 		if Drawn == DrawnProblems then
 			return
@@ -747,22 +747,22 @@ const function Create(Options: Options): Card
 		DrawnProblems = Drawn
 		ProblemList:ClearAllChildren()
 
-		const Lines: {Instance} = {}
+		local Lines: {Instance} = {}
 		local FixCount = 0
 
 		for _, Group in Groups do
 			for _, Problem in Group.Problems do
-				const Label = Builder.Create(Instance.new("TextLabel"), "ProblemText")
-				const LineParts = {Label} :: {Instance}
+				local Label = Builder.Create(Instance.new("TextLabel"), "ProblemText")
+				local LineParts = {Label} :: {Instance}
 
 				Label.Text = Problem.Text
 
-				if const Fix = Problem.Fix then
+				if local Fix = Problem.Fix then
 					FixCount += 1
 
-					const FixIndex = FixCount
+					local FixIndex = FixCount
 
-					const function Run()
+					local function Run()
 						Fixes[FixIndex].Run()
 						Options.Fixed()
 					end
@@ -777,8 +777,8 @@ const function Create(Options: Options): Card
 		Builder.Create(ProblemList, "", Lines)
 	end
 
-	const function PaintPreview()
-		if const Source = DrawnPreview then
+	local function PaintPreview()
+		if local Source = DrawnPreview then
 			Preview.Text = Syntax.Highlight(Source)
 			Builder.SetTag(Preview, "Placeholder", false)
 		else
@@ -787,14 +787,14 @@ const function Create(Options: Options): Card
 		end
 	end
 
-	const function SyncGap(Instant: boolean)
-		const Spaced = Draft.Spaced
+	local function SyncGap(Instant: boolean)
+		local Spaced = Draft.Spaced
 
 		if Spaced == DrawnSpaced then
 			return
 		end
 
-		const Height = UDim2.new(1, 0, 0, if Spaced then SpacedGapHeight else GapHeight)
+		local Height = UDim2.new(1, 0, 0, if Spaced then SpacedGapHeight else GapHeight)
 
 		if DrawnSpaced == nil or Instant then
 			GapResize:Stop()
@@ -809,11 +809,11 @@ const function Create(Options: Options): Card
 		Tooltip.SetText(GapToggle, if Spaced then "Remove the empty line between these definitions" else "Separate these definitions with an empty line")
 	end
 
-	const function Sync(Query: string, GapHidden: boolean)
-		const Result = Analysis.Analyze(Settings, Drafts, Draft, Options.Renames)
-		const HasProblems = #Result.Errors + #Result.Cautions > 0
-		const Default = if Draft.Builtin then SettingsDefinitions.BuiltinDraft(Draft.Builtin, Draft.Spaced) else nil
-		const Source = if Result.Lines then table.concat(Result.Lines, "\n") else nil
+	local function Sync(Query: string, GapHidden: boolean)
+		local Result = Analysis.Analyze(Settings, Drafts, Draft, Options.Renames)
+		local HasProblems = #Result.Errors + #Result.Cautions > 0
+		local Default = if Draft.Builtin then SettingsDefinitions.BuiltinDraft(Draft.Builtin, Draft.Spaced) else nil
+		local Source = if Result.Lines then table.concat(Result.Lines, "\n") else nil
 
 		View.Name.Text = Text.Highlight(Draft.Name, Query)
 		View.Detail.Text = Text.Highlight(if Draft.Detail ~= "" then Draft.Detail else Draft.Expression, Query)
@@ -836,28 +836,28 @@ const function Create(Options: Options): Card
 		SyncGap(false)
 	end
 
-	const function SnapGap()
+	local function SnapGap()
 		SyncGap(true)
 	end
 
-	const function MeasureGap(): number
+	local function MeasureGap(): number
 		return if Gap.Visible then Gap.AbsoluteSize.Y else 0
 	end
 
 	-- Syntax colors are literal RichText colors, so the preview repaints when Studio's editor colors change.
-	const StopWatching = Syntax.WatchColors(PaintPreview)
+	local StopWatching = Syntax.WatchColors(PaintPreview)
 
-	const function CancelHold()
+	local function CancelHold()
 		Pressed = false
 
-		if const Pending = Holding then
+		if local Pending = Holding then
 			Holding = nil
 			task.cancel(Pending)
 		end
 	end
 
 	-- Starts the drag of a press still held.
-	const function PickUp()
+	local function PickUp()
 		if Pressed then
 			CancelHold()
 			Held = Options.OnHold(PointerY)
@@ -865,7 +865,7 @@ const function Create(Options: Options): Card
 	end
 
 	-- A press on Target becomes a drag once held, moved or taken outside Target; released before that, it is a click.
-	const function WatchHold(Target: GuiObject)
+	local function WatchHold(Target: GuiObject)
 		Target.InputBegan:Connect(function(Input: InputObject)
 			if Input.UserInputType == Enum.UserInputType.MouseButton1 then
 				CancelHold()
@@ -897,24 +897,24 @@ const function Create(Options: Options): Card
 		Target.MouseLeave:Connect(PickUp)
 	end
 
-	const function Destroy()
+	local function Destroy()
 		CancelHold()
 		StopWatching()
 		GapResize:Destroy()
 		Shift:Destroy()
 	end
 
-	const function Place(Offset: number)
+	local function Place(Offset: number)
 		Shift:Stop()
 		Body.Position = UDim2.fromOffset(0, Offset)
 	end
 
-	const function Slide(By: number)
+	local function Slide(By: number)
 		Place(Body.Position.Y.Offset + By)
 		Shift:To({Position = UDim2.new()})
 	end
 
-	const function Lift(Lifted: boolean)
+	local function Lift(Lifted: boolean)
 		Slot.ZIndex = if Lifted then 2 else 1
 		Builder.SetTag(View.Instance, "Dragging", Lifted)
 	end

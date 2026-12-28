@@ -18,10 +18,10 @@
         widths are memoized per layout, purpose and node; each node is measured once.
 ]]
 
-const Space = require("./Space")
-const Style = require("./Style")
-const Trivia = require("./Trivia")
-const Tree = require("@Formatter/Syntax/Tree")
+local Space = require("./Space")
+local Style = require("./Style")
+local Trivia = require("./Trivia")
+local Tree = require("@Formatter/Syntax/Tree")
 
 type Context = Style.Context
 type Shape = Space.Shape
@@ -29,7 +29,7 @@ type Shape = Space.Shape
 -- The printed length of Node laid out by Lay without a width limit (line breaks and indentation included), and
 -- whether that layout is one line: it spans lines for a comment or a part that never fits on one line. Purpose
 -- names what Lay does with Node, since one node can be laid out differently in different places.
-const function Measure(Context: Context, Purpose: string, Node: unknown, Lay: (Shape) -> unknown): (number, boolean)
+local function Measure(Context: Context, Purpose: string, Node: unknown, Lay: (Shape) -> unknown): (number, boolean)
 	local Known = Context.Widths[Purpose]
 
 	if Known == nil then
@@ -37,14 +37,14 @@ const function Measure(Context: Context, Purpose: string, Node: unknown, Lay: (S
 		Context.Widths[Purpose] = Known
 	end
 
-	const Cached = Known[Node]
+	local Cached = Known[Node]
 
 	if Cached ~= nil then
 		return Cached.Width, Cached.OneLine
 	end
 
-	const Text = Tree.Print(Trivia.Strip(Lay(Space.WithInfiniteWidth(Style.RootShape(Context)))))
-	const Measured = {Width = #Text, OneLine = string.find(Text, "\n", 1, true) == nil}
+	local Text = Tree.Print(Trivia.Strip(Lay(Space.WithInfiniteWidth(Style.RootShape(Context)))))
+	local Measured = {Width = #Text, OneLine = string.find(Text, "\n", 1, true) == nil}
 
 	Known[Node] = Measured
 

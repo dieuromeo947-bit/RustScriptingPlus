@@ -20,9 +20,9 @@
         The dot and the spacer before the extras exist only on rows that use them.
 ]]
 
-const Builder = require("@Interface/Builder")
-const Hover = require("@Interface/Hover")
-const Style = require("@Interface/Style")
+local Builder = require("@Interface/Builder")
+local Hover = require("@Interface/Hover")
+local Style = require("@Interface/Style")
 
 export type Options = {
 	Label: string,
@@ -40,7 +40,7 @@ export type ValueRow = {
 	Label: Frame,
 }
 
-const Rules = {
+local Rules = {
 	{
 		Selector = ".Row",
 		Properties = {Size = UDim2.new(1, 0, 0, 35), AutomaticSize = Enum.AutomaticSize.None, BackgroundTransparency = 0, BackgroundColor3 = "$Surface"},
@@ -151,9 +151,9 @@ const Rules = {
 } :: {Style.Rule}
 
 -- A row with LabelParts in its label cell and ValueParts in its value cell; returns the row and its label cell.
-const function Build(LabelParts: {Instance}, ValueParts: {Instance}, Tags: string?): (Frame, Frame)
-	const Label = Builder.Create(Instance.new("Frame"), "Label", LabelParts)
-	const Row = Builder.Create(Instance.new("Frame"), `Row {Tags or ""}`, {
+local function Build(LabelParts: {Instance}, ValueParts: {Instance}, Tags: string?): (Frame, Frame)
+	local Label = Builder.Create(Instance.new("Frame"), "Label", LabelParts)
+	local Row = Builder.Create(Instance.new("Frame"), `Row {Tags or ""}`, {
 		Label,
 		Builder.Create(Instance.new("Frame"), "Divider"),
 		Builder.Create(Instance.new("Frame"), "Value", ValueParts),
@@ -164,20 +164,20 @@ const function Build(LabelParts: {Instance}, ValueParts: {Instance}, Tags: strin
 	return Row, Label
 end
 
-const function Create(Options: Options): ValueRow
-	const Text = Builder.Create(Instance.new("TextLabel"), "Text")
-	const LabelParts = {Text} :: {Instance}
+local function Create(Options: Options): ValueRow
+	local Text = Builder.Create(Instance.new("TextLabel"), "Text")
+	local LabelParts = {Text} :: {Instance}
 
 	if Options.Changeable then
 		table.insert(LabelParts, Builder.Create(Instance.new("Frame"), "ChangedDot"))
 	end
 
-	if const Extras = Options.Extras then
+	if local Extras = Options.Extras then
 		table.insert(LabelParts, Builder.Create(Instance.new("Frame"), "Spacer"))
 		table.move(Extras, 1, #Extras, #LabelParts + 1, LabelParts)
 	end
 
-	const Row, Label = Build(LabelParts, {Options.Value}, Options.Tags)
+	local Row, Label = Build(LabelParts, {Options.Value}, Options.Tags)
 
 	Text.Text = Options.Label
 

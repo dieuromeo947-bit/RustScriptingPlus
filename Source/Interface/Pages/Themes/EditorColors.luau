@@ -15,15 +15,15 @@
         Apply rewrites every Script Editor color setting the palette names; Studio can freeze briefly while it does.
 ]]
 
-const Palettes = require("./Palettes")
+local Palettes = require("./Palettes")
 
 type StudioColors = Studio & {[string]: Color3 | Enum.StudioScriptEditorColorPresets}
 
 -- Colors compared to recognize the applied palette; together they tell every theme apart.
-const IdentityKeys = {"Background Color", "Text Color", "Keyword Color", "String Color", "Comment Color", "Number Color"}
+local IdentityKeys = {"Background Color", "Text Color", "Keyword Color", "String Color", "Comment Color", "Number Color"}
 
-const function Apply(Palette: Palettes.Palette)
-	const Studio = settings().Studio :: StudioColors
+local function Apply(Palette: Palettes.Palette)
+	local Studio = settings().Studio :: StudioColors
 
 	Studio["Script Editor Color Preset"] = Enum.StudioScriptEditorColorPresets.Custom
 
@@ -32,12 +32,12 @@ const function Apply(Palette: Palettes.Palette)
 	end
 end
 
-const function IsApplied(Palette: Palettes.Palette): boolean
-	const Studio = settings().Studio :: StudioColors
+local function IsApplied(Palette: Palettes.Palette): boolean
+	local Studio = settings().Studio :: StudioColors
 
 	for _, Key in IdentityKeys do
-		const Hex = Palette[Key]
-		const Current = Studio[Key]
+		local Hex = Palette[Key]
+		local Current = Studio[Key]
 
 		if Hex and typeof(Current) == "Color3" and Current:ToHex() ~= Color3.fromHex(Hex):ToHex() then
 			return false

@@ -18,16 +18,16 @@
         Observes project instances and rebuilds only the candidate groups invalidated by those changes.
 ]]
 
-const ObjectIndex = require("./ObjectIndex")
-const Precompute = require("./Precompute")
-const ProjectCandidates = require("./Candidates")
-const ProjectWatchers = require("./Watchers")
-const ProjectRoots = require("./Roots")
-const ProjectWorld = require("./World")
+local ObjectIndex = require("./ObjectIndex")
+local Precompute = require("./Precompute")
+local ProjectCandidates = require("./Candidates")
+local ProjectWatchers = require("./Watchers")
+local ProjectRoots = require("./Roots")
+local ProjectWorld = require("./World")
 
-const SettingsInvalidation = require("@Settings/Invalidation")
-const SettingsStore = require("@Settings/Store")
-const SettingsSnapshot = require("@Settings/Snapshot")
+local SettingsInvalidation = require("@Settings/Invalidation")
+local SettingsStore = require("@Settings/Store")
+local SettingsSnapshot = require("@Settings/Snapshot")
 
 export type Index = {
 	GetActiveScript: (Index) -> LuaSourceContainer?,
@@ -58,22 +58,22 @@ type IndexData = Index & {
 	Destroyed: boolean,
 }
 
-const function ReadNoImportTag(Settings: SettingsStore.Store): string
+local function ReadNoImportTag(Settings: SettingsStore.Store): string
 	return SettingsSnapshot.GetOptionalString(Settings, "NoImportTag") or ""
 end
 
-const function ReadCustomNameAttribute(Settings: SettingsStore.Store): string
+local function ReadCustomNameAttribute(Settings: SettingsStore.Store): string
 	return SettingsSnapshot.GetOptionalString(Settings, "CustomNameAttribute") or ""
 end
 
-const function MarkRootsDirty(Data: IndexData)
+local function MarkRootsDirty(Data: IndexData)
 	Data.RootsDirty = true
 	Data.Watchers:MarkDirty("Modules")
 	Data.Watchers:MarkDirty("References")
 end
 
-const function RefreshRoots(Data: IndexData)
-	const Roots = ProjectRoots.Resolve(Data.Settings, Data.ActiveScript, Data.World)
+local function RefreshRoots(Data: IndexData)
+	local Roots = ProjectRoots.Resolve(Data.Settings, Data.ActiveScript, Data.World)
 
 	if ProjectRoots.Equal(Data.Roots.Modules, Roots.Modules) and ProjectRoots.Equal(Data.Roots.References, Roots.References) then
 		return
@@ -85,7 +85,7 @@ const function RefreshRoots(Data: IndexData)
 	Data.Watchers:MarkDirty("References")
 end
 
-const function RefreshObjects(
+local function RefreshObjects(
 	Data: IndexData,
 	Group: "Modules" | "References",
 	Objects: ObjectIndex.ObjectIndex,
@@ -101,8 +101,8 @@ const function RefreshObjects(
 	Data.Watchers:ClearDirty(Group)
 end
 
-const function RefreshDirty(self: Index)
-	const Data = self :: IndexData
+local function RefreshDirty(self: Index)
+	local Data = self :: IndexData
 
 	if Data.Destroyed then
 		return
@@ -117,7 +117,7 @@ const function RefreshDirty(self: Index)
 		return
 	end
 
-	const Options = Precompute.ReadOptions(Data.Settings, Data.ActiveScript)
+	local Options = Precompute.ReadOptions(Data.Settings, Data.ActiveScript)
 
 	if Data.Watchers:IsDirty("Modules") then
 		RefreshObjects(Data, "Modules", Data.Modules, Data.Roots.Modules, Options)
@@ -133,7 +133,7 @@ const function RefreshDirty(self: Index)
 	end
 end
 
-const function ScheduleRefresh(Data: IndexData)
+local function ScheduleRefresh(Data: IndexData)
 	if Data.Destroyed or Data.RefreshScheduled then
 		return
 	end
@@ -145,54 +145,54 @@ const function ScheduleRefresh(Data: IndexData)
 	end)
 end
 
-const function IsGroupDirty(self: Index, Group: ProjectWatchers.DirtyGroup): boolean
-	const Data = self :: IndexData
+local function IsGroupDirty(self: Index, Group: ProjectWatchers.DirtyGroup): boolean
+	local Data = self :: IndexData
 
 	return Data.Watchers:IsDirty(Group)
 end
 
-const function GetActiveScript(self: Index): LuaSourceContainer?
-	const Data = self :: IndexData
+local function GetActiveScript(self: Index): LuaSourceContainer?
+	local Data = self :: IndexData
 
 	return Data.ActiveScript
 end
 
-const function ForEachModules(self: Index, Visit: (ProjectCandidates.Candidate) -> boolean)
-	const Data = self :: IndexData
+local function ForEachModules(self: Index, Visit: (ProjectCandidates.Candidate) -> boolean)
+	local Data = self :: IndexData
 
 	Data.Modules:ForEach(Visit)
 end
 
-const function ForEachMatchingModules(
+local function ForEachMatchingModules(
 	self: Index,
 	SearchKey: string,
 	AllowShortSearch: boolean?,
 	Visit: (ProjectCandidates.Candidate) -> boolean
 )
-	const Data = self :: IndexData
+	local Data = self :: IndexData
 
 	Data.Modules:ForEachMatching(SearchKey, AllowShortSearch, Visit)
 end
 
-const function ForEachReferences(self: Index, Visit: (ProjectCandidates.Candidate) -> boolean)
-	const Data = self :: IndexData
+local function ForEachReferences(self: Index, Visit: (ProjectCandidates.Candidate) -> boolean)
+	local Data = self :: IndexData
 
 	Data.References:ForEach(Visit)
 end
 
-const function ForEachMatchingReferences(
+local function ForEachMatchingReferences(
 	self: Index,
 	SearchKey: string,
 	AllowShortSearch: boolean?,
 	Visit: (ProjectCandidates.Candidate) -> boolean
 )
-	const Data = self :: IndexData
+	local Data = self :: IndexData
 
 	Data.References:ForEachMatching(SearchKey, AllowShortSearch, Visit)
 end
 
-const function ForEachDefinitions(self: Index, Visit: (ProjectCandidates.Candidate) -> boolean)
-	const Data = self :: IndexData
+local function ForEachDefinitions(self: Index, Visit: (ProjectCandidates.Candidate) -> boolean)
+	local Data = self :: IndexData
 
 	for _, Candidate in Data.Definitions do
 		if Visit(Candidate) then
@@ -201,14 +201,14 @@ const function ForEachDefinitions(self: Index, Visit: (ProjectCandidates.Candida
 	end
 end
 
-const function ApplyInvalidation(self: Index, Invalidation: SettingsInvalidation.Result)
-	const Data = self :: IndexData
+local function ApplyInvalidation(self: Index, Invalidation: SettingsInvalidation.Result)
+	local Data = self :: IndexData
 
 	if Data.Destroyed then
 		return
 	end
 
-	const Tags = Invalidation.Tags
+	local Tags = Invalidation.Tags
 
 	if Tags.ModuleCandidates or Tags.ReferenceCandidates then
 		Data.RootsDirty = true
@@ -229,8 +229,8 @@ const function ApplyInvalidation(self: Index, Invalidation: SettingsInvalidation
 	end
 end
 
-const function SetActiveScript(self: Index, Script: LuaSourceContainer?)
-	const Data = self :: IndexData
+local function SetActiveScript(self: Index, Script: LuaSourceContainer?)
+	local Data = self :: IndexData
 
 	if Data.Destroyed then
 		return
@@ -242,8 +242,8 @@ const function SetActiveScript(self: Index, Script: LuaSourceContainer?)
 	RefreshDirty(self)
 end
 
-const function Destroy(self: Index)
-	const Data = self :: IndexData
+local function Destroy(self: Index)
+	local Data = self :: IndexData
 
 	if Data.Destroyed then
 		return
@@ -265,12 +265,12 @@ const function Destroy(self: Index)
 	table.clear(Data.RootConnections)
 end
 
-const function Build(Settings: SettingsStore.Store, World: ProjectWorld.Adapter?, TagSource: ProjectWatchers.TagSource?): Index
-	const ResolvedWorld = World or ProjectWorld()
-	const Roots = ProjectRoots.Resolve(Settings, nil, ResolvedWorld)
+local function Build(Settings: SettingsStore.Store, World: ProjectWorld.Adapter?, TagSource: ProjectWatchers.TagSource?): Index
+	local ResolvedWorld = World or ProjectWorld()
+	local Roots = ProjectRoots.Resolve(Settings, nil, ResolvedWorld)
 	local Data: IndexData
 
-	const Watchers = ProjectWatchers(TagSource, function()
+	local Watchers = ProjectWatchers(TagSource, function()
 		ScheduleRefresh(Data)
 	end)
 
@@ -308,7 +308,7 @@ const function Build(Settings: SettingsStore.Store, World: ProjectWorld.Adapter?
 	Watchers:MarkDirty("Definitions")
 
 	if not World then
-		const function OnRootChanged()
+		local function OnRootChanged()
 			MarkRootsDirty(Data)
 		end
 

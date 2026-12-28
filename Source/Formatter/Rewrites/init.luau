@@ -16,13 +16,13 @@
         the earlier rewrites made. Padding runs after layout, on the laid-out tree, so it is its own module.
 ]]
 
-const Bindings = require("@self/Bindings")
-const CompoundAssignments = require("@self/CompoundAssignments")
-const Const = require("@self/Const")
-const IfExpressions = require("@self/IfExpressions")
-const Interpolation = require("@self/Interpolation")
-const TableUnpack = require("@self/TableUnpack")
-const Tree = require("@Formatter/Syntax/Tree")
+local Bindings = require("@self/Bindings")
+local CompoundAssignments = require("@self/CompoundAssignments")
+local Const = require("@self/Const")
+local IfExpressions = require("@self/IfExpressions")
+local Interpolation = require("@self/Interpolation")
+local TableUnpack = require("@self/TableUnpack")
+local Tree = require("@Formatter/Syntax/Tree")
 
 export type Choices = {
 	ConditionBindings: boolean,
@@ -33,7 +33,7 @@ export type Choices = {
 	Const: boolean,
 }
 
-const function Rewrite(Ast: Tree.Ast, Choices: Choices): Tree.Ast
+local function Rewrite(Ast: Tree.Ast, Choices: Choices): Tree.Ast
 	local Result = Ast
 
 	if Choices.ConditionBindings then

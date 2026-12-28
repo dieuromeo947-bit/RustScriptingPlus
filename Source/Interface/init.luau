@@ -18,22 +18,22 @@
         Pages write accepted values through the shared settings store.
 ]]
 
-const Builder = require("@self/Builder")
-const Controls = require("@self/Controls")
-const Icons = require("@self/Icons")
-const Overlay = require("@self/Controls/Overlay")
-const Page = require("@self/Page")
-const SettingLayout = require("@self/Pages/Settings/Layout")
-const SettingsPage = require("@self/Pages/Settings")
-const SettingsStore = require("@Settings/Store")
-const Shell = require("@self/Shell")
-const CustomServicesPage = require("@self/Pages/CustomServices")
-const QuickAccessPage = require("@self/Pages/QuickAccess")
-const SnippetsPage = require("@self/Pages/Snippets")
-const CustomDefinitionsPage = require("@self/Pages/CustomDefinitions")
-const AboutPage = require("@self/Pages/About")
-const Style = require("@self/Style")
-const ThemesPage = require("@self/Pages/Themes")
+local Builder = require("@self/Builder")
+local Controls = require("@self/Controls")
+local Icons = require("@self/Icons")
+local Overlay = require("@self/Controls/Overlay")
+local Page = require("@self/Page")
+local SettingLayout = require("@self/Pages/Settings/Layout")
+local SettingsPage = require("@self/Pages/Settings")
+local SettingsStore = require("@Settings/Store")
+local Shell = require("@self/Shell")
+local CustomServicesPage = require("@self/Pages/CustomServices")
+local QuickAccessPage = require("@self/Pages/QuickAccess")
+local SnippetsPage = require("@self/Pages/Snippets")
+local CustomDefinitionsPage = require("@self/Pages/CustomDefinitions")
+local AboutPage = require("@self/Pages/About")
+local Style = require("@self/Style")
+local ThemesPage = require("@self/Pages/Themes")
 
 export type Controller = {
 	Destroy: (Controller) -> (),
@@ -46,13 +46,13 @@ type ControllerData = Controller & {
 	Style: Style.Style,
 }
 
-const RootRules = {
+local RootRules = {
 	{Selector = ".Root", Properties = {Size = UDim2.fromScale(1, 1)}},
 	{Selector = ".Layer", Properties = {Size = UDim2.fromScale(1, 1), ZIndex = 10}},
 } :: {Style.Rule}
 
-const function Destroy(self: Controller)
-	const Data = self :: ControllerData
+local function Destroy(self: Controller)
+	local Data = self :: ControllerData
 
 	Data.Shell.Destroy()
 	Data.Style:Destroy()
@@ -62,7 +62,7 @@ const function Destroy(self: Controller)
 end
 
 -- Setting tabs search as "Search <name> settings...".
-const function SettingTab(Data: SettingLayout.Page): Page.Tab
+local function SettingTab(Data: SettingLayout.Page): Page.Tab
 	return {
 		Id = Data.Id,
 		Name = Data.Name,
@@ -72,27 +72,27 @@ const function SettingTab(Data: SettingLayout.Page): Page.Tab
 	}
 end
 
-const function Build(Plugin: Plugin, Toolbar: PluginToolbar, Settings: SettingsStore.Store): Controller
-	const WidgetInfo = DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Float, false, false, 720, 560, 360, 360)
-	const Button = Toolbar:CreateButton("Settings", "Open the Scripting+ settings.", Icons.Images.Plugin)
-	const Widget = Plugin:CreateDockWidgetPluginGuiAsync("ScriptingPlusV2Settings", WidgetInfo)
-	const Layer = Builder.Create(Instance.new("Frame"), "Layer")
-	const Rules: {Style.Rule} = {}
-	const SettingTabs: {Page.Tab} = {}
+local function Build(Plugin: Plugin, Toolbar: PluginToolbar, Settings: SettingsStore.Store): Controller
+	local WidgetInfo = DockWidgetPluginGuiInfo.new(Enum.InitialDockState.Float, false, false, 720, 560, 360, 360)
+	local Button = Toolbar:CreateButton("Settings", "Open the Scripting+ settings.", Icons.Images.Plugin)
+	local Widget = Plugin:CreateDockWidgetPluginGuiAsync("ScriptingPlusV2Settings", WidgetInfo)
+	local Layer = Builder.Create(Instance.new("Frame"), "Layer")
+	local Rules: {Style.Rule} = {}
+	local SettingTabs: {Page.Tab} = {}
 
-	const function QuickAccessBadge(): string
+	local function QuickAccessBadge(): string
 		return tostring(#Settings.QuickAccess)
 	end
 
-	const function CustomServicesBadge(): string
+	local function CustomServicesBadge(): string
 		return tostring(#Settings.CustomServices)
 	end
 
-	const function SnippetsBadge(): string
+	local function SnippetsBadge(): string
 		return tostring(#Settings.Snippets)
 	end
 
-	const function CustomDefinitionsBadge(): string
+	local function CustomDefinitionsBadge(): string
 		return tostring(#Settings.Definitions.List)
 	end
 
@@ -117,7 +117,7 @@ const function Build(Plugin: Plugin, Toolbar: PluginToolbar, Settings: SettingsS
 
 	Overlay.SetLayer(Layer)
 
-	const Window = Shell.Create({
+	local Window = Shell.Create({
 		{Caption = "Auto-complete", Tabs = SettingTabs},
 		{
 			Caption = "Settings",
@@ -158,8 +158,8 @@ const function Build(Plugin: Plugin, Toolbar: PluginToolbar, Settings: SettingsS
 			Tabs = {{Id = "About", Name = "About", Tip = "Version, license, and resetting to defaults", Page = AboutPage.Create()}},
 		},
 	}, Settings)
-	const Root = Builder.Create(Instance.new("Frame"), "Root", {Window.Instance, Layer})
-	const Styling = Style(Root, Rules)
+	local Root = Builder.Create(Instance.new("Frame"), "Root", {Window.Instance, Layer})
+	local Styling = Style(Root, Rules)
 
 	Button.ClickableWhenViewportHidden = true
 	Widget.Title = "Scripting+"

@@ -31,14 +31,14 @@ export type Page = {
 }
 
 -- Studio's Builder Icons font: an icon's name in it renders as the icon.
-const IconFamily = "rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json"
+local IconFamily = "rbxasset://LuaPackages/Packages/_Index/BuilderIcons/BuilderIcons/BuilderIcons.json"
 
 -- Rich text drawing the Builder icon Name.
-const function Glyph(Name: string): string
+local function Glyph(Name: string): string
 	return `<font family="{IconFamily}">{Name}</font>`
 end
 
-const AutoComplete = {
+local AutoComplete = {
 	{
 		Id = "General",
 		Name = "General",
@@ -98,7 +98,7 @@ const AutoComplete = {
 	},
 } :: {Page}
 
-const Formatter = {
+local Formatter = {
 	Id = "Formatter",
 	Name = "Formatter",
 	Tip = "Format scripts with StyLua's rules and optional rewrites",

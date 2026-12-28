@@ -11,20 +11,20 @@
         Maps a provider kind to its provider function, withholding providers whose project index is stale.
 ]]
 
-const ProvidersReferences = require("./Providers/References")
-const ProvidersDefinitions = require("./Providers/Definitions")
-const ProvidersServices = require("./Providers/Services")
-const ProvidersModules = require("./Providers/Modules")
-const ProvidersStatic = require("./Providers/Static")
+local ProvidersReferences = require("./Providers/References")
+local ProvidersDefinitions = require("./Providers/Definitions")
+local ProvidersServices = require("./Providers/Services")
+local ProvidersModules = require("./Providers/Modules")
+local ProvidersStatic = require("./Providers/Static")
 
-const CompletionContext = require("./Context")
-const CompletionSession = require("./Session")
+local CompletionContext = require("./Context")
+local CompletionSession = require("./Session")
 
-const ProjectIndex = require("@Project/Index")
+local ProjectIndex = require("@Project/Index")
 
 type Provider = (CompletionSession.Session) -> ()
 
-const Providers = {
+local Providers = {
 	Static = ProvidersStatic,
 	Service = ProvidersServices,
 	Module = ProvidersModules,
@@ -32,14 +32,14 @@ const Providers = {
 	Definition = ProvidersDefinitions,
 }
 
-const DirtyGroups = {
+local DirtyGroups = {
 	Definition = "Definitions",
 	Module = "Modules",
 	Reference = "References",
 }
 
-const function GetProvider(Project: ProjectIndex.Index, Kind: CompletionContext.ProviderKind): Provider?
-	const Group = DirtyGroups[Kind]
+local function GetProvider(Project: ProjectIndex.Index, Kind: CompletionContext.ProviderKind): Provider?
+	local Group = DirtyGroups[Kind]
 
 	if Group and Project:IsGroupDirty(Group) then
 		return nil

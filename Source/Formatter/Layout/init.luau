@@ -17,11 +17,11 @@
         assignment is kept where dropping it would join the next statement to it.
 ]]
 
-const Rules = require("@self/Rules")
-const SortRequires = require("@self/SortRequires")
-const Style = require("@self/Style")
-const Tokens = require("@self/Tokens")
-const Tree = require("@Formatter/Syntax/Tree")
+local Rules = require("@self/Rules")
+local SortRequires = require("@self/SortRequires")
+local Style = require("@self/Style")
+local Tokens = require("@self/Tokens")
+local Tree = require("@Formatter/Syntax/Tree")
 
 require("@self/Assignments")
 require("@self/Blocks")
@@ -33,10 +33,10 @@ require("@self/Types")
 
 export type Options = Style.Options
 
-const function Layout(Ast: Tree.Ast, Options: Options): Tree.Ast
-	const Context = Style.New(Options)
-	const Shape = Style.RootShape(Context)
-	const Body = if Options.SortRequires then SortRequires(Context, Ast.Body) else Ast.Body
+local function Layout(Ast: Tree.Ast, Options: Options): Tree.Ast
+	local Context = Style.New(Options)
+	local Shape = Style.RootShape(Context)
+	local Body = if Options.SortRequires then SortRequires(Context, Ast.Body) else Ast.Body
 
 	return {Kind = "Ast", Body = Rules.Block(Context, Body, Shape), Eof = Tokens.FormatEof(Context, Ast.Eof, Shape)}
 end

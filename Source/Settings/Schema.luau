@@ -41,56 +41,56 @@ export type Entry = {
 	Invalidates: {InvalidationTag},
 }
 
-const CaseOptions = {
+local CaseOptions = {
 	{Key = "Automatic", Label = "Automatic"},
 	{Key = "Pascal", Label = "PascalCase"},
 	{Key = "Camel", Label = "camelCase"},
 	{Key = "Snake", Label = "snake_case"},
 }
 
-const QuoteOptions = {
+local QuoteOptions = {
 	{Key = "Double", Label = "\"Double\""},
 	{Key = "Single", Label = "'Single'"},
 }
 
-const SortOptions = {
+local SortOptions = {
 	{Key = "Alphabetical", Label = "Alphabetical"},
 	{Key = "Descending", Label = "Descending"},
 	{Key = "Ascending", Label = "Ascending"},
 }
 
-const SectionOrderOptions = {
+local SectionOrderOptions = {
 	{Key = "Default", Label = "Default"},
 	{Key = "Definitions Early", Label = "Definitions Early"},
 	{Key = "References Early", Label = "References Early"},
 	{Key = "Modules Early", Label = "Modules Early"},
 }
 
-const RequireOptions = {
+local RequireOptions = {
 	{Key = "Dynamic", Label = "Dynamic"},
 	{Key = "Relative", Label = "Relative"},
 	{Key = "Absolute", Label = "Absolute"},
 }
 
-const IndexOptions = {
+local IndexOptions = {
 	{Key = "WaitForChild", Label = "WaitForChild"},
 	{Key = "FindFirstChild", Label = "FindFirstChild"},
 	{Key = "Direct", Label = "Direct"},
 }
 
-const IndentTypeOptions = {
+local IndentTypeOptions = {
 	{Key = "Tabs", Label = "Tabs"},
 	{Key = "Spaces", Label = "Spaces"},
 }
 
-const QuoteStyleOptions = {
+local QuoteStyleOptions = {
 	{Key = "AutoPreferDouble", Label = "Prefer double"},
 	{Key = "AutoPreferSingle", Label = "Prefer single"},
 	{Key = "ForceDouble", Label = "Always double"},
 	{Key = "ForceSingle", Label = "Always single"},
 }
 
-const CallParenthesesOptions = {
+local CallParenthesesOptions = {
 	{Key = "Always", Label = "Always"},
 	{Key = "NoSingleString", Label = "Not for one string"},
 	{Key = "NoSingleTable", Label = "Not for one table"},
@@ -98,7 +98,7 @@ const CallParenthesesOptions = {
 	{Key = "Input", Label = "Keep as written"},
 }
 
-const CollapseOptions = {
+local CollapseOptions = {
 	{Key = "Never", Label = "Never"},
 	{Key = "FunctionOnly", Label = "Functions only"},
 	{Key = "ConditionalOnly", Label = "Conditionals only"},
@@ -106,19 +106,19 @@ const CollapseOptions = {
 	{Key = "Input", Label = "Keep as written"},
 }
 
-const FunctionSpaceOptions = {
+local FunctionSpaceOptions = {
 	{Key = "Never", Label = "Never"},
 	{Key = "Definitions", Label = "Definitions"},
 	{Key = "Calls", Label = "Calls"},
 	{Key = "Always", Label = "Always"},
 }
 
-const BlockGapOptions = {
+local BlockGapOptions = {
 	{Key = "Never", Label = "Remove"},
 	{Key = "Preserve", Label = "Keep"},
 }
 
-const Entries = {
+local Entries = {
 	{
 		Key = "QuoteType",
 		Label = "String Quote",
@@ -133,7 +133,7 @@ const Entries = {
 		Label = "Use const",
 		Description = "<b>Chooses the binding keyword for service imports.</b>\n\nWhen enabled, generated service lines begin with const.\nWhen disabled, generated service lines begin with local.\n\n<i>Enabled:</i> const Players = game:GetService(\"Players\").\n<i>Disabled:</i> local Players = game:GetService(\"Players\").",
 		Kind = "Boolean",
-		Default = true,
+		Default = false,
 		Invalidates = {"ImportRendering"},
 	},
 	{
@@ -141,7 +141,7 @@ const Entries = {
 		Label = "Use const",
 		Description = "<b>Chooses the binding keyword for module imports.</b>\n\nWhen enabled, generated require lines begin with const.\nWhen disabled, generated require lines begin with local.\n\n<i>Enabled:</i> const ProfileStore = require(script.Parent.ProfileStore).\n<i>Disabled:</i> local ProfileStore = require(script.Parent.ProfileStore).",
 		Kind = "Boolean",
-		Default = true,
+		Default = false,
 		Invalidates = {"ImportRendering"},
 	},
 	{
@@ -149,7 +149,7 @@ const Entries = {
 		Label = "Use const",
 		Description = "<b>Chooses the binding keyword for instance references.</b>\n\nWhen enabled, generated reference lines begin with const.\nWhen disabled, generated reference lines begin with local.\n\n<i>Enabled:</i> const Remotes = ReplicatedStorage:WaitForChild(\"Remotes\").\n<i>Disabled:</i> local Remotes = ReplicatedStorage:WaitForChild(\"Remotes\").",
 		Kind = "Boolean",
-		Default = true,
+		Default = false,
 		Invalidates = {"ImportRendering"},
 	},
 	{
@@ -157,7 +157,7 @@ const Entries = {
 		Label = "Use const",
 		Description = "<b>Chooses the binding keyword for definition imports.</b>\n\nWhen enabled, generated definition lines begin with const.\nWhen disabled, generated definition lines begin with local.\n\n<i>Enabled:</i> const Value = SomeExpression.\n<i>Disabled:</i> local Value = SomeExpression.",
 		Kind = "Boolean",
-		Default = true,
+		Default = false,
 		Invalidates = {"ImportRendering"},
 	},
 	{
@@ -698,7 +698,7 @@ const Entries = {
 		Label = "Use const",
 		Description = "<b>Turns locals that are never reassigned into const.</b>\n\nApplies to local declarations, local functions and condition bindings.\nA declaration with too few values for const stays local.\n\n<i>Before:</i> local Players = game:GetService(\"Players\").\n<i>After:</i> const Players = game:GetService(\"Players\").",
 		Kind = "Boolean",
-		Default = true,
+		Default = false,
 		Invalidates = {},
 	},
 	{
@@ -751,18 +751,18 @@ const Entries = {
 	},
 } :: {Entry}
 
-const ByKey: {[string]: Entry} = {}
+local ByKey: {[string]: Entry} = {}
 
 for _, Entry in Entries do
 	ByKey[Entry.Key] = Entry
 end
 
-const function Get(Key: string): Entry?
+local function Get(Key: string): Entry?
 	return ByKey[Key]
 end
 
 -- The caches each list feeds.
-const ListInvalidates = {
+local ListInvalidates = {
 	QuickAccess = {"CompletionRouting"},
 	CustomServices = {"ServiceCandidates", "ModuleCandidates", "ReferenceCandidates", "ImportRendering"},
 	Snippets = {"CompletionRouting"},
@@ -770,7 +770,7 @@ const ListInvalidates = {
 } :: {[ListKey]: {InvalidationTag}}
 
 -- Every list's key.
-const ListKeys = {"QuickAccess", "CustomServices", "Snippets", "Definitions"} :: {ListKey}
+local ListKeys = {"QuickAccess", "CustomServices", "Snippets", "Definitions"} :: {ListKey}
 
 return {
 	Entries = Entries,
