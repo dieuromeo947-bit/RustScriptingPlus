@@ -54,7 +54,13 @@ local function Map(Expression: string, Visit: (Word: string) -> string?): string
 	local Parts: {string} = {}
 	local Start = 1
 
-	while local Open = string.find(Expression, "[\"'`]", Start) do
+	while true do
+		local Open = string.find(Expression, "[\"'`]", Start)
+
+		if not Open then
+			break
+		end
+
 		local Pattern = StringEnds[string.sub(Expression, Open, Open)]
 		local Close = Open
 

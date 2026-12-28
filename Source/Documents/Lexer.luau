@@ -110,7 +110,13 @@ end
 local function ReadLongClose(Text: string, At: number, EqualsCount: number): (number, boolean)
 	local Index = At
 
-	while local BracketAt = string.find(Text, "]", Index, true) do
+	while true do
+		local BracketAt = string.find(Text, "]", Index, true)
+
+		if not BracketAt then
+			break
+		end
+
 		local Matches = true
 
 		for Offset = 1, EqualsCount do
@@ -155,7 +161,13 @@ local function ReadQuotedClose(Text: string, At: number, QuoteByte: number): (nu
 	local Pattern = QuoteStopPatterns[QuoteByte]
 	local Index = At + 1
 
-	while local Stop = string.find(Text, Pattern, Index) do
+	while true do
+		local Stop = string.find(Text, Pattern, Index)
+
+		if not Stop then
+			break
+		end
+
 		if string.byte(Text, Stop) == QuoteByte then
 			return Stop + 1, true
 		end
@@ -203,8 +215,9 @@ end
 -- Returns the id of the nesting in Frames, interning it when new.
 local function InternFrames(): number
 	local Key = table.concat(Frames, ",")
+	local Id = ContextIds[Key]
 
-	if local Id = ContextIds[Key] then
+	if Id then
 		return Id
 	end
 
@@ -308,16 +321,20 @@ local function ScanTemplate(Text: string, At: number): (number, boolean, boolean
 				end
 
 				Index = NextIndex
-			elseif local OpenEquals = if Byte == LeftBracketByte then ReadLongOpen(Text, Special) else nil then
-				local NextIndex, Closed = ReadLongClose(Text, Special + OpenEquals + 2, OpenEquals)
+			else
+				local OpenEquals = if Byte == LeftBracketByte then ReadLongOpen(Text, Special) else nil
 
-				if not Closed then
-					Frames[#Frames + 1] = OpenEquals * FrameKinds + LongStringFrame
+				if OpenEquals then
+					local NextIndex, Closed = ReadLongClose(Text, Special + OpenEquals + 2, OpenEquals)
 
-					return #Text + 1, false, false
+					if not Closed then
+						Frames[#Frames + 1] = OpenEquals * FrameKinds + LongStringFrame
+
+						return #Text + 1, false, false
+					end
+
+					Index = NextIndex
 				end
-
-				Index = NextIndex
 			end
 		elseif Kind == QuotedFrame then
 			local NextIndex, Closed = ReadQuotedClose(Text, Index - 1, Value)
@@ -448,7 +465,9 @@ local function ReadLineState(Line: string, StartState: number, StartLongEquals: 
 		local Byte = string.byte(Line, Index)
 
 		if Byte == DashByte and string.byte(Line, Index + 1) == DashByte then
-			if local OpenEquals = ReadLongOpen(Line, Index + 2) then
+			local OpenEquals = ReadLongOpen(Line, Index + 2)
+
+			if OpenEquals then
 				local NextIndex, Closed = ReadLongClose(Line, Index + OpenEquals + 4, OpenEquals)
 
 				if not Closed then
@@ -495,19 +514,23 @@ local function ReadLineState(Line: string, StartState: number, StartLongEquals: 
 			Index = NextIndex
 
 			continue
-		elseif local OpenEquals = ReadLongOpen(Line, Index) then
-			local NextIndex, Closed = ReadLongClose(Line, Index + OpenEquals + 2, OpenEquals)
+		else
+			local OpenEquals = ReadLongOpen(Line, Index)
 
-			LineHasCode = true
+			if OpenEquals then
+				local NextIndex, Closed = ReadLongClose(Line, Index + OpenEquals + 2, OpenEquals)
 
-			if not Closed then
-				State = LongStringState
-				LongEquals = OpenEquals
+				LineHasCode = true
+
+				if not Closed then
+					State = LongStringState
+					LongEquals = OpenEquals
+				end
+
+				Index = NextIndex
+
+				continue
 			end
-
-			Index = NextIndex
-
-			continue
 		end
 
 		-- A single dash, or a bracket that opens no long string.
@@ -619,7 +642,9 @@ local function Rewrite(
 			Output[#Output + 1] = CommentReplacement
 			SegmentStart = #Text + 1
 
-			if local OpenEquals = ReadLongOpen(Text, Index + 2) then
+			local OpenEquals = ReadLongOpen(Text, Index + 2)
+
+			if OpenEquals then
 				local NextIndex, Closed = ReadLongClose(Text, Index + OpenEquals + 4, OpenEquals)
 
 				if Closed then
@@ -644,7 +669,9 @@ local function Rewrite(
 
 			Index = NextIndex
 		elseif Byte == LeftBracketByte then
-			if local OpenEquals = ReadLongOpen(Text, Index) then
+			local OpenEquals = ReadLongOpen(Text, Index)
+
+			if OpenEquals then
 				Output[#Output + 1] = string.sub(Text, SegmentStart, Index - 1)
 				Output[#Output + 1] = LongStringReplacement
 
@@ -818,7 +845,13 @@ local function IsCodeAfter(Text: string, StartState: number?, StartLongEquals: n
 		Index = NextIndex
 	end
 
-	while local Special = string.find(Text, LexicalPattern, Index) do
+	while true do
+		local Special = string.find(Text, LexicalPattern, Index)
+
+		if not Special then
+			break
+		end
+
 		local Byte = string.byte(Text, Special)
 
 		if Byte == BacktickByte then
@@ -851,16 +884,20 @@ local function IsCodeAfter(Text: string, StartState: number?, StartLongEquals: n
 			end
 
 			Index = NextIndex
-		elseif local OpenEquals = if Byte == LeftBracketByte then ReadLongOpen(Text, Special) else nil then
-			local NextIndex, Closed = ReadLongClose(Text, Special + OpenEquals + 2, OpenEquals)
-
-			if not Closed then
-				return false
-			end
-
-			Index = NextIndex
 		else
-			Index = Special + 1
+			local OpenEquals = if Byte == LeftBracketByte then ReadLongOpen(Text, Special) else nil
+
+			if OpenEquals then
+				local NextIndex, Closed = ReadLongClose(Text, Special + OpenEquals + 2, OpenEquals)
+
+				if not Closed then
+					return false
+				end
+
+				Index = NextIndex
+			else
+				Index = Special + 1
+			end
 		end
 	end
 

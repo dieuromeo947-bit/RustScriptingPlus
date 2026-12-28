@@ -79,7 +79,11 @@ local function Problem(Settings: SettingsStore.Store, Text: string, Self: string
 		return "Enter a name."
 	elseif not NamePolicy.IsIdentifier(Name) then
 		return "Use letters, digits and _, not starting with a digit."
-	elseif local Owner = FindOwner(Settings, Lower, Self) then
+	end
+
+	local Owner = FindOwner(Settings, Lower, Self)
+
+	if Owner then
 		return `Already used by {Owner}.`
 	elseif ServiceNames[Lower] and Lower ~= string.lower(Allowed or "") then
 		return `{Name} is a Roblox service name.`

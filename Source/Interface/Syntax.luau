@@ -209,7 +209,9 @@ end
 -- Length of the operator starting at Index.
 local function OperatorLength(Source: string, Index: number): number
 	for _, Pattern in LongOperators do
-		if local Operator = string.match(Source, Pattern, Index) then
+		local Operator = string.match(Source, Pattern, Index)
+
+		if Operator then
 			return #Operator
 		end
 	end
@@ -259,18 +261,24 @@ local function Highlight(Source: string): string
 		elseif Character == '"' or Character == "'" or Character == "`" then
 			Finish = QuotedEnd(Source, Index, Character)
 			Color = Palette.String
-		elseif local LongFinish = LongEnd(Source, Index) then
-			Finish = LongFinish
-			Color = Palette.String
-		elseif local Number = string.match(Source, "^%d[%w_%.]*", Index) or string.match(Source, "^%.%d[%w_]*", Index) then
-			Finish = Index + #Number - 1
-			Color = Palette.Number
-		elseif local Word = string.match(Source, "^[%a_][%w_]*", Index) then
-			Finish = Index + #Word - 1
-			Color = NameColor(Palette, Source, Word, Finish, Previous)
 		else
-			Finish = Index + OperatorLength(Source, Index) - 1
-			Color = Palette.Operator
+			local LongFinish = LongEnd(Source, Index)
+			local Number = string.match(Source, "^%d[%w_%.]*", Index) or string.match(Source, "^%.%d[%w_]*", Index)
+			local Word = string.match(Source, "^[%a_][%w_]*", Index)
+
+			if LongFinish then
+				Finish = LongFinish
+				Color = Palette.String
+			elseif Number then
+				Finish = Index + #Number - 1
+				Color = Palette.Number
+			elseif Word then
+				Finish = Index + #Word - 1
+				Color = NameColor(Palette, Source, Word, Finish, Previous)
+			else
+				Finish = Index + OperatorLength(Source, Index) - 1
+				Color = Palette.Operator
+			end
 		end
 
 		local Token = string.sub(Source, Index, Finish)

@@ -43,7 +43,9 @@ type ChannelData = Channel & {
 }
 
 local function Run(Data: ChannelData, Next: Tween)
-	if local Current = Data.Current then
+	local Current = Data.Current
+
+	if Current then
 		if Current == Next and Current.PlaybackState == Enum.PlaybackState.Playing then
 			return
 		end
@@ -80,7 +82,9 @@ end
 local function Stop(self: Channel)
 	local Data = self :: ChannelData
 
-	if local Current = Data.Current then
+	local Current = Data.Current
+
+	if Current then
 		Current:Cancel()
 	end
 
@@ -96,7 +100,9 @@ local function Destroy(self: Channel)
 		Prepared:Destroy()
 	end
 
-	if local Measured = Data.Measured then
+	local Measured = Data.Measured
+
+	if Measured then
 		Measured:Destroy()
 	end
 

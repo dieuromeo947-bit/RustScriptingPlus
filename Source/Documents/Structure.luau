@@ -469,7 +469,9 @@ local function NormalizeSource(Kind: ImportKind, Source: string): string
 	end
 
 	if Kind == "Module" then
-		if local Literal = string.match(Trimmed, "^[\"'`](.-)[\"'`]$") then
+		local Literal = string.match(Trimmed, "^[\"'`](.-)[\"'`]$")
+
+		if Literal then
 			return `string:{Literal}`
 		end
 	end
@@ -493,11 +495,14 @@ local function NormalizeSource(Kind: ImportKind, Source: string): string
 		return `game:GetService'Workspace'{string.sub(Normalized, 10)}`
 	end
 
-	if local DotRoot = string.match(Normalized, "^game%.([%a_][%w_]*)") then
+	local DotRoot = string.match(Normalized, "^game%.([%a_][%w_]*)")
+	local BracketRoot = string.match(Normalized, "^game%['([^']+)'%]")
+
+	if DotRoot then
 		if RootServiceNames[DotRoot] then
 			return `game:GetService'{DotRoot}'{string.sub(Normalized, 6 + #DotRoot)}`
 		end
-	elseif local BracketRoot = string.match(Normalized, "^game%['([^']+)'%]") then
+	elseif BracketRoot then
 		if RootServiceNames[BracketRoot] then
 			return `game:GetService'{BracketRoot}'{string.sub(Normalized, #BracketRoot + 9)}`
 		end
@@ -551,7 +556,9 @@ local function ResolveSourceAlias(
 		return Normalized, false
 	end
 
-	if local BindingLine = FindBindingLine(Definitions[Root], Line) then
+	local BindingLine = FindBindingLine(Definitions[Root], Line)
+
+	if BindingLine then
 		local LineAliases = Aliases.ByLine[BindingLine]
 		local Alias = if LineAliases then LineAliases[Root] else nil
 
@@ -569,7 +576,11 @@ local function ResolveGeneratedSource(Source: string, Aliases: {[string]: string
 
 	if not Root or not Tail then
 		return Normalized
-	elseif local Alias = Aliases[Root] then
+	end
+
+	local Alias = Aliases[Root]
+
+	if Alias then
 		return `{Alias}{Tail}`
 	end
 
@@ -610,7 +621,9 @@ local function NewAliasSources(): AliasSources
 end
 
 local function AddRecordAlias(Aliases: AliasSources, Record: ImportRecord)
-	if local Alias = ReadRecordAlias(Record) then
+	local Alias = ReadRecordAlias(Record)
+
+	if Alias then
 		local Line = Record.Position.x
 		local LineAliases = Aliases.ByLine[Line]
 
@@ -1114,7 +1127,9 @@ local function ReadDefinitionNames(Text: string): {string}?
 	local Names: {string} = {}
 
 	for Segment in string.gmatch(NamesText, "[^,]+") do
-		if local Name = string.match(Segment, "^%s*([%a_][%w_]*)") then
+		local Name = string.match(Segment, "^%s*([%a_][%w_]*)")
+
+		if Name then
 			Names[#Names + 1] = Name
 		end
 	end
@@ -1277,8 +1292,9 @@ end
 -- Replaces the definitions on Line, keeping the by-name index in step.
 local function SetLineDefinitions(Data: IndexData, Line: number, Definitions: {DefinitionRecord}?)
 	local CopyLists = Data.SharesDefinitionRecords
+	local Previous = Data.DefinitionLines[Line]
 
-	if local Previous = Data.DefinitionLines[Line] then
+	if Previous then
 		for _, Record in Previous do
 			local ByName = Data.DefinitionsByName[Record.Name]
 
@@ -1434,12 +1450,14 @@ local function BuildImportRecord(
 	local Kind: ImportKind
 	local Identity: string
 	local Source: string
+	local ServiceName = ReadServiceName(Value)
+	local RequireSource = string.match(Value, "^require%s*%(%s*(.-)%s*%)$") or string.match(Value, "^require%s+(.+)$")
 
-	if local ServiceName = ReadServiceName(Value) then
+	if ServiceName then
 		Kind = "Service"
 		Identity = BuildSourceIdentity("Service", ServiceName)
 		Source = ServiceName
-	elseif local RequireSource = string.match(Value, "^require%s*%(%s*(.-)%s*%)$") or string.match(Value, "^require%s+(.+)$") then
+	elseif RequireSource then
 		local Module = if string.match(RequireSource, "^[\"'`](.-)[\"'`]$")
 			then RequireSource
 			else ResolveSourceAlias(RequireSource, Definitions, Aliases, Line)
@@ -1486,7 +1504,9 @@ local function ReadLineImports(
 	Imports: {ImportRecord}
 )
 	for _, Declaration in Declarations do
-		if local Record = BuildImportRecord(Declaration, Line, ScopeEndLine, Definitions, Templates, Aliases) then
+		local Record = BuildImportRecord(Declaration, Line, ScopeEndLine, Definitions, Templates, Aliases)
+
+		if Record then
 			Imports[#Imports + 1] = Record
 			AddRecordAlias(Aliases, Record)
 		end
@@ -1726,8 +1746,9 @@ local function AddChangedAliases(
 
 	for Index = OldFirst, OldLast do
 		local Record = Old[Index]
+		local Alias = ReadRecordAlias(Record)
 
-		if local Alias = ReadRecordAlias(Record) then
+		if Alias then
 			OldAliases[Record.Name] = Alias
 		end
 	end
@@ -1889,7 +1910,9 @@ local function RefreshImports(
 	local NextDefinitions: {DefinitionRecord} = {}
 
 	for Line = FirstLine, LastLine do
-		if local Definitions = Data.DefinitionLines[Line] then
+		local Definitions = Data.DefinitionLines[Line]
+
+		if Definitions then
 			AppendDefinitions(NextDefinitions, Definitions)
 			ReadLineImports(
 				ReadDeclarations(Lines[Line], Data.LineMeta, Line),
@@ -2134,7 +2157,11 @@ local function CopyState(Value: unknown, Copies: {[unknown]: unknown}): unknown
 		return Copy
 	elseif type(Value) ~= "table" then
 		return Value
-	elseif local Existing = Copies[Value] then
+	end
+
+	local Existing = Copies[Value]
+
+	if Existing then
 		return Existing
 	end
 

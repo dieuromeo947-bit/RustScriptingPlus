@@ -440,7 +440,9 @@ local function BuildStaticResult(
 		Kind = "Directive"
 		SearchText = string.sub(Token, 4)
 
-		if local LintArguments = string.match(Token, "^%-%-!nolint[ \t]+(.*)") then
+		local LintArguments = string.match(Token, "^%-%-!nolint[ \t]+(.*)")
+
+		if LintArguments then
 			Kind = "Lint"
 			SearchText = LintArguments
 		elseif Token == "--!nolint" then

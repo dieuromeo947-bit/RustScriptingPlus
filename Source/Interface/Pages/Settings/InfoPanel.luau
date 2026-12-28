@@ -98,7 +98,9 @@ local Rules = {
 
 -- The label of Entry's option Key, or Key as text when Entry has no such option.
 local function OptionLabel(Entry: Schema.Entry, Key: Schema.Value): string
-	if local Options = Entry.Options then
+	local Options = Entry.Options
+
+	if Options then
 		for _, Option in Options do
 			if Option.Key == Key then
 				return Option.Label
@@ -170,7 +172,9 @@ local function Create(Settings: SettingsStore.Store): InfoPanel
 	Close.LayoutOrder = 3
 	Close.Parent = Body
 	Reset.Activated:Connect(function()
-		if local Entry = Shown then
+		local Entry = Shown
+
+		if Entry then
 			Settings:Set(Entry.Key, Entry.Default)
 		end
 	end)

@@ -221,7 +221,9 @@ local function Create(Data: Layout.Page): Page.Page
 				return
 			end
 
-			if local Previous = Selected then
+			local Previous = Selected
+
+			if Previous then
 				Builder.SetTag(Previous.Instance, "Selected", false)
 			end
 
@@ -352,7 +354,9 @@ local function Create(Data: Layout.Page): Page.Page
 			end)
 			View.Label.InputBegan:Connect(function(Input: InputObject)
 				if Input.UserInputType == Enum.UserInputType.MouseButton1 then
-					if local Focus = Row.Focus then
+					local Focus = Row.Focus
+
+					if Focus then
 						Focus()
 					end
 				end
@@ -442,7 +446,9 @@ local function Create(Data: Layout.Page): Page.Page
 			local Built: Card? = nil
 
 			local function OnToggle()
-				if local Card = Built then
+				local Card = Built
+
+				if Card then
 					if Query == "" then
 						Open[Group] = not Open[Group]
 					else
@@ -481,7 +487,9 @@ local function Create(Data: Layout.Page): Page.Page
 		end)
 
 		local Connection = Settings:OnChanged(function(Key: string)
-			if local Row = RowsByKey[Key] then
+			local Row = RowsByKey[Key]
+
+			if Row then
 				Row.Sync()
 				MarkChanged(Row)
 				Info.Refresh(Row.Entry)

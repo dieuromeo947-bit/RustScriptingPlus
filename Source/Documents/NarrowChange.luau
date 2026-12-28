@@ -84,7 +84,9 @@ local function NarrowChange(Lines: {string}, Change: Change): {Change}
 		Changes[1] = BuildChange(EndLine, 1, EndLine, #EndText + 1, NewLines[Count])
 	end
 
-	if local Above = ReplaceLines(Lines, StartLine + KeptAbove, EndLine - 1 - KeptBelow, NewLines, KeptAbove + 1, Count - 1 - KeptBelow) then
+	local Above = ReplaceLines(Lines, StartLine + KeptAbove, EndLine - 1 - KeptBelow, NewLines, KeptAbove + 1, Count - 1 - KeptBelow)
+
+	if Above then
 		Changes[#Changes + 1] = Above
 	end
 

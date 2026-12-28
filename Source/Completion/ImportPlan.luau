@@ -145,8 +145,9 @@ local function BuildCandidateEdit(Request: CandidateEditRequest): TextEdit
 	local Script = Request.Cache.Script
 	local Aliases = if Options.ConfigAliasRequires and Script then ConfigAliases.Read(Script) else nil
 	local RequireSource = ImportSource.BuildRequireSource(Options, Aliases, Script, Candidate)
+	local Existing = FindExistingImport(Site, Candidate, RequireSource)
 
-	if local Existing = FindExistingImport(Site, Candidate, RequireSource) then
+	if Existing then
 		return EditPlan.BuildReplaceEdit(Context, Existing.Name)
 	end
 
@@ -174,7 +175,11 @@ local function BuildServiceEdit(Request: ServiceEditRequest): TextEdit
 
 	if Context.ServiceInlineDeclaration then
 		return EditPlan.BuildReplaceEdit(Context, Declaration)
-	elseif local ExistingAlias = ImportDeclarations.FindVisibleServiceAlias(Site, ServiceName) then
+	end
+
+	local ExistingAlias = ImportDeclarations.FindVisibleServiceAlias(Site, ServiceName)
+
+	if ExistingAlias then
 		return EditPlan.BuildReplaceEdit(Context, ExistingAlias)
 	elseif ImportDeclarations.IsNameTaken(Site, Alias) then
 		return EditPlan.BuildReplaceEdit(Context, Expression)

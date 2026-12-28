@@ -126,7 +126,9 @@ local function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 		Query = Next
 
 		if Current then
-			if local Filter = Current.Controller.Filter then
+			local Filter = Current.Controller.Filter
+
+			if Filter then
 				Filter(Next)
 			end
 		end
@@ -135,12 +137,16 @@ local function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 	-- A new entry rarely matches the search, so Create clears it first: the entry and the list then agree.
 	local CreateButton = Button.Create("Create", "Default", function()
 		if Current then
-			if local OnCreate = Current.Controller.Create then
+			local OnCreate = Current.Controller.Create
+
+			if OnCreate then
 				if Query ~= "" then
 					Query = ""
 					Search.Reset()
 
-					if local Filter = Current.Controller.Filter then
+					local Filter = Current.Controller.Filter
+
+					if Filter then
 						Filter("")
 					end
 				end
@@ -172,7 +178,9 @@ local function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 	end
 
 	local function Leave(Leaving: Shown)
-		if local OnDestroy = Leaving.Controller.Destroy then
+		local OnDestroy = Leaving.Controller.Destroy
+
+		if OnDestroy then
 			OnDestroy()
 		end
 
@@ -259,7 +267,9 @@ local function Create(Groups: {Page.Group}, Settings: SettingsStore.Store): Shel
 
 	local function Destroy()
 		if Current then
-			if local OnDestroy = Current.Controller.Destroy then
+			local OnDestroy = Current.Controller.Destroy
+
+			if OnDestroy then
 				OnDestroy()
 			end
 

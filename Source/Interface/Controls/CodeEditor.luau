@@ -233,7 +233,9 @@ local function Create(Options: Options): Frame
 					if Inside and not Start then
 						Start = Line
 					elseif not Inside then
-						if local First = Start then
+						local First = Start
+
+						if First then
 							local Guide = Builder.Create(Instance.new("Frame"), "CodeGuide")
 
 							Guide.Position = UDim2.fromOffset(Left, PadTop + (First - 1) * Pitch)
@@ -252,7 +254,9 @@ local function Create(Options: Options): Frame
 	end
 
 	local function StopBlink()
-		if local Running = Blink then
+		local Running = Blink
+
+		if Running then
 			Blink = nil
 			task.cancel(Running)
 		end

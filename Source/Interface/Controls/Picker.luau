@@ -191,7 +191,9 @@ local function Open<T>(Options: Options<T>)
 		local LastClicked: Item<T>? = nil
 
 		local function Submit()
-			if local Item = Active then
+			local Item = Active
+
+			if Item then
 				if not Item.Disabled then
 					Close()
 					Options.OnPick(Item)
@@ -202,7 +204,9 @@ local function Open<T>(Options: Options<T>)
 		local PickButton = Button.Create(Options.ActionLabel, "Primary", Submit, "Plus")
 
 		local function Activate(Item: Item<T>?)
-			if local Previous = Active then
+			local Previous = Active
+
+			if Previous then
 				Builder.SetTag(Rows[Previous], "Active", false)
 			end
 
@@ -215,7 +219,9 @@ local function Open<T>(Options: Options<T>)
 
 			PickButton.Interactable = Item ~= nil and not Item.Disabled
 
-			if local OnActivate = Options.OnActivate then
+			local OnActivate = Options.OnActivate
+
+			if OnActivate then
 				OnActivate(Item)
 			end
 		end

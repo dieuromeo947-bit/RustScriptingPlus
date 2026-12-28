@@ -116,7 +116,13 @@ end
 local function FindRoot(Object: Instance): Instance
 	local Current = Object
 
-	while local Parent = Current.Parent do
+	while true do
+		local Parent = Current.Parent
+
+		if not Parent then
+			break
+		end
+
 		Current = Parent
 	end
 
@@ -131,11 +137,12 @@ local function ResolveValue(Entry: VisibleValue, Depth: number): (Instance?, boo
 
 	if Prefix and Remainder then
 		local Key = string.lower(Prefix)
+		local Target = if Depth < MaxAliasDepth then ReadVisibleValues(Entry.Folder)[Key] else nil
 
 		if Key == "game" then
 			Current = FindRoot(Entry.Folder)
 			IsAbsolute = true
-		elseif local Target = if Depth < MaxAliasDepth then ReadVisibleValues(Entry.Folder)[Key] else nil then
+		elseif Target then
 			Current, IsAbsolute = ResolveValue(Target, Depth + 1)
 		else
 			return nil, false
@@ -207,7 +214,9 @@ local function Format(Aliases: {Alias}, Target: Instance, AllowAbsolute: boolean
 			continue
 		end
 
-		if local Path = StringPath.JoinRequirePath(`@{Alias.Name}`, Names) then
+		local Path = StringPath.JoinRequirePath(`@{Alias.Name}`, Names)
+
+		if Path then
 			Best = Path
 			BestDepth = #Names
 		end

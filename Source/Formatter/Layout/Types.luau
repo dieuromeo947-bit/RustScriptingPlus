@@ -1031,7 +1031,9 @@ end
 function Rules.Attribute(Context: Context, Node: Tree.Attribute, Shape: Shape): Tree.Attribute
 	local At = Tokens.FormatSymbol(Context, Node.At, "@", Shape)
 
-	if local Name = Node.Name then
+	local Name = Node.Name
+
+	if Name then
 		return {Kind = "Attribute", At = At, Name = Tokens.Format(Context, Name, Shape)}
 	end
 

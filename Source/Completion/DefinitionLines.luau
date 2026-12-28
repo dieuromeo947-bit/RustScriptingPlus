@@ -39,7 +39,9 @@ local function RewriteDefinitionNames(State: State, Expression: string): string
 	local ByIdentity = State.Site.Settings.Definitions.ByIdentity
 
 	for Identity, LocalName in State.IdentityToName do
-		if local Group = ByIdentity[Identity] then
+		local Group = ByIdentity[Identity]
+
+		if Group then
 			for _, Definition in Group do
 				if LocalName == Definition.Name then
 					continue
@@ -73,14 +75,20 @@ local function FindVisibleDefinitionName(Site: Site, Name: string): string?
 end
 
 local function FindVisibleDefinitionAlias(Site: Site, Name: string): string?
-	if local Visible = FindVisibleDefinitionName(Site, Name) then
+	local Visible = FindVisibleDefinitionName(Site, Name)
+
+	if Visible then
 		return Visible
 	end
 
-	if local Definition = Site.Settings.Definitions.ByName[Name] then
+	local Definition = Site.Settings.Definitions.ByName[Name]
+
+	if Definition then
 		for _, Alias in Definition.Aliases do
-			if local Visible = FindVisibleDefinitionName(Site, Alias) then
-				return Visible
+			local AliasVisible = FindVisibleDefinitionName(Site, Alias)
+
+			if AliasVisible then
+				return AliasVisible
 			end
 		end
 	end
@@ -113,7 +121,9 @@ end
 
 -- The local name a definition is already bound to at the usage line: its own name or alias, or an import of the same instance.
 local function FindExistingDefinition(Site: Site, Name: string): string?
-	if local Visible = FindVisibleDefinitionAlias(Site, Name) then
+	local Visible = FindVisibleDefinitionAlias(Site, Name)
+
+	if Visible then
 		return Visible
 	end
 
@@ -182,15 +192,23 @@ local function AddLines(State: State, Name: string, LocalName: string)
 					Lines[#Lines + 1] = Declaration
 				end
 			end
-		elseif local DependencyDefinition = Site.Settings.Definitions.ByName[Dependency.Name] then
-			local Identity = DependencyDefinition.Identity
+		else
+			local DependencyDefinition = Site.Settings.Definitions.ByName[Dependency.Name]
 
-			if IdentityToName[Identity] then
-				continue
-			elseif local ExistingName = FindExistingDefinition(Site, Dependency.Name) then
-				IdentityToName[Identity] = ExistingName
-			else
-				AddLines(State, Dependency.Name, ImportDeclarations.ReadCasedAlias(Site.Settings, "DefinitionCase", Dependency.Name))
+			if DependencyDefinition then
+				local Identity = DependencyDefinition.Identity
+
+				if IdentityToName[Identity] then
+					continue
+				else
+					local ExistingName = FindExistingDefinition(Site, Dependency.Name)
+
+					if ExistingName then
+						IdentityToName[Identity] = ExistingName
+					else
+						AddLines(State, Dependency.Name, ImportDeclarations.ReadCasedAlias(Site.Settings, "DefinitionCase", Dependency.Name))
+					end
+				end
 			end
 		end
 	end
@@ -202,7 +220,9 @@ end
 -- The declaration lines that bind the named definition and the name it is bound to: an existing binding
 -- (with no lines) when there is one, else LocalName.
 local function Build(Site: Site, Name: string, LocalName: string): ({string}, string)
-	if local ExistingName = FindExistingDefinition(Site, Name) then
+	local ExistingName = FindExistingDefinition(Site, Name)
+
+	if ExistingName then
 		return {}, ExistingName
 	end
 

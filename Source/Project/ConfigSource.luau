@@ -85,13 +85,17 @@ local function ReadQuoted(Source: string, Start: number): (string?, number)
 		end
 
 		local Escape = string.sub(Source, Index + 1, Index + 1)
+		local Simple = SimpleEscapes[Escape]
+		local Digits = string.match(Source, "^%d%d?%d?", Index + 1)
+		local Hex = string.match(Source, "^x(%x%x)", Index + 1)
+		local Code = string.match(Source, "^u{(%x+)}", Index + 1)
 
-		if local Simple = SimpleEscapes[Escape] then
+		if Simple then
 			Parts[#Parts + 1] = Simple
 			Index += 2
 		elseif Escape == "z" then
 			Index = string.find(Source, "%S", Index + 2) or #Source + 1
-		elseif local Digits = string.match(Source, "^%d%d?%d?", Index + 1) then
+		elseif Digits then
 			local Byte = tonumber(Digits) :: number
 
 			if Byte > 255 then
@@ -100,10 +104,10 @@ local function ReadQuoted(Source: string, Start: number): (string?, number)
 
 			Parts[#Parts + 1] = string.char(Byte)
 			Index += 1 + #Digits
-		elseif local Hex = string.match(Source, "^x(%x%x)", Index + 1) then
+		elseif Hex then
 			Parts[#Parts + 1] = string.char(tonumber(Hex, 16) :: number)
 			Index += 4
-		elseif local Code = string.match(Source, "^u{(%x+)}", Index + 1) then
+		elseif Code then
 			local CodePoint = tonumber(Code, 16) :: number
 
 			if CodePoint > 0x10FFFF then
@@ -130,7 +134,9 @@ local function Tokenize(Source: string): {Token}?
 		if string.find(Character, "%s") then
 			Index += 1
 		elseif string.sub(Source, Index, Index + 1) == "--" then
-			if local Equals = string.match(Source, "^%[(=*)%[", Index + 2) then
+			local Equals = string.match(Source, "^%[(=*)%[", Index + 2)
+
+			if Equals then
 				local CloseEnd = select(2, string.find(Source, `]{Equals}]`, Index + #Equals + 4, true))
 
 				if not CloseEnd then
@@ -150,25 +156,30 @@ local function Tokenize(Source: string): {Token}?
 
 			Tokens[#Tokens + 1] = {Kind = "String", Text = Value}
 			Index = Next
-		elseif local Equals = string.match(Source, "^%[(=*)%[", Index) then
-			local ContentStart = Index + #Equals + 2
-			local CloseStart, CloseEnd = string.find(Source, `]{Equals}]`, ContentStart, true)
-
-			if not CloseStart or not CloseEnd then
-				return nil
-			end
-
-			local Content = string.sub(Source, ContentStart, CloseStart - 1)
-			local Value = string.match(Content, "^\r?\n(.*)$") or Content
-
-			Tokens[#Tokens + 1] = {Kind = "String", Text = Value}
-			Index = CloseEnd + 1
-		elseif local Name = string.match(Source, "^[%a_][%w_]*", Index) then
-			Tokens[#Tokens + 1] = {Kind = "Name", Text = Name}
-			Index += #Name
 		else
-			Tokens[#Tokens + 1] = {Kind = if Symbols[Character] then "Symbol" else "Other", Text = Character}
-			Index += 1
+			local Equals = string.match(Source, "^%[(=*)%[", Index)
+			local Name = string.match(Source, "^[%a_][%w_]*", Index)
+
+			if Equals then
+				local ContentStart = Index + #Equals + 2
+				local CloseStart, CloseEnd = string.find(Source, `]{Equals}]`, ContentStart, true)
+
+				if not CloseStart or not CloseEnd then
+					return nil
+				end
+
+				local Content = string.sub(Source, ContentStart, CloseStart - 1)
+				local Value = string.match(Content, "^\r?\n(.*)$") or Content
+
+				Tokens[#Tokens + 1] = {Kind = "String", Text = Value}
+				Index = CloseEnd + 1
+			elseif Name then
+				Tokens[#Tokens + 1] = {Kind = "Name", Text = Name}
+				Index += #Name
+			else
+				Tokens[#Tokens + 1] = {Kind = if Symbols[Character] then "Symbol" else "Other", Text = Character}
+				Index += 1
+			end
 		end
 	end
 
@@ -187,7 +198,13 @@ end
 local function SkipField(Parser: Parser)
 	local Depth = 0
 
-	while local Token = Parser.Tokens[Parser.Position] do
+	while true do
+		local Token = Parser.Tokens[Parser.Position]
+
+		if not Token then
+			break
+		end
+
 		if Depth == 0 and IsFieldEnd(Token) then
 			return
 		elseif IsSymbol(Token, "{") or IsSymbol(Token, "[") or IsSymbol(Token, "(") then
@@ -216,7 +233,13 @@ local function ParseValue(Parser: Parser): ConfigValue
 
 		Parser.Position += 1
 
-		while local Token = Tokens[Parser.Position] do
+		while true do
+			local Token = Tokens[Parser.Position]
+
+			if not Token then
+				break
+			end
+
 			if IsSymbol(Token, "}") then
 				Closed = true
 				Parser.Position += 1

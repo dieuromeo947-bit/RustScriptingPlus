@@ -103,7 +103,9 @@ end
 local function RemoveCache(Data: RegistryData, Cache: CacheData)
 	DisconnectPath(Cache)
 
-	if local Script = Cache.Script then
+	local Script = Cache.Script
+
+	if Script then
 		Data.Scripts[Script] = nil
 	end
 end
@@ -111,7 +113,9 @@ end
 local function StoreCache(Data: RegistryData, Cache: CacheData)
 	Data.Documents[Cache.Document] = Cache
 
-	if local Script = Cache.Script then
+	local Script = Cache.Script
+
+	if Script then
 		Data.Scripts[Script] = Cache
 	end
 end
@@ -149,7 +153,9 @@ local function Open(
 	IsCommandBar: boolean,
 	Text: string
 ): Cache
-	if local Existing = self.Documents[Document] then
+	local Existing = self.Documents[Document]
+
+	if Existing then
 		RemoveCache(self, Existing)
 	end
 
@@ -207,7 +213,9 @@ local function ApplyChanges(
 
 				Cache.Text:ApplyChange(Change)
 
-				if local Structure = Cache.Structure then
+				local Structure = Cache.Structure
+
+				if Structure then
 					if not pcall(Structure.ApplyChange, Structure, Cache.Text, Change, OldLineCount, OldLineText) then
 						Cache.Structure = nil
 					end
@@ -237,7 +245,9 @@ local function ApplyChanges(
 end
 
 local function Close(self: RegistryData, Document: ScriptDocument)
-	if local Cache = self.Documents[Document] then
+	local Cache = self.Documents[Document]
+
+	if Cache then
 		RemoveCache(self, Cache)
 		self.Documents[Document] = nil
 	end

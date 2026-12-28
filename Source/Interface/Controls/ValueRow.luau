@@ -172,7 +172,9 @@ local function Create(Options: Options): ValueRow
 		table.insert(LabelParts, Builder.Create(Instance.new("Frame"), "ChangedDot"))
 	end
 
-	if local Extras = Options.Extras then
+	local Extras = Options.Extras
+
+	if Extras then
 		table.insert(LabelParts, Builder.Create(Instance.new("Frame"), "Spacer"))
 		table.move(Extras, 1, #Extras, #LabelParts + 1, LabelParts)
 	end

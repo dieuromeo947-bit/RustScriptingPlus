@@ -111,7 +111,9 @@ end
 
 -- Returns the candidates whose search key contains the trigram, or nil when too many do.
 local function ReadTrigram(self: StoreData, Trigram: string): {ProjectCandidates.Candidate}?
-	if local Candidates = self.SearchTrigrams[Trigram] then
+	local Candidates = self.SearchTrigrams[Trigram]
+
+	if Candidates then
 		return Candidates
 	elseif self.SearchOverflow[Trigram] then
 		return nil

@@ -47,7 +47,13 @@ local function Highlight(Text: string, Query: string): string
 	local Parts: {string} = {}
 	local Position = 1
 
-	while local Start = string.find(LowerText, LowerQuery, Position, true) do
+	while true do
+		local Start = string.find(LowerText, LowerQuery, Position, true)
+
+		if not Start then
+			break
+		end
+
 		local Finish = Start + #Query - 1
 
 		table.insert(Parts, Escape(string.sub(Text, Position, Start - 1)))

@@ -43,7 +43,9 @@ type RootSet = {
 }
 
 local function FindService(Scope: Scope, Name: string): Instance?
-	if local Cached = Scope.Services[Name] then
+	local Cached = Scope.Services[Name]
+
+	if Cached then
 		return Cached
 	end
 
@@ -122,7 +124,9 @@ local function Resolve(Settings: SettingsStore.Store, ActiveScript: LuaSourceCon
 		ModuleServices[Entry.ServiceKey] = Entry.ModuleAutocomplete
 		InstanceServices[Entry.ServiceKey] = Entry.InstanceAutocomplete
 
-		if local Service = FindService(Scope, Entry.Service) then
+		local Service = FindService(Scope, Entry.Service)
+
+		if Service then
 			CustomServiceObjects[Entry.ServiceKey] = Service
 		end
 	end
