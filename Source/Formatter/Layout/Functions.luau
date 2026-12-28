@@ -572,7 +572,9 @@ end
 local function CollapseBlock(Context: Context, Block: Tree.Block, Shape: Shape): Tree.Block?
 	local Collapsed: Tree.Block
 
-	if local Last = Block.Last then
+	local Last = Block.Last
+
+	if Last then
 		local Formatted = Trivia.AppendTrailing(Rules.LastStatementNoTrivia(Context, Last, Shape), {Style.Spaces(1)})
 
 		Collapsed = {Kind = "Block", Statements = {}, Semicolons = {}, Last = Formatted} :: Tree.Block
@@ -686,7 +688,9 @@ function Rules.CallSuffix(
 	local Current = Space.Add(Shape, #Tree.Print(Colon) + #Tree.Print(Name))
 	local TypeArguments: Tree.TypeInstantiation? = nil
 
-	if local Instantiation = Suffix.TypeArguments then
+	local Instantiation = Suffix.TypeArguments
+
+	if Instantiation then
 		local Formatted = Rules.TypeInstantiation(Context, Instantiation, Current)
 
 		Current = Space.Add(Current, #Tree.Print(Trivia.Strip(Formatted)))
@@ -842,7 +846,9 @@ function Rules.FunctionBody(Context: Context, Body: Tree.FunctionBody, Shape: Sh
 	for Position, Parameter in Source.Items do
 		local Type: Tree.TypeSpecifier? = nil
 
-		if local Specifier = Parameter.Type then
+		local Specifier = Parameter.Type
+
+		if Specifier then
 			Type = Rules.TypeSpecifier(Context, Specifier, TypeShape)
 			TypesWidth += #Tree.Print(Type)
 		end

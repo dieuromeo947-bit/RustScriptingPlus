@@ -113,7 +113,9 @@ local function IsSafe(Text: Buffer.Text, Structure: DocumentStructure.Index, Edi
 			continue
 		end
 
-		if local Declared = DocumentStructure.ReadDeclaration(LineText) then
+		local Declared = DocumentStructure.ReadDeclaration(LineText)
+
+		if Declared then
 			if Structure:HasVisibleBinding(Declared, CursorLine) then
 				return false
 			end

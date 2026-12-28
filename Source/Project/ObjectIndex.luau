@@ -68,7 +68,9 @@ local function Update(self: ObjectIndex, Objects: {Instance}, Roots: {Instance},
 	local IsModules = Data.Kind == "Modules"
 
 	for _, Object in Objects do
-		if local Previous = Data.ByObject[Object] then
+		local Previous = Data.ByObject[Object]
+
+		if Previous then
 			Data.Store:Remove(Previous)
 			Data.ByObject[Object] = nil
 		end

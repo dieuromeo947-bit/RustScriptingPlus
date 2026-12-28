@@ -219,7 +219,9 @@ local function Create(): Page.Page
 		end
 
 		local function EndDrag()
-			if local Active = Dragging then
+			local Active = Dragging
+
+			if Active then
 				local View = Cards[Active.Draft]
 
 				Dragging = nil

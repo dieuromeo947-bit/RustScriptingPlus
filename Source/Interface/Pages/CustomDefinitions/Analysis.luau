@@ -94,7 +94,9 @@ end
 
 -- Points Draft's import of Old at New, renaming Old where the expression reads it.
 local function Retarget(Draft: Draft, Old: string, New: string)
-	if local Import = Imported(Draft, Old) then
+	local Import = Imported(Draft, Old)
+
+	if Import then
 		Import.Name = New
 	end
 
@@ -113,7 +115,9 @@ local function Collect(Drafts: {Draft}, Root: Draft): ({string}, {Draft}, {strin
 			return nil
 		end
 
-		if local Start = table.find(Visiting, Draft.Name) then
+		local Start = table.find(Visiting, Draft.Name)
+
+		if Start then
 			local Cycle = table.move(Visiting, Start, #Visiting, 1, {})
 
 			table.insert(Cycle, Draft.Name)
@@ -128,9 +132,15 @@ local function Collect(Drafts: {Draft}, Root: Draft): ({string}, {Draft}, {strin
 				if not table.find(Services, Import.Name) then
 					table.insert(Services, Import.Name)
 				end
-			elseif local Dependency = Find(Drafts, Import.Name) then
-				if local Cycle = Visit(Dependency) then
-					return Cycle
+			else
+				local Dependency = Find(Drafts, Import.Name)
+
+				if Dependency then
+					local Cycle = Visit(Dependency)
+
+					if Cycle then
+						return Cycle
+					end
 				end
 			end
 		end
@@ -179,7 +189,9 @@ local function Layout(Settings: SettingsStore.Store, Drafts: {Draft}, Services: 
 	table.sort(Services)
 
 	for _, Service in Services do
-		if local LocalName = ImportDeclarations.ReadServiceLocalName(Settings, Service) then
+		local LocalName = ImportDeclarations.ReadServiceLocalName(Settings, Service)
+
+		if LocalName then
 			table.insert(
 				Lines,
 				ImportDeclarations.BuildDeclaration(Settings, "Service", LocalName, ImportSource.BuildServiceExpression(Options, Service), Service)

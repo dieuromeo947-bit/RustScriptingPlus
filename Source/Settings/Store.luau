@@ -72,7 +72,9 @@ type ConnectionData = Connection & {
 local function Disconnect(self: Connection)
 	local Data = self :: ConnectionData
 
-	if local Changed = Data.Changed then
+	local Changed = Data.Changed
+
+	if Changed then
 		local Index = table.find(Changed, Data.Callback)
 
 		if Index then

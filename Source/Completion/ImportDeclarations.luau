@@ -182,7 +182,9 @@ end
 -- Returns the expression that reaches a service and the declaration to add, or nil when none is needed.
 -- A service is declared under its custom alias or cased name; when that name is taken it is reached inline.
 local function BuildServiceImport(Site: Site, ServiceName: string): (string, string?)
-	if local VisibleAlias = FindVisibleServiceAlias(Site, ServiceName) then
+	local VisibleAlias = FindVisibleServiceAlias(Site, ServiceName)
+
+	if VisibleAlias then
 		return VisibleAlias, nil
 	end
 

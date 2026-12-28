@@ -513,8 +513,12 @@ local function Create(Options: Options): Card
 	end
 
 	local function OnReset()
-		if local Builtin = Draft.Builtin then
-			if local Default = SettingsDefinitions.BuiltinDraft(Builtin, Draft.Spaced) then
+		local Builtin = Draft.Builtin
+
+		if Builtin then
+			local Default = SettingsDefinitions.BuiltinDraft(Builtin, Draft.Spaced)
+
+			if Default then
 				if Default.Name ~= Draft.Name then
 					Options.Renames[Draft.Name] = Draft
 					Options.Renames[Default.Name] = nil
@@ -757,7 +761,9 @@ local function Create(Options: Options): Card
 
 				Label.Text = Problem.Text
 
-				if local Fix = Problem.Fix then
+				local Fix = Problem.Fix
+
+				if Fix then
 					FixCount += 1
 
 					local FixIndex = FixCount
@@ -778,7 +784,9 @@ local function Create(Options: Options): Card
 	end
 
 	local function PaintPreview()
-		if local Source = DrawnPreview then
+		local Source = DrawnPreview
+
+		if Source then
 			Preview.Text = Syntax.Highlight(Source)
 			Builder.SetTag(Preview, "Placeholder", false)
 		else
@@ -850,7 +858,9 @@ local function Create(Options: Options): Card
 	local function CancelHold()
 		Pressed = false
 
-		if local Pending = Holding then
+		local Pending = Holding
+
+		if Pending then
 			Holding = nil
 			task.cancel(Pending)
 		end

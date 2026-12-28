@@ -100,11 +100,12 @@ local function SortCandidates(Candidates: {ProjectCandidates.Candidate}, SortOrd
 	for _, Candidate in Candidates do
 		local Name = Candidate.ImportName
 		local First = FirstByName[Name]
+		local Group = GroupByName[Name]
 
 		if not First then
 			FirstByName[Name] = Candidate
 			Names[#Names + 1] = Name
-		elseif local Group = GroupByName[Name] then
+		elseif Group then
 			Group[#Group + 1] = Candidate
 		else
 			GroupByName[Name] = {First, Candidate}
@@ -120,8 +121,9 @@ local function SortCandidates(Candidates: {ProjectCandidates.Candidate}, SortOrd
 
 		for _, Name in Names do
 			local Length = #Name
+			local Bucket = ByLength[Length]
 
-			if local Bucket = ByLength[Length] then
+			if Bucket then
 				Bucket[#Bucket + 1] = Name
 			else
 				ByLength[Length] = {Name}
@@ -133,7 +135,9 @@ local function SortCandidates(Candidates: {ProjectCandidates.Candidate}, SortOrd
 		local Ascending = SortOrder == "Ascending"
 
 		for Offset = 0, MaxLength - 1 do
-			if local Bucket = ByLength[if Ascending then Offset + 1 else MaxLength - Offset] then
+			local Bucket = ByLength[if Ascending then Offset + 1 else MaxLength - Offset]
+
+			if Bucket then
 				table.move(Bucket, 1, #Bucket, #Ordered + 1, Ordered)
 			end
 		end
@@ -144,7 +148,9 @@ local function SortCandidates(Candidates: {ProjectCandidates.Candidate}, SortOrd
 	local Count = 0
 
 	for _, Name in Names do
-		if local Group = GroupByName[Name] then
+		local Group = GroupByName[Name]
+
+		if Group then
 			table.sort(Group, IsSameNameBefore)
 			table.move(Group, 1, #Group, Count + 1, Candidates)
 			Count += #Group
@@ -208,7 +214,9 @@ local function BuildModules(Roots: {Instance}, Options: Options): {ProjectCandid
 				continue
 			end
 
-			if local Candidate = ProjectCandidates.FromModule(Object, Options.ModuleCase, Options.ObjectOptions) then
+			local Candidate = ProjectCandidates.FromModule(Object, Options.ModuleCase, Options.ObjectOptions)
+
+			if Candidate then
 				Output[#Output + 1] = Candidate
 			end
 		end
@@ -228,7 +236,9 @@ local function BuildReferences(Roots: {Instance}, Options: Options): {ProjectCan
 	end
 
 	for _, Object in Objects do
-		if local Candidate = BuildReferenceCandidateOnPath(Object, Options) then
+		local Candidate = BuildReferenceCandidateOnPath(Object, Options)
+
+		if Candidate then
 			Output[#Output + 1] = Candidate
 		end
 	end
@@ -250,13 +260,17 @@ local function BuildDefinitions(Options: Options): {ProjectCandidates.Candidate}
 			if Context.Plugin then ScriptContext.DefinitionFlags.Plugin else 0
 		)
 
-		if local Candidate = ProjectCandidates.FromDefinition(Definition.Name, Mode, Flags) then
+		local Candidate = ProjectCandidates.FromDefinition(Definition.Name, Mode, Flags)
+
+		if Candidate then
 			Candidate.Detail = Definition.Detail
 			Output[#Output + 1] = Candidate
 		end
 
 		for _, Alias in Definition.Aliases do
-			if local AliasCandidate = ProjectCandidates.FromDefinition(Definition.Name, Mode, Flags, Alias) then
+			local AliasCandidate = ProjectCandidates.FromDefinition(Definition.Name, Mode, Flags, Alias)
+
+			if AliasCandidate then
 				AliasCandidate.Detail = Definition.Detail
 				Output[#Output + 1] = AliasCandidate
 			end

@@ -68,7 +68,9 @@ local function Provide(Session: CompletionSession.Session)
 	local Context = Session.Context
 	local WordLength = #Context.Word
 
-	if local StaticKind = Context.StaticKind then
+	local StaticKind = Context.StaticKind
+
+	if StaticKind then
 		for _, Record in Records do
 			if Session:IsFull() then
 				break

@@ -62,7 +62,9 @@ local function FindReferenceDepth(
 	Depths: {[Entry]: number},
 	Visiting: {[Entry]: boolean}
 ): number
-	if local ExistingDepth = Depths[Entry] then
+	local ExistingDepth = Depths[Entry]
+
+	if ExistingDepth then
 		return ExistingDepth
 	elseif Visiting[Entry] then
 		return Entry.Order
@@ -72,10 +74,11 @@ local function FindReferenceDepth(
 
 	local Group = Entry.Group or ""
 	local Depth = Entry.Order
+	local Parent = EntriesByName[Group]
 
 	if GetReferenceRootRank(Group) ~= UnrankedRoot then
 		Depth = RootDepth
-	elseif local Parent = EntriesByName[Group] then
+	elseif Parent then
 		Depth = FindReferenceDepth(Parent, EntriesByName, Depths, Visiting) + 1
 	end
 
@@ -291,14 +294,18 @@ local function HoistDependencies(
 	local Dependencies: {[Entry]: {Entry}} = {}
 
 	local function GetDependencies(Entry: Entry): {Entry}
-		if local Cached = Dependencies[Entry] then
+		local Cached = Dependencies[Entry]
+
+		if Cached then
 			return Cached
 		end
 
 		local List: {Entry} = {}
 
 		for Name in ReadUsedNames(Entry) do
-			if local Dependency = EntriesByName[Name] then
+			local Dependency = EntriesByName[Name]
+
+			if Dependency then
 				List[#List + 1] = Dependency
 			end
 		end
@@ -316,7 +323,13 @@ local function HoistDependencies(
 		local Seen: {[Entry]: boolean} = {}
 		local Stack = {From}
 
-		while local Current = table.remove(Stack) do
+		while true do
+			local Current = table.remove(Stack)
+
+			if not Current then
+				break
+			end
+
 			if Current == Target then
 				return true
 			elseif not Seen[Current] then
@@ -402,7 +415,9 @@ local function Render(Settings: SettingsStore.Store, Model: Model): string
 				Output[#Output + 1] = ""
 			end
 
-			if local Comment = CompletionComments.GetLines(Settings, Entry.Kind) then
+			local Comment = CompletionComments.GetLines(Settings, Entry.Kind)
+
+			if Comment then
 				table.move(Comment, 1, #Comment, #Output + 1, Output)
 
 				if SectionPadding then
@@ -418,7 +433,9 @@ local function Render(Settings: SettingsStore.Store, Model: Model): string
 	end
 
 	if #Output > 0 then
-		if local Comment = CompletionComments.GetMain(Settings) then
+		local Comment = CompletionComments.GetMain(Settings)
+
+		if Comment then
 			if SectionPadding then
 				Output[#Output + 1] = ""
 			end

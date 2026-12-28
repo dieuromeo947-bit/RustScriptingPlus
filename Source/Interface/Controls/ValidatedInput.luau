@@ -76,7 +76,9 @@ local Follow: RBXScriptConnection? = nil
 
 -- The shared message label, recreated when the overlay layer it lived in was replaced.
 local function GetMessage(): TextLabel
-	if local Existing = Message then
+	local Existing = Message
+
+	if Existing then
 		if Existing.Parent then
 			return Existing
 		end
@@ -97,12 +99,16 @@ local function PlaceMessage(Label: TextLabel, Input: TextBox)
 end
 
 local function HideMessage()
-	if local Connection = Follow then
+	local Connection = Follow
+
+	if Connection then
 		Connection:Disconnect()
 		Follow = nil
 	end
 
-	if local Label = Message then
+	local Label = Message
+
+	if Label then
 		Label.Visible = false
 	end
 end

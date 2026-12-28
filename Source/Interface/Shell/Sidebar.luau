@@ -180,7 +180,9 @@ local function Create(Groups: {Page.Group}, OnOpen: (Tab: Page.Tab) -> ()): Side
 
 			Name.Text = Tab.Name
 
-			if local Badge = Tab.Badge then
+			local Badge = Tab.Badge
+
+			if Badge then
 				local Label = Builder.Create(Instance.new("TextLabel"), "Badge")
 
 				Label.Text = Badge()

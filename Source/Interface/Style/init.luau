@@ -119,15 +119,21 @@ local function BuildRule(Spec: Rule, Nested: boolean): StyleRule
 		error(`Nested style rule "{Spec.Selector}" sets Priority, which only a top-level rule can`)
 	end
 
-	if local Properties = Spec.Properties then
+	local Properties = Spec.Properties
+
+	if Properties then
 		Rule:SetProperties(Properties)
 	end
 
-	if local Transitions = Spec.Transitions then
+	local Transitions = Spec.Transitions
+
+	if Transitions then
 		Rule:SetPropertyTransitions(Transitions)
 	end
 
-	if local Children = Spec.Rules then
+	local Children = Spec.Rules
+
+	if Children then
 		local Built: {Instance} = {}
 
 		for _, Child in Children do

@@ -157,7 +157,9 @@ local function IndexSpelling(Catalog: Catalog, Definition: Definition, Spelling:
 	Catalog.BySpelling[string.lower(Spelling)] = Definition
 
 	for _, Mode in CaseModes do
-		if local LocalName = NamePolicy.ToImportAlias(Spelling, Mode) then
+		local LocalName = NamePolicy.ToImportAlias(Spelling, Mode)
+
+		if LocalName then
 			Catalog.ByLocalName[string.lower(LocalName)] = Definition
 		end
 	end
@@ -282,7 +284,11 @@ local function FindCycles(Finished: {[string]: Definition}): {[string]: boolean}
 
 		if not Definition or Done[Name] then
 			return
-		elseif local Start = OnPath[Name] then
+		end
+
+		local Start = OnPath[Name]
+
+		if Start then
 			for Index = Start, #Path do
 				Cyclic[Path[Index]] = true
 			end

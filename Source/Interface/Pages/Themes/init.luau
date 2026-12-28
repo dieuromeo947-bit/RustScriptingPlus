@@ -284,7 +284,9 @@ table.move(Preview.Rules, 1, #Preview.Rules, #Rules + 1, Rules)
 local Variants: {Variant} = {}
 
 for _, Entry in Palettes.Order do
-	if local Children = Entry.Children then
+	local Children = Entry.Children
+
+	if Children then
 		local Family = Palettes.Families[Entry.Name] :: {[string]: Palettes.Palette}
 
 		for _, Child in Children do
@@ -508,7 +510,9 @@ local function Create(): Page.Page
 			if Last then
 				local Bottom: GuiObject = Last
 
-				if local Group = GroupOf[Last] then
+				local Group = GroupOf[Last]
+
+				if Group then
 					Bottom = Group.Header
 
 					if IsOpen(Group.Variants[1].Family) then
@@ -660,7 +664,9 @@ local function Create(): Page.Page
 			if Input.KeyCode == Enum.KeyCode.Down or Input.KeyCode == Enum.KeyCode.Up then
 				local Step = if Input.KeyCode == Enum.KeyCode.Down then 1 else -1
 
-				if local Next = Shown[math.clamp(Index + Step, 1, #Shown)] then
+				local Next = Shown[math.clamp(Index + Step, 1, #Shown)]
+
+				if Next then
 					Select(Next)
 				end
 			elseif Input.KeyCode == Enum.KeyCode.Return and Applied ~= Current() then

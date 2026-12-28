@@ -247,7 +247,9 @@ local function BuildPendingEntry(
 		return nil, nil
 	end
 
-	if local ServiceName = GetServiceName(DocumentStructure.ResolveSource(RawExpression, Aliases)) then
+	local ServiceName = GetServiceName(DocumentStructure.ResolveSource(RawExpression, Aliases))
+
+	if ServiceName then
 		local Identity = DocumentStructure.GetSourceIdentity("Service", ServiceName)
 
 		return BuildServiceEntry(Name, Line, ServiceName, Identity), `game:GetService'{ServiceName}'`

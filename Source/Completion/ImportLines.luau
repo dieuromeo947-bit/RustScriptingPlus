@@ -50,7 +50,9 @@ local function FindLastReferenceGroup(Site: Site): string?
 		local Line = Record.Position.x
 
 		if ImportStartLine <= Line and Line <= ImportEndLine and Line < CursorLine and LastLine < Line then
-			if local Expression = select(2, DocumentStructure.ReadDeclaration(Site.Cache.Text.Lines[Line] or "")) then
+			local Expression = select(2, DocumentStructure.ReadDeclaration(Site.Cache.Text.Lines[Line] or ""))
+
+			if Expression then
 				LastLine = Line
 				Group = ReadReferenceGroup(Expression)
 			end
@@ -67,11 +69,15 @@ end
 -- The cased local name for a step: the instance's custom name attribute, else its name; nil when neither is an identifier.
 local function ReadStepName(Settings: SettingsStore.Store, Object: Instance?, Name: string, Mode: NamePolicy.CaseMode): string?
 	if Object then
-		if local AttributeName = SettingsSnapshot.GetOptionalString(Settings, "CustomNameAttribute") then
+		local AttributeName = SettingsSnapshot.GetOptionalString(Settings, "CustomNameAttribute")
+
+		if AttributeName then
 			local Attribute = Object:GetAttribute(AttributeName)
 
 			if type(Attribute) == "string" and Attribute ~= "" then
-				if local Alias = NamePolicy.ToImportAlias(Attribute, Mode) then
+				local Alias = NamePolicy.ToImportAlias(Attribute, Mode)
+
+				if Alias then
 					return Alias
 				end
 			end
@@ -125,7 +131,9 @@ local function AddStepLines(
 		end
 
 		if not IsLast then
-			if local ExistingAlias = ImportDeclarations.FindVisibleReferenceAlias(Site, Canonical) then
+			local ExistingAlias = ImportDeclarations.FindVisibleReferenceAlias(Site, Canonical)
+
+			if ExistingAlias then
 				Expression = ExistingAlias
 				UsedNames[ExistingAlias] = true
 

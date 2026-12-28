@@ -145,7 +145,9 @@ local function ReadAccess(Options: SourceOptions, Candidate: Candidate): Access
 end
 
 local function ReadClassName(Access: Access, Index: number): string?
-	if local Object = Access.Objects[Index] then
+	local Object = Access.Objects[Index]
+
+	if Object then
 		return Object.ClassName
 	end
 

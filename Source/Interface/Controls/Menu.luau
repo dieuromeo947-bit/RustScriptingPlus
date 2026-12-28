@@ -119,7 +119,9 @@ local function Close()
 		Menu.Menu:Destroy()
 	end)
 
-	if local OnClose = Menu.OnClose then
+	local OnClose = Menu.OnClose
+
+	if OnClose then
 		OnClose()
 	end
 end

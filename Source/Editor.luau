@@ -111,14 +111,18 @@ local function CloseDocument(Data: EditorData, Document: ScriptDocument)
 end
 
 local function DestroyCommandBarProject(Data: EditorData)
-	if local Project = Data.CommandBarProject then
+	local Project = Data.CommandBarProject
+
+	if Project then
 		Project:Destroy()
 		Data.CommandBarProject = nil
 	end
 end
 
 local function GetCommandBarProject(Data: EditorData): ProjectIndex.Index
-	if local Existing = Data.CommandBarProject then
+	local Existing = Data.CommandBarProject
+
+	if Existing then
 		return Existing
 	end
 
@@ -180,7 +184,13 @@ local function MovePastChange(Change: DocumentRegistry.Change, Line: number, Cha
 	local NewlineCount = 0
 	local LastLineStart = 1
 
-	while local Newline = string.find(Text, "\n", LastLineStart, true) do
+	while true do
+		local Newline = string.find(Text, "\n", LastLineStart, true)
+
+		if not Newline then
+			break
+		end
+
 		NewlineCount += 1
 		LastLineStart = Newline + 1
 	end
@@ -248,7 +258,9 @@ local function ApplyPendingChange(
 			Character = Character + Context.ReplaceLength,
 		}
 
-		if local Edit = Data.Completion:ApplyPending(Cache, MovedContext, Change.text, Pending) then
+		local Edit = Data.Completion:ApplyPending(Cache, MovedContext, Change.text, Pending)
+
+		if Edit then
 			local Success, Message = pcall(Document.MultiEditTextAsync, Document, {EditPlan.ToMultiEdit(Edit)})
 
 			if not Success then
@@ -285,7 +297,9 @@ local function UpdateDocument(Data: EditorData, Document: ScriptDocument, Change
 		return
 	end
 
-	if local Cache = Data.Documents:ApplyChanges(Document, Changes, Text) then
+	local Cache = Data.Documents:ApplyChanges(Document, Changes, Text)
+
+	if Cache then
 		ApplyPendingChange(Data, Document, Cache, Changes)
 	else
 		Data.Documents:Open(Document, Existing.Script, Existing.IsCommandBar, Text)
@@ -295,7 +309,11 @@ end
 local function EnsureScriptCache(Data: EditorData, Script: LuaSourceContainer): DocumentRegistry.Cache?
 	if not IsUsableScript(Script) or Data.MissingCacheScripts[Script] then
 		return nil
-	elseif local Existing = Data.Documents:GetByScript(Script) then
+	end
+
+	local Existing = Data.Documents:GetByScript(Script)
+
+	if Existing then
 		return Existing
 	end
 

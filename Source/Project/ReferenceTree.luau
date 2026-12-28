@@ -39,7 +39,13 @@ local function Collect(Parent: Instance, Output: {Instance})
 		Stack[#Stack + 1] = Child
 	end
 
-	while local Object = table.remove(Stack) do
+	while true do
+		local Object = table.remove(Stack)
+
+		if not Object then
+			break
+		end
+
 		if Object:IsA("ModuleScript") then
 			continue
 		end

@@ -254,7 +254,9 @@ local function FindDependencyLine(Structure: DocumentStructure.Index, ImportLine
 			end
 		end
 
-		if local Name = DocumentStructure.ReadDeclaration(Line) then
+		local Name = DocumentStructure.ReadDeclaration(Line)
+
+		if Name then
 			Generated[Name] = true
 		end
 	end
@@ -567,7 +569,9 @@ local function BuildGroupText(Placement: Placement, Group: Group, NextLine: numb
 	end
 
 	if not HasKind then
-		if local SectionComments = CompletionComments.GetLines(Settings, Group.Kind) then
+		local SectionComments = CompletionComments.GetLines(Settings, Group.Kind)
+
+		if SectionComments then
 			local Comments = table.concat(SectionComments, "\n")
 
 				if not HasComments(Lines, Comments) then
@@ -597,7 +601,9 @@ local function BuildGroupText(Placement: Placement, Group: Group, NextLine: numb
 	end
 
 	if IsEndInsertion and not NextLine then
-		if local MainComment = CompletionComments.GetMain(Settings) then
+		local MainComment = CompletionComments.GetMain(Settings)
+
+		if MainComment then
 				if not HasComments(Lines, MainComment) then
 				Trailing = `{Trailing}{MainComment}\n`
 			end

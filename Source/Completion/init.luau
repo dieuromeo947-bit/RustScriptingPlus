@@ -176,7 +176,9 @@ local function RunProviders(
 			continue
 		end
 
-		if local Provider = GetProvider(Project, ProviderKind) then
+		local Provider = GetProvider(Project, ProviderKind)
+
+		if Provider then
 			Provider(Session)
 		end
 	end

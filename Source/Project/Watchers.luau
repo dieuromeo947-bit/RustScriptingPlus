@@ -401,7 +401,9 @@ local function BindRoots(self: Controller, ModuleRoots: {Instance}, ReferenceRoo
 	end
 
 	for _, Root in ReferenceRoots do
-		if local Groups = Roots[Root] then
+		local Groups = Roots[Root]
+
+		if Groups then
 			Groups.References = true
 		else
 			Roots[Root] = {Modules = false, References = true}

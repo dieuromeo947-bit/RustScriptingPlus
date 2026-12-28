@@ -103,7 +103,9 @@ local Rules = {
 -- The row a direct child of the rows list shows: the child, or the content of a Collapse wrapping it.
 local function ShownRow(Child: GuiObject): GuiObject
 	if Child:HasTag("Collapse") then
-		if local Content = Child:FindFirstChildWhichIsA("GuiObject") then
+		local Content = Child:FindFirstChildWhichIsA("GuiObject")
+
+		if Content then
 			return Content
 		end
 	end

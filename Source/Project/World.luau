@@ -34,7 +34,9 @@ type AdapterData = Adapter & {
 }
 
 local function GetChildren(self: Adapter): {Instance}
-	if local Source = (self :: AdapterData).Source then
+	local Source = (self :: AdapterData).Source
+
+	if Source then
 		return Source.Children
 	end
 
@@ -42,7 +44,9 @@ local function GetChildren(self: Adapter): {Instance}
 end
 
 local function FindService(self: Adapter, Name: string): Instance?
-	if local Source = (self :: AdapterData).Source then
+	local Source = (self :: AdapterData).Source
+
+	if Source then
 		return Source.Services[Name]
 	end
 
